@@ -38,7 +38,7 @@ pg_dump "$LOCAL_DATABASE_URL" --data-only --no-owner -t geo_datasets -t geo_plac
 - **Assistant, whole site:** the cost Cloudflare reports for each request is added up in the database. At 9,000 neurons in a UTC day (`HOSTED_AI_DAILY_NEURONS`) no more requests are sent, before the plan's own limit of 10,000. The assistant says the allowance is used up and when it returns; it never makes up an answer. A typical message costs about 100 neurons, so the site can answer roughly 90 a day.
 - **Assistant, each account:** 40 AI requests in any 24 hours (`HOSTED_AI_DAILY_REQUESTS`).
 - **Storage:** at `DATABASE_LIMIT_MB` (950) new accounts, ventures and files are refused, and downloaded map and research results are no longer kept. 50 MB later every other change is refused too. Reading, deleting, exporting and signing in keep working.
-- **Visitor addresses:** `AUTH_FORWARDED_HOPS=4` counts the proxies of Vercel and Render. Someone who calls the API's own address directly can still make up an address, so the per-address limits slow such a caller less; the per-account limits and the lock after failed sign-ins still apply.
+- **Visitor addresses:** Render's proxies add three entries to `X-Forwarded-For` (`AUTH_FORWARDED_HOPS=3`), and anything before them can be made up by the caller. Requests through the website carry one more, written by Vercel. Vercel marks them with a secret header, `X-Api-Proxy-Key`, taken from its production variable `API_PROXY_KEY`; Render holds only the SHA-256 of that key (`API_PROXY_KEY_SHA256`). To change the key, set both, then deploy both. If they do not match, website visitors share the limits of Vercel's address.
 
 ## Differences from the local version
 

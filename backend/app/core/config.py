@@ -122,6 +122,9 @@ class Settings(BaseSettings):
     auth_trust_forwarded_for: bool = False
     # How many proxies append to X-Forwarded-For: the caller is that many entries from the end.
     auth_forwarded_hops: int = Field(default=1, ge=1)
+    # SHA-256 of the key the website's own proxy sends in X-Api-Proxy-Key. Only a request with
+    # that key has passed one proxy more than `auth_forwarded_hops`.
+    api_proxy_key_sha256: str = ""
     # Accounts (by email) allowed to review reported Network listings.
     moderator_emails: list[str] = Field(default_factory=list)
     auth_max_failed_logins: int = Field(default=5, ge=1)

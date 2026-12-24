@@ -1,11 +1,13 @@
 """Registration, sessions, CSRF, lockout, recovery and account lifecycle."""
 
+import hashlib
 from datetime import timedelta
 
 import pytest
 from app.core import security
 from app.core.config import settings
 from app.models.user import AuditEvent, AuthSession, User
+from app.services import rate_limit
 from app.services.auth_service import utcnow
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -450,8 +452,9 @@ def test_rate_limit_attempts_are_stored_in_the_database(anonymous_client, db_ses
             f"{API}/login", json={"email": "ghost@example.com", "password": "x" * 12}
         )
     rows = db_session.scalars(select(RateLimitEvent)).all()
-    assert [r.rule for r in rows] == ["login"] * 3
-    assert all("ghost@example.com" in r.key for r in rows)
+    assert sorted(r.rule for r in rows) == ["login"] * 3 + ["sign_in_ip"] * 3
+    logins = [r.key for r in rows if r.rule == "login"]
+    assert all("ghost@example.com" in key for key in logins)
 
 
 def test_a_full_window_is_still_enforced_from_stored_rows_alone(
@@ -528,6 +531,81 @@ def test_forwarded_address_is_ignored_unless_a_proxy_is_trusted(
         for i in range(12)
     ]
     assert set(codes) == {401}
+
+
+def test_only_the_website_proxy_adds_a_trusted_address(anonymous_client, monkeypatch):
+    """The host's own proxies add the last three entries; the website adds one before them."""
+    monkeypatch.setattr(settings, "auth_trust_forwarded_for", True)
+    monkeypatch.setattr(settings, "auth_forwarded_hops", 3)
+    digest = hashlib.sha256(b"website-key").hexdigest()
+    monkeypatch.setattr(settings, "api_proxy_key_sha256", digest)
+
+    def attempts(name, chain, **headers):
+        body = {"email": f"{name}@example.com", "password": "x" * 12}
+        return [
+            anonymous_client.post(
+                f"{API}/login",
+                json=body,
+                headers={"X-Forwarded-For": chain.format(i), **headers},
+            ).status_code
+            for i in range(11)
+        ]
+
+    direct = "203.0.113.{}, 198.51.100.7, 10.0.0.1, 10.0.0.2"
+    assert attempts("direct", direct)[-1] == 429
+    wrong_key = {"X-Api-Proxy-Key": "guess"}
+    assert attempts("wrong", direct, **wrong_key)[-1] == 429
+    # Through the website the same position holds the visitor, so visitors stay separate.
+    key = {"X-Api-Proxy-Key": "website-key"}
+    assert set(attempts("visitors", direct, **key)) == {401}
+    one_visitor = "203.0.113.{}, 192.0.2.4, 198.51.100.8, 10.0.0.1, 10.0.0.2"
+    assert attempts("visitor", one_visitor, **key)[-1] == 429
+
+
+def test_an_unset_proxy_key_never_matches(anonymous_client, monkeypatch):
+    monkeypatch.setattr(settings, "auth_trust_forwarded_for", True)
+    codes = [
+        anonymous_client.post(
+            f"{API}/login",
+            json={"email": "ghost@example.com", "password": "x" * 12},
+            headers={"X-Forwarded-For": f"203.0.113.{i}, 198.51.100.7", **key},
+        ).status_code
+        for i, key in enumerate([{}, {"X-Api-Proxy-Key": ""}] * 6)
+    ]
+    assert codes[10:] == [429, 429]
+
+
+def test_registration_cannot_be_repeated_with_made_up_addresses(
+    anonymous_client, monkeypatch
+):
+    monkeypatch.setattr(settings, "auth_trust_forwarded_for", True)
+    monkeypatch.setitem(rate_limit.RULES, "register", (1, 3600))
+    codes = [
+        anonymous_client.post(
+            f"{API}/register",
+            json={
+                "email": f"new{i}@example.com",
+                "password": TEST_PASSWORD,
+                "display_name": "Ada",
+                "age_group": "adult",
+            },
+            headers={"X-Forwarded-For": f"203.0.113.{i}, 198.51.100.7"},
+        ).status_code
+        for i in range(2)
+    ]
+    assert codes == [201, 429]
+
+
+def test_one_address_cannot_try_endless_accounts(anonymous_client, monkeypatch):
+    monkeypatch.setitem(rate_limit.RULES, "sign_in_ip", (3, 300))
+    codes = [
+        anonymous_client.post(
+            f"{API}/login",
+            json={"email": f"person{i}@example.com", "password": "x" * 12},
+        ).status_code
+        for i in range(4)
+    ]
+    assert codes == [401, 401, 401, 429]
 
 
 def test_recovery_attempts_are_also_capped_per_account(anonymous_client, monkeypatch):

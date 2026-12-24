@@ -75,9 +75,9 @@ def login(
     db: Session = Depends(get_db),
 ) -> SessionResponse:
     check_origin(request)
-    rate_limit.enforce(
-        db, "login", f"{rate_limit.client_address(request)}|{payload.email}"
-    )
+    address = rate_limit.client_address(request)
+    rate_limit.enforce(db, "sign_in_ip", address)
+    rate_limit.enforce(db, "login", f"{address}|{payload.email}")
     user, session, token = auth_service.login(
         db, payload.email, payload.password, request.headers.get("user-agent")
     )
@@ -93,9 +93,9 @@ def recover(
     db: Session = Depends(get_db),
 ) -> SessionResponse:
     check_origin(request)
-    rate_limit.enforce(
-        db, "recovery_ip", f"{rate_limit.client_address(request)}|{payload.email}"
-    )
+    address = rate_limit.client_address(request)
+    rate_limit.enforce(db, "sign_in_ip", address)
+    rate_limit.enforce(db, "recovery_ip", f"{address}|{payload.email}")
     rate_limit.enforce(db, "recovery_account", payload.email)
     user, session, token, new_code = auth_service.recover_account(
         db,

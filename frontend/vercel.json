@@ -3,6 +3,21 @@
   "framework": "vite",
   "buildCommand": "VITE_API_BASE_URL=/api/v1 VITE_HOSTED=1 npm run build",
   "outputDirectory": "dist",
+  "routes": [
+    {
+      "src": "/api/.*",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": { "key": "x-api-proxy-key" },
+          "args": "$API_PROXY_KEY",
+          "env": ["API_PROXY_KEY"]
+        }
+      ],
+      "continue": true
+    }
+  ],
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://ventureforgeai-api.onrender.com/api/:path*" },
     { "source": "/((?!api/|assets/|assets3d/).*)", "destination": "/index.html" }

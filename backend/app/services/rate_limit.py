@@ -1,6 +1,8 @@
 """Sliding-window rate limits stored in PostgreSQL, so they survive restarts and are shared by
 every server process using the same database."""
 
+import hashlib
+import hmac
 from datetime import timedelta
 
 from fastapi import Depends, HTTPException, Request, status
@@ -15,6 +17,8 @@ from app.services.auth_service import utcnow
 # rule name -> (attempts allowed, window in seconds)
 RULES: dict[str, tuple[int, int]] = {
     "login": (10, 300),
+    # Every account tried from one address, so high enough for a shared network.
+    "sign_in_ip": (100, 300),
     "register": (10, 3600),
     "recovery_ip": (5, 3600),
     "recovery_account": (10, 3600),
@@ -35,14 +39,22 @@ DAY_FULL = (
 )
 
 
+def _through_website(request: Request) -> bool:
+    """Did the website's own proxy forward this? Anyone can call the API directly instead."""
+    key = request.headers.get("x-api-proxy-key", "")
+    digest = hashlib.sha256(key.encode()).hexdigest()
+    return hmac.compare_digest(digest, settings.api_proxy_key_sha256.lower())
+
+
 def client_address(request: Request) -> str:
     """The caller's address. X-Forwarded-For is honoured only when the deployment says a trusted
-    proxy sets it; otherwise any client could pick its own address."""
+    proxy sets it, and only the entries those proxies added: a caller can write the earlier ones."""
     if settings.auth_trust_forwarded_for:
-        forwarded = request.headers.get("x-forwarded-for", "")
+        forwarded = ",".join(request.headers.getlist("x-forwarded-for"))
         chain = [part.strip() for part in forwarded.split(",") if part.strip()]
         if chain:
-            return chain[-min(settings.auth_forwarded_hops, len(chain))][:64]
+            hops = settings.auth_forwarded_hops + _through_website(request)
+            return chain[-min(hops, len(chain))][:64]
     return request.client.host if request.client else "unknown"
 
 

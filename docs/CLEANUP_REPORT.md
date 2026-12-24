@@ -45,7 +45,7 @@ Removed on purpose: MongoDB, the earlier cloud model provider, the public transl
 - The hosted model could fill a structured answer with blank lines until its limit. The answer is now cut after 60 blank characters and asked for once more.
 - Drafting a restaurant layout took 24 s (now 11 s) and held up other requests. The search for a free spot now starts nearby and runs outside the main loop, with the same layouts.
 - 263,861 stored listings outside southern India were never searched. They are now included.
-- Every visitor was recorded with the host's internal address, which made the per-address limits shared. The proxy count is now set to 4.
+- Every visitor was recorded with the host's internal address, which made the per-address limits shared. Counting the proxies fixed that but let direct API callers invent an address. The extra proxy is now counted only for requests carrying the website's secret key.
 - The Cloudflare account ID appeared in request logs. That log level was raised.
 - On the Location page the description could start as "a physical business", which suggested no kinds of place. It now starts with the idea, and the suggestions also use the discovery answers.
 - The public assistant page told visitors to run a local script for voice typing. It now uses the browser's own recognition, or says that voice typing is not available.
@@ -72,6 +72,6 @@ Expectations changed only with intended behaviour: Indian digit grouping, reword
 - New requests are answered less reliably than known ones: 25/30 on the newest unseen set and 13/16 on its critical scenarios, both with the local model.
 - Suggested kinds of place come from fixed keywords and the founder's answers. An idea that names no known kind gets no suggestion, and the person chooses the kinds.
 - Voice typing online uses the visitor's own browser. It works only where the browser offers it, and the browser may send the audio to its provider; the page says so.
-- Someone who calls the API address directly can present a made-up address to the per-address limits. The per-account limits still apply.
+- Per-address limits cannot stop someone who really controls many addresses. The per-account limits still apply.
 - One request in the hosted evaluation lost its connection once and passed when repeated. The cause was not found.
 - No independent security review, native-speaker review, load test, or test on Safari, Firefox or a real phone.
