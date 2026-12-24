@@ -237,3 +237,5 @@ Second round, six unseen scenarios on the real model (tiffin delivery, handmade 
 - The theme script moved from the page to `public/theme.js`, so the content policy needs no inline script.
 - Licence: MIT for the original code. `docs/DEPLOYMENT.md` lists what the hosted version cannot do.
 - Verified: 2,044 backend, ML and integration tests passed, 1 skipped; the API ran a full analysis within a 512 MB container (276 MB peak).
+- Measuring in the 3D studio lost clicks made right after pressing Measure on a busy computer: the canvas had not yet heard of the change. Reproduced (0 of 8 clicks registered), fixed (8 of 8).
+- Online, reading is tried again while the host is away, so a short outage no longer shows a signed-in person as signed out, and a notice explains a slow wake-up. Changes are never repeated automatically.

@@ -70,6 +70,7 @@ export class ApiError extends Error {
 
 // The free online server sleeps when idle and takes about a minute to wake.
 const REQUEST_TIMEOUT_MS = HOSTED ? 110_000 : 60_000;
+const RETRY_MS = 90_000;
 const UNREACHABLE = HOSTED
   ? "The server is waking up. Please try again in a minute."
   : "Could not reach the server. Check that the backend is running.";
@@ -89,7 +90,20 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
   unauthorizedHandler = handler;
 }
 
+/** Online, reading is tried again while the host itself (not this API) reports the server away. */
 async function request<T>(path: string, options?: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
+  const retryUntil = Date.now() + (HOSTED && !options?.method ? RETRY_MS : 0);
+  for (;;) {
+    try {
+      return await requestOnce<T>(path, options, timeoutMs);
+    } catch (error) {
+      if (!(error instanceof ApiError && error.detail === UNREACHABLE) || Date.now() >= retryUntil) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+    }
+  }
+}
+
+async function requestOnce<T>(path: string, options: RequestInit | undefined, timeoutMs: number): Promise<T> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   let response: Response | undefined;

@@ -4,6 +4,7 @@ import { LanguageSelector } from "../components/language/LanguageSelector";
 import { AmbientBackground } from "../components/layout/AmbientBackground";
 import { ThemeToggle } from "../components/layout/ThemeToggle";
 import { SystemStatusGate } from "../components/status/SystemStatusOverlay";
+import { WakingNotice } from "../components/status/WakingNotice";
 import { ThemeProvider } from "../theme/ThemeProvider";
 import { CommandCapsule, CommandCapsuleProvider } from "../primitives/CommandCapsule";
 import { DockActionsProvider } from "../primitives/DockActions";
@@ -39,6 +40,7 @@ export function RootLayout({ children }: { children: ReactNode }) {
               <div id="forge-main" className="min-w-0 flex-1">{children}</div>
             </div>
             <CommandCapsule />
+            <WakingNotice />
           </DockActionsProvider>
         </CommandCapsuleProvider>
       </SystemStatusGate>

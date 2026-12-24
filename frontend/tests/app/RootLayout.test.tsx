@@ -6,6 +6,7 @@ import { RootLayout } from "../../src/app/RootLayout";
 import { LanguageProvider } from "../../src/context/LanguageContext";
 
 vi.mock("../../src/services/api", () => ({
+  HOSTED: false,
   getSystemStatus: vi.fn().mockResolvedValue(null),
   getModelsStatus: vi.fn().mockResolvedValue({
     industry_classifier_loaded: true,

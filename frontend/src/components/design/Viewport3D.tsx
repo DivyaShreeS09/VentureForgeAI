@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Raycaster, Vector2, Vector3, type DirectionalLight } from "three";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { ContactShadows, Edges, Environment, Html, Lightformer, Line, OrbitControls, OrthographicCamera, PerspectiveCamera } from "@react-three/drei";
@@ -324,7 +324,7 @@ function WalkControls({ W, D }: { W: number; D: number }) {
   return null;
 }
 
-function Scene3D({ scene, selectedId, problems, mode, measuring, readOnly, ...actions }: ViewportProps) {
+function Scene3D({ scene, selectedId, problems, mode, measuring, measuringNow, readOnly, ...actions }: ViewportProps & { measuringNow: MutableRefObject<boolean> }) {
   const { onSelect } = actions;
   usePrefetchAssets();
   const [points, setPoints] = useState<[number, number][]>([]);
@@ -335,7 +335,7 @@ function Scene3D({ scene, selectedId, problems, mode, measuring, readOnly, ...ac
   const back = span * Math.max(1, 1.5 / (size.width / size.height));
 
   const onPlane = (e: ThreeEvent<PointerEvent>) => {
-    if (measuring) setPoints((p) => (p.length >= 2 ? [[e.point.x, e.point.z]] : [...p, [e.point.x, e.point.z]]));
+    if (measuringNow.current) setPoints((p) => (p.length >= 2 ? [[e.point.x, e.point.z]] : [...p, [e.point.x, e.point.z]]));
   };
 
   const get = useThree((s) => s.get);
@@ -458,7 +458,7 @@ function Scene3D({ scene, selectedId, problems, mode, measuring, readOnly, ...ac
             position={[o.x, o.elevation, o.z]}
             rotation={[0, -o.rotation * DEG, 0]}
             onPointerDown={(e) => {
-              if (measuring) return;
+              if (measuringNow.current) return;
               // A handle that is under the pointer wins, even when another object is nearer the camera.
               if (e.intersections.some((i) => i.object.userData.handle)) return;
               e.stopPropagation();
@@ -535,10 +535,13 @@ function Scene3D({ scene, selectedId, problems, mode, measuring, readOnly, ...ac
  * Studio is opened. */
 export default function Viewport3D(props: ViewportProps) {
   const stage = useStageColour();
+  // The canvas redraws after the page does, so on a busy computer a click can arrive in between.
+  const measuringNow = useRef(props.measuring);
+  measuringNow.current = props.measuring;
   return (
     <Canvas shadows="soft" dpr={[1, 2]} gl={{ antialias: true, powerPreference: "high-performance" }} aria-label="3D view of the design">
       <color attach="background" args={[stage]} />
-      <Scene3D {...props} />
+      <Scene3D {...props} measuringNow={measuringNow} />
     </Canvas>
   );
 }
