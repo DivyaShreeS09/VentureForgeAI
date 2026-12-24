@@ -4,6 +4,7 @@ bill of materials. Reading needs view access; anything that changes a design nee
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
@@ -157,7 +158,9 @@ async def generate(
                 "The model's answer could not be used. Try again.",
             )
     try:
-        return design.propose_layout(db, startup_id, user, brief, text)
+        return await run_in_threadpool(
+            design.propose_layout, db, startup_id, user, brief, text
+        )
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
 
@@ -191,8 +194,13 @@ async def edit(
             "The model's answer could not be used. Try again.",
         )
     try:
-        return design.propose_operations(
-            db, startup_id, user, operations, body.instruction
+        return await run_in_threadpool(
+            design.propose_operations,
+            db,
+            startup_id,
+            user,
+            operations,
+            body.instruction,
         )
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc

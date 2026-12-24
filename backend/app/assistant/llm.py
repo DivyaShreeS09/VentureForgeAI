@@ -9,7 +9,7 @@ import asyncio
 import json
 import weakref
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import aclosing, asynccontextmanager
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -49,6 +49,9 @@ class ChatModel(Protocol):
 
     async def complete_json(self, messages: list[dict], schema: dict) -> str: ...
 
+
+# This many blank characters in a row mean a structured answer will not end.
+_BLANKS = 60
 
 _gates: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Semaphore]" = (
     weakref.WeakKeyDictionary()
@@ -233,15 +236,19 @@ class HostedChat:
     async def stream(
         self, messages: list[dict], tools: list[dict] | None = None
     ) -> AsyncIterator[ModelEvent]:
-        if hosted.used_up():
-            raise ModelUnavailable(hosted.USED_UP)
         body = hosted.payload(
             _openai_messages(messages),
-            stream=True,
-            stream_options={"include_usage": True},
             temperature=settings.assistant_temperature,
             **({"tools": tools} if tools else {}),
         )
+        async with aclosing(self._stream(body)) as events:
+            async for event in events:
+                yield event
+
+    async def _stream(self, body: dict) -> AsyncIterator[ModelEvent]:
+        if hosted.used_up():
+            raise ModelUnavailable(hosted.USED_UP)
+        body |= {"stream": True, "stream_options": {"include_usage": True}}
         calls: dict[int, list[str]] = {}
         try:
             with hosted.metered(body) as bill:
@@ -286,31 +293,30 @@ class HostedChat:
             raise ModelUnavailable("The hosted model did not answer.") from exc
 
     async def complete_json(self, messages: list[dict], schema: dict) -> str:
-        if hosted.used_up():
-            raise ModelUnavailable(hosted.USED_UP)
-        body = hosted.payload(
-            [hosted.ONE_LINE, *_openai_messages(messages)],
-            temperature=0,
-            response_format={
-                "type": "json_schema",
-                "json_schema": {"name": "answer", "schema": schema},
-            },
-        )
-        try:
-            with hosted.metered(body) as bill:
-                async with self._client() as client:
-                    response = await client.post(hosted.url(), json=body)
-                    if response.status_code >= 500:
-                        response = await client.post(hosted.url(), json=body)
-                if response.status_code != 200:
-                    bill["refused"] = True
-                    raise ModelUnavailable(_refused(response))
-                answer = response.json()
-                hosted.note_usage(bill, answer)
-            content = answer["choices"][0]["message"]["content"]
-        except (httpx.HTTPError, LookupError, TypeError, ValueError) as exc:
-            raise ModelUnavailable("The hosted model did not answer.") from exc
-        return content if isinstance(content, str) else json.dumps(content)
+        """Gemma can fill the rest of an answer with blanks. That is cut short and asked once
+        more, less strictly; so is a failed request."""
+        for temperature in (0, 0.4):
+            body = hosted.payload(
+                [hosted.ONE_LINE, *_openai_messages(messages)],
+                temperature=temperature,
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {"name": "answer", "schema": schema},
+                },
+            )
+            text = ""
+            try:
+                async with aclosing(self._stream(body)) as events:
+                    async for event in events:
+                        text += event.text
+                        if len(text) > _BLANKS and text[-_BLANKS:].isspace():
+                            break
+                    else:
+                        return text
+            except ModelUnavailable:
+                if temperature or hosted.used_up():
+                    raise
+        raise ModelUnavailable("The hosted model did not finish its answer. Try again.")
 
 
 def _refused(response: httpx.Response) -> str:

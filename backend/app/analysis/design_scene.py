@@ -544,33 +544,41 @@ def find_spot(
         for op in scene.openings
         if op.kind == "door"
     ]
-    found: list[tuple[float, float, float, float]] = []
+    # What the object, grown by the margin, could touch; the footprints never change.
+    grown = probe.model_copy(update={"w": w + 2 * margin, "d": d + 2 * margin})
+    reach = math.hypot(grown.w, grown.d) / 2
+    around = [
+        (o.x, o.z, reach + math.hypot(o.w, o.d) / 2, corners(o))
+        for o in scene.objects
+        if o.solid and vertical_overlap(grown, o)
+    ]
     step = 0.1
-    for rot in (0, 90):
-        probe.rotation = rot
-        for i in range(int(room.width / step) + 1):
-            for j in range(int(room.depth / step) + 1):
-                probe.x, probe.z = i * step, j * step
-                if not inside_room(probe, room):
-                    continue
-                if allowed and not allowed(probe.x, probe.z):
-                    continue
-                score = math.hypot(probe.x - near[0], probe.z - near[1])
-                poly = corners(probe)
-                if any(polygons_overlap(poly, door) for door in doors):
-                    continue
-                grown = probe.model_copy(
-                    update={"w": w + 2 * margin, "d": d + 2 * margin}
-                )
-                if any(collides(grown, o) for o in scene.objects):
-                    continue
-                found.append((score, probe.x, probe.z, rot))
-    rejected: list[tuple[float, float, float]] = []
-    for _, x, z, rot in sorted(found, key=lambda c: c[0]):
+    spots = [
+        (math.hypot(i * step - near[0], j * step - near[1]), i * step, j * step, rot)
+        for rot in (0, 90)
+        for i in range(int(room.width / step) + 1)
+        for j in range(int(room.depth / step) + 1)
+    ]
+    rejected = 0
+    # Nearest first, so that only as many are examined as it takes to find one.
+    for _, x, z, rot in sorted(spots, key=lambda c: c[0]):
+        for o in (probe, grown):
+            o.x, o.z, o.rotation = x, z, rot
+        if not inside_room(probe, room) or (allowed and not allowed(x, z)):
+            continue
+        poly = corners(probe)
+        if any(polygons_overlap(poly, door) for door in doors):
+            continue
+        poly = corners(grown)
+        if any(
+            math.hypot(x - ox, z - oz) < near_enough and polygons_overlap(poly, pts)
+            for ox, oz, near_enough, pts in around
+        ):
+            continue
         if accept is None or accept(x, z, rot):
             return x, z, rot
-        rejected.append((x, z, rot))
-        if len(rejected) >= 40:
+        rejected += 1
+        if rejected >= 40:
             break
     return None
 

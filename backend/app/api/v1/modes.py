@@ -5,6 +5,7 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
@@ -139,7 +140,9 @@ def add_mode_routes(
                 status.HTTP_422_UNPROCESSABLE_ENTITY, "Give a description or a brief."
             )
         try:
-            return design_modes.propose_start(mode, db, startup_id, user, brief, text)
+            return await run_in_threadpool(
+                design_modes.propose_start, mode, db, startup_id, user, brief, text
+            )
         except ValueError as exc:  # the request needs rewording; nothing was drawn
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
 
@@ -169,8 +172,14 @@ def add_mode_routes(
                 "The model's answer could not be used. Try again.",
             )
         try:
-            return design_modes.propose_operations(
-                mode, db, startup_id, user, operations, body.instruction
+            return await run_in_threadpool(
+                design_modes.propose_operations,
+                mode,
+                db,
+                startup_id,
+                user,
+                operations,
+                body.instruction,
             )
         except ValueError as exc:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc

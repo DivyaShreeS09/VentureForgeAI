@@ -153,8 +153,8 @@ def test_the_whole_site_stops_at_its_own_daily_limit(monkeypatch):
         calls.append(request)
         assert json.loads(request.content)["messages"][0] == hosted.ONE_LINE
         usage = {"prompt_tokens": 9, "neurons": 59.2}
-        body = {"choices": [{"message": {"content": "{}"}}], "usage": usage}
-        return httpx.Response(200, json=body)
+        chunk = {"choices": [{"delta": {"content": "{}"}}], "usage": usage}
+        return httpx.Response(200, text=f"data: {json.dumps(chunk)}\n\n")
 
     monkeypatch.setattr(settings, "hosted_ai_daily_neurons", 100)
     model = _chat(monkeypatch, handler)
@@ -165,6 +165,20 @@ def test_the_whole_site_stops_at_its_own_daily_limit(monkeypatch):
     with pytest.raises(llm.ModelUnavailable, match="00:00 UTC"):
         asyncio.run(model.complete_json(ask, {}))
     assert len(calls) == 2 and asyncio.run(llm.model_available()) is False
+
+
+def test_an_answer_that_runs_into_blanks_is_stopped_and_asked_again(monkeypatch):
+    asked = []
+
+    def handler(request):
+        asked.append(json.loads(request.content)["temperature"])
+        words = ['{"a": 1', *[" \n"] * 200] if len(asked) == 1 else ['{"a": 1}']
+        chunks = [{"choices": [{"delta": {"content": w}}]} for w in words]
+        lines = [f"data: {json.dumps(c)}\n\n" for c in chunks]
+        return httpx.Response(200, text="".join(lines))
+
+    answer = _chat(monkeypatch, handler).complete_json([], {})
+    assert asyncio.run(answer) == '{"a": 1}' and asked == [0, 0.4]
 
 
 def test_a_stream_is_counted_by_its_full_cost_or_high_when_cut_short(monkeypatch):
