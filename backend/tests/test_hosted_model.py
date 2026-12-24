@@ -151,6 +151,7 @@ def test_the_whole_site_stops_at_its_own_daily_limit(monkeypatch):
 
     def handler(request):
         calls.append(request)
+        assert json.loads(request.content)["messages"][0] == hosted.ONE_LINE
         usage = {"prompt_tokens": 9, "neurons": 59.2}
         body = {"choices": [{"message": {"content": "{}"}}], "usage": usage}
         return httpx.Response(200, json=body)

@@ -289,7 +289,7 @@ class HostedChat:
         if hosted.used_up():
             raise ModelUnavailable(hosted.USED_UP)
         body = hosted.payload(
-            _openai_messages(messages),
+            [hosted.ONE_LINE, *_openai_messages(messages)],
             temperature=0,
             response_format={
                 "type": "json_schema",

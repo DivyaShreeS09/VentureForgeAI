@@ -6,7 +6,7 @@ The full application runs on one computer (see the README). The hosted version u
 |---|---|---|
 | Website | Vercel Hobby | Non-commercial use |
 | API | Render Free, 512 MB | Sleeps after 15 idle minutes; about a minute to wake |
-| Database | Neon Free, PostgreSQL 17 | 1 GB of storage |
+| Database | Neon Free, PostgreSQL 18 | 1 GB of storage |
 | Assistant | Cloudflare Workers AI, `@cf/google/gemma-4-26b-a4b-it` | 10,000 neurons a day; stops until 00:00 UTC, never bills |
 
 ```mermaid
@@ -33,7 +33,16 @@ pg_dump "$LOCAL_DATABASE_URL" --data-only --no-owner -t geo_datasets -t geo_plac
 
 `APP_ENV=production` refuses to start without secure cookies and a real database password, and hides the API documentation.
 
+## Staying inside the free plans
+
+- **Assistant, whole site:** the cost Cloudflare reports for each request is added up in the database. At 9,000 neurons in a UTC day (`HOSTED_AI_DAILY_NEURONS`) no more requests are sent, before the plan's own limit of 10,000. The assistant says the allowance is used up and when it returns; it never makes up an answer. A typical message costs about 100 neurons, so the site can answer roughly 90 a day.
+- **Assistant, each account:** 40 AI requests in any 24 hours (`HOSTED_AI_DAILY_REQUESTS`).
+- **Storage:** at `DATABASE_LIMIT_MB` (950) new accounts, ventures and files are refused, and downloaded map and research results are no longer kept. 50 MB later every other change is refused too. Reading, deleting, exporting and signing in keep working.
+- **Visitor addresses:** `AUTH_FORWARDED_HOPS=4` counts the proxies of Vercel and Render. Someone who calls the API's own address directly can still make up an address, so the per-address limits slow such a caller less; the per-account limits and the lock after failed sign-ins still apply.
+
 ## Differences from the local version
+
+- Outside southern India the search asks the public map service, which often does not answer a shared server. The stored business listings are then shown alone, and the page says that stops, schools and parks may be missing.
 
 - Assistant messages go to Cloudflare instead of staying on the computer. The page says so.
 - The hosted model is not the one the local results in the README were measured with.

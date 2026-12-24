@@ -23,6 +23,11 @@ from app.models.user import RateLimitEvent
 logger = logging.getLogger(__name__)
 USED_UP = "Today's free AI allowance is used up. It starts again at 00:00 UTC."
 MAX_TOKENS = 2048
+# Held to a JSON schema, Gemma 4 can write blank lines until its limit; on one line it does not.
+ONE_LINE = {
+    "role": "system",
+    "content": "Write the JSON on a single line, without line breaks or extra spaces.",
+}
 SPENT = "model_neurons"  # one row per call in rate_limit_events; its key is the cost
 _used_up_until: datetime | None = None
 
@@ -127,7 +132,7 @@ class HostedProvider(OllamaProvider):
         if used_up():
             raise LLMUnavailable(USED_UP)
         body = payload(
-            [{"role": "user", "content": prompt}],
+            [ONE_LINE, {"role": "user", "content": prompt}],
             temperature=0.3,
             response_format={"type": "json_object"},
         )
