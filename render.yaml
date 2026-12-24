@@ -13,7 +13,7 @@ services:
       - { key: APP_ENV, value: production }
       - { key: AUTH_COOKIE_SECURE, value: "true" }
       - { key: AUTH_TRUST_FORWARDED_FOR, value: "true" }
-      - { key: BACKEND_CORS_ORIGINS, value: https://ventureforgeai.vercel.app }
+      - { key: BACKEND_CORS_ORIGINS, value: https://ventureforgeai-app.vercel.app }
       - { key: AI_PROVIDER, value: hosted }
       - { key: ASSISTANT_MAX_CONCURRENCY, value: "2" }
       - { key: EVIDENCE_MAX_BYTES, value: "2000000" }
