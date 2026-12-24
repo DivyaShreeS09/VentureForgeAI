@@ -23,6 +23,7 @@ This is a local-first application with real accounts. It has not had an independ
 
 - After 5 failed sign-ins an account is locked for 15 minutes in browsers it has never signed in from. Someone who knows an email can still cause that lock, but not in a browser the owner has used before: a year-long HttpOnly cookie proves the earlier sign-in, signs nobody in, and gives that browser 5 attempts of its own in 15 minutes. Recovery attempts are counted the same way. A new browser, or one whose cookies were cleared, still has to wait or use the recovery code.
 - The site-wide AI allowance is checked before a request, but its cost is known only afterwards, so requests in progress together can pass 9,000 neurons slightly. The remaining 1,000 of the free plan are the margin, and the provider refuses anything beyond its own limit.
+- Password checks are limited to two at a time to protect the server's memory, so a flood of sign-in attempts from many addresses can make signing in slow. There is no protection against large-scale denial of service beyond what the free hosts provide.
 - Registration reveals whether an email is already registered (409); this is bounded by the registration rate limit.
 - Sharing has a screen in the assistant workspace (owner only), and a viewer there sees no write controls (browser-verified). The older analysis result page may still show edit controls to a viewer, which the API then rejects with 403 (the API is the enforcement point).
 - Text written by users and by the model is not translated; no local translation model is installed.

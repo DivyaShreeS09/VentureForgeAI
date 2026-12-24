@@ -1,7 +1,10 @@
 """Registration, sessions, CSRF, lockout, recovery and account lifecycle."""
 
 import hashlib
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from threading import Lock
 
 import pytest
 from app.core import security
@@ -42,6 +45,28 @@ def test_password_hash_is_salted_and_verifiable():
     assert "Correct-Horse-9" not in first
     assert security.verify_password("Correct-Horse-9", first)
     assert not security.verify_password("correct-horse-9", first)
+
+
+def test_few_password_checks_run_at_once(monkeypatch):
+    """Each one needs 64 MB: fifteen sign-ins together once took the public server down."""
+    running, most, lock = 0, 0, Lock()
+
+    def slow(*_, **__):
+        nonlocal running, most
+        with lock:
+            running += 1
+            most = max(most, running)
+        time.sleep(0.02)
+        with lock:
+            running -= 1
+        return b"x" * 32
+
+    monkeypatch.setattr(security.hashlib, "scrypt", slow)
+    with ThreadPoolExecutor(12) as pool:
+        assert (
+            len(list(pool.map(security.hash_password, ["Correct-Horse-9"] * 12))) == 12
+        )
+    assert most == 2
 
 
 @pytest.mark.parametrize("stored", ["", "plain", "scrypt$x$y", "md5$1$2$3$4$5"])

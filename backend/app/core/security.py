@@ -5,11 +5,14 @@ import hashlib
 import hmac
 import re
 import secrets
+from threading import BoundedSemaphore
 
 from app.core.config import settings
 
 _SCRYPT_R = 8
 _SCRYPT_P = 2
+# Each check needs 64 MB, so many at once would exhaust a small server. The rest wait.
+_checks = BoundedSemaphore(2)
 _SALT_BYTES = 16
 _KEY_BYTES = 32
 _MIN_PASSWORD = 10
@@ -42,15 +45,16 @@ def _unb64(text: str) -> bytes:
 
 
 def _derive(password: str, salt: bytes, n: int, r: int, p: int) -> bytes:
-    return hashlib.scrypt(
-        password.encode("utf-8"),
-        salt=salt,
-        n=n,
-        r=r,
-        p=p,
-        dklen=_KEY_BYTES,
-        maxmem=256 * 1024 * 1024,
-    )
+    with _checks:
+        return hashlib.scrypt(
+            password.encode("utf-8"),
+            salt=salt,
+            n=n,
+            r=r,
+            p=p,
+            dklen=_KEY_BYTES,
+            maxmem=256 * 1024 * 1024,
+        )
 
 
 def hash_password(password: str) -> str:
