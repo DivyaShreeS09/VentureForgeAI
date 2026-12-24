@@ -183,7 +183,7 @@ Local results on December 24, 2026.
 | Check | Result |
 |---|---:|
 | Backend, ML and integration tests (Windows) | 2,044 passed; 1 skipped (needs an absent reference dataset) |
-| Frontend tests, lint, type check and production build | 407 passed; clean |
+| Frontend tests, lint, type check and production build | 409 passed; clean |
 | Browser journeys in Chrome: discovery, accounts, planning, design, studios, network, roles, scenarios, assistant | All passed |
 | Voice clip, offline map with other hosts blocked, language layout at phone width | Passed |
 | API in a Linux container limited to 512 MB, one full analysis | Passed; 276 MB peak |

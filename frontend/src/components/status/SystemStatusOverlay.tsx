@@ -36,8 +36,8 @@ export function SystemStatusGate({ children }: { children: React.ReactNode }) {
     check();
   }, [check]);
 
-  if (status === "loading") return null;
-  if (status === null) return <>{children}</>;
+  // Shown while checking too: a sleeping server would otherwise keep the page blank for a minute.
+  if (status === "loading" || status === null) return <>{children}</>;
 
   const failed = _failedChecks(status);
   if (failed.length === 0) return <>{children}</>;
