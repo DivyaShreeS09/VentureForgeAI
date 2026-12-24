@@ -1,7 +1,7 @@
-"""Tests for the Generated positioning reviewer: app.ai.gemini_provider.review_positioning
+"""Tests for the positioning reviewer: the provider's review_positioning
 and its never-raising wrapper app.analysis.positioning_reviewer.review_positioning_safely.
 
-No live API key is required or used anywhere in this file — every Generated call is mocked at the
+No live API key is required or used anywhere in this file — every model call is mocked at the
 httpx layer, exactly like the existing narrative-layer tests in test_ai_layer.py.
 """
 
@@ -45,7 +45,7 @@ def _context() -> PositioningReviewContext:
     )
 
 
-# --- GeminiProvider.review_positioning: schema/HTTP failure modes ------------------------------
+# --- review_positioning: schema/HTTP failure modes ------------------------------
 
 
 def test_valid_response_is_accepted(monkeypatch):

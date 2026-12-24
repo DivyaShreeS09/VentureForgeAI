@@ -114,8 +114,8 @@ def test_no_eligible_candidates_returns_empty_list_and_is_ambiguous():
 
 
 def test_robotics_pitch_resolves_to_robotics_not_enterprise_ai():
-    """The pre-submission audit found a real warehouse-robotics
-    pitch confidently mislabeled as Enterprise AI because no Robotics domain existed at all."""
+    """Regression: a real warehouse-robotics
+    pitch was confidently mislabeled as Enterprise AI because no Robotics domain existed at all."""
     result = score_taxonomy(
         "We build autonomous picking robots that use computer vision and robotic arms to fulfill "
         "e-commerce orders inside warehouse fulfillment centers, cutting the number of temporary "

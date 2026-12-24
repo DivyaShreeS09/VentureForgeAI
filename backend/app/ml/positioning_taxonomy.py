@@ -414,7 +414,7 @@ def _rank_key(candidate: dict, matched_sectors: set[str]) -> tuple:
 
 
 def extract_deployment_sectors(description: str) -> list[dict]:
-    """Deterministic keyword-tag extraction (no Generated involvement). Returns one record per
+    """Deterministic keyword-tag extraction (no model involvement). Returns one record per
     matched sector with the exact matched text retained for explainability."""
     text_norm = normalize_phrase_text(description)
     results = []

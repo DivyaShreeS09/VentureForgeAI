@@ -1,4 +1,4 @@
-"""Generated Idea Expansion reviewer safety tests. CI never requires a live Generated key —
+"""Model Idea Expansion reviewer safety tests. CI never requires a live model key —
 every provider call here is mocked at the httpx layer, exactly like test_mentor_reviewer.py.
 """
 
@@ -157,7 +157,7 @@ def test_valid_response_is_appended_never_replacing_deterministic_items():
     # Deterministic items are still all present, unchanged.
     assert len(merged["pricing_models"]) == original_pricing_count
     assert merged["mvp_simplification"] == baseline["mvp_simplification"]
-    # New Gemini item was appended.
+    # New model item was appended.
     assert any(
         i["title"] == "Offline mode" and i["source"] == "ollama"
         for i in merged["feature_ideas"]
@@ -341,7 +341,7 @@ def test_provider_partnership_recommending_cloud_infra_is_rejected_for_a_physica
     monkeypatch,
 ):
     """The same "AWS/cloud infrastructure" partnership leak already fixed deterministically
-    (app.analysis.idea_expansion._partnerships) must also be caught if Generated itself proposes it —
+    (app.analysis.idea_expansion._partnerships) must also be caught if the model itself proposes it —
     the grounding_validator is a backstop independent of the deterministic gate."""
     payload = _valid_provider_payload(
         partnerships=[

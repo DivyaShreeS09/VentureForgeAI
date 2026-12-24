@@ -1,4 +1,4 @@
-"""Generated Strategic Opportunity reviewer safety tests. CI never requires a live Generated
+"""Strategic Opportunity reviewer safety tests. CI never requires a live model
 key — every provider call here is mocked at the httpx layer, exactly like
 test_idea_expansion_reviewer.py.
 """

@@ -1,14 +1,9 @@
-"""Golden-case regression tests (Phase 0.75, brought forward as part of Phase 0.5 per the
-approved architecture plan). Runs the real HTTP API -> real orchestrator pipeline -> real trained
+"""Golden-case regression tests. Runs the real HTTP API -> real orchestrator pipeline -> real trained
 industry classifier -> real deterministic taxonomy/Judge resolution for 5 fixed cases and checks
-structural/semantic invariants — never exact generated prose, since Generated's phrasing (when
-configured) legitimately varies run to run and no live API key is required or used here (Generated is
+structural/semantic invariants — never exact generated prose, since the model's phrasing (when
+configured) legitimately varies run to run and no live API key is required or used here (the model is
 never invoked in CI; see app.analysis.positioning_reviewer, which returns None whenever
-GEMINI_API_KEY is unset — exactly the deterministic-fallback path these assertions exercise).
-
-These fixtures graduated unchanged from the Phase -1 prototype
-(ml/prototypes/mentor_prototype/cases/*.json) — same inputs, now exercised through real
-production code instead of the isolated prototype module tree.
+no provider is available — exactly the deterministic-fallback path these assertions exercise).
 """
 
 import json
@@ -144,7 +139,7 @@ def test_diabetic_foot_prefers_a_specific_health_domain_over_enterprise_ai(clien
     assert vp["is_low_confidence"] is True
 
     # No invented named competitor — nothing was founder-supplied for this fixture, so
-    # verified_competitors must be empty and unverified_possibilities (if populated by Gemini,
+    # verified_competitors must be empty and unverified_possibilities (if populated by the model,
     # which is never invoked in CI without an API key) must never contain a proper-noun brand.
     competitor_analysis = analysis["competitor_analysis"]
     assert competitor_analysis["verified_competitors"] == []
@@ -197,7 +192,7 @@ def test_restaurant_resolves_to_a_restaurant_operations_domain(client):
             entry["evidence_source"] != "verified"
             or entry["competitor_or_alternative"] == ""
         )
-    # Manual process alternative present, deterministic regardless of Gemini availability.
+    # Manual process alternative present, deterministic regardless of model availability.
     assert competitor_analysis["manual_process_alternative"]["description"]
 
     # Phase A: revenue scenario always available, using suggested defaults since this fixture
@@ -245,7 +240,7 @@ def test_marketplace_positioning_supported_by_evidence(client):
     }
 
     # Disagreement between signals (raw model_category vs. the resolved taxonomy positioning, or
-    # taxonomy vs. Gemini) must be visible, never silently discarded, whenever the taxonomy signal
+    # taxonomy vs. the model) must be visible, never silently discarded, whenever the taxonomy signal
     # itself was ambiguous enough to be flagged low-confidence.
     if vp["is_low_confidence"]:
         assert judge["positioning_correction_rationale"]
@@ -406,11 +401,11 @@ def test_persisted_revenue_edit_survives_reload_and_never_touches_model_category
 
 
 def test_invalid_provider_competitor_items_never_appear_in_any_golden_case(client):
-    """Generated is never invoked in CI (no GEMINI_API_KEY configured — see module docstring), so
+    """The model is never invoked in CI (no provider configured — see module docstring), so
     every golden case's `unverified_possibilities` bucket is empty by construction. This directly
-    exercises the same hardened schema the live pipeline would use if Generated *were* configured,
+    exercises the same hardened schema the live pipeline would use if a model *were* configured,
     proving an adversarial mixed valid/invalid response could never leak an invalid item into this
-    bucket regardless of whether Generated happens to be configured in a given environment."""
+    bucket regardless of whether the model happens to be configured in a given environment."""
     for case_name in _ALL_GOLDEN_CASE_NAMES:
         analysis = _run_case(client, case_name)
         assert analysis["competitor_analysis"]["unverified_possibilities"] == []
@@ -452,10 +447,10 @@ def test_invalid_provider_competitor_items_never_appear_in_any_golden_case(clien
 def test_valid_category_level_possibility_remains_usable_in_the_competitor_bucket_contract(
     client,
 ):
-    """A valid, schema-passing category-level possibility (as Generated would produce if configured)
+    """A valid, schema-passing category-level possibility (as the model would produce if configured)
     must still flow all the way through generate_competitor_analysis into a real, usable
     `unverified_possibilities` entry — proving the hardened schema doesn't accidentally make every
-    Generated suggestion unusable, only unsafe ones."""
+    model suggestion unusable, only unsafe ones."""
     valid_possibility = {
         "category": "spreadsheet-based inventory tools",
         "solution_type": "manual_process_tool",

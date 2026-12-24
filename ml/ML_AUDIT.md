@@ -1,6 +1,6 @@
 # Final ML Audit
 
-Final ML Excellence Sprint, Phase 1. One complete audit of every ML/retrieval component in the
+One complete audit of every ML/retrieval component in the
 system, before the architecture is permanently frozen.
 
 ## Industry Classifier
@@ -16,7 +16,7 @@ system, before the architecture is permanently frozen.
   throughout the mentor pipeline (industry-flavored knowledge packs, GTM vocab, retrieval reranking).
 - **Unused components**: `industry_classifier/v1` (synthetic bootstrap corpus, 100% "accuracy" —
   not representative of anything real) and `industry_classifier/v2` (superseded by v3 on every CV/
-  test/gold metric) — both dead weight, removed in Phase 8.
+  test/gold metric) — both dead weight, removed.
 - **Technical debt**: no artifact-size tracking in metadata (unlike success_predictor); DistilBERT
   fine-tuning was evaluated as infeasible on this hardware (documented, not attempted) and remains
   a legitimate future option if hardware constraints ever lift — out of scope now that the ML

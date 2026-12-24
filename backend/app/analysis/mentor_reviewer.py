@@ -30,7 +30,7 @@ def _known_names_from_baseline(baseline: dict, startup_name: str) -> set[str]:
     startup's own name, plus anything already present anywhere in the deterministic baseline
     (rubric dimension labels, capability labels, the venture positioning domain, any
     founder-submitted competitor name already recorded, etc.) — since none of that was invented by
-    Generated, it's definitionally safe. Anything else that looks like a two-or-more-word proper noun
+    the model, it's definitionally safe. Anything else that looks like a two-or-more-word proper noun
     is treated as a possible invented company/claim."""
     known: set[str] = set()
     known |= title_case_names(startup_name)

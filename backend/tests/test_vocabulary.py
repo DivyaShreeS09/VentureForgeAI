@@ -148,7 +148,7 @@ def test_master_startup_knowledge_base_sprint_new_domains_resolve_distinctly():
 
 
 def test_classified_industry_wins_over_incidental_description_keyword():
-    """The pre-submission audit found a cybersecurity startup
+    """Regression: a cybersecurity startup
     whose own description mentioned "healthcare and legal" customers get Healthcare advice instead
     of Cybersecurity. The venture's own already-classified industry/domain must always win over an
     incidental keyword inside the free-text description."""

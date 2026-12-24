@@ -1,6 +1,6 @@
 # Showcase
 
-Screenshots from the running application at 1536 × 960. The light theme is shown unless a caption says dark. Seven different sample ventures appear, each marked "(sample)": a clothing shop, a shared workspace, a smart lamp, shift-planning software, an energy-software startup, a maker of reusable crates and a website-audit service. Their prices and plans are illustrative; mapped businesses are real records; patent results come from the live Europe PMC service. Designs are concept geometry, not manufacturing CAD.
+Screenshots from the running application at 1536 × 960. The light theme is shown unless a caption says dark. Eight different sample ventures appear, each marked "(sample)": a study cafe, a clothing shop, a shared workspace, a smart lamp, shift-planning software, an energy-software startup, a maker of reusable crates and a website-audit service. Their prices and plans are illustrative; mapped businesses are real records; patent results come from the live Europe PMC service. Designs are concept geometry, not manufacturing CAD.
 
 ## Landing and ventures
 
@@ -38,6 +38,14 @@ Screenshots from the running application at 1536 × 960. The light theme is show
 
 ![The assistant listing mapped clothing shops near Pondy Bazaar, T. Nagar, Chennai.](screenshots/assistant.jpg)
 
+**What the assistant remembers, with the words each fact came from.**
+
+![What the assistant remembers, with the words each fact came from.](screenshots/assistant-memory.jpg)
+
+**A task drafted from a message, waiting for review.**
+
+![A task drafted from a message, waiting for review.](screenshots/assistant-proposal.jpg)
+
 ## Role homes
 
 **Founder: ventures, requests waiting, mentor feedback and approved funding summaries.**
@@ -64,6 +72,10 @@ Screenshots from the running application at 1536 × 960. The light theme is show
 
 ![Investor: a founder-approved review pack.](screenshots/investor-review.jpg)
 
+**Investor home: founder-approved summaries and accepted requests.**
+
+![Investor home: founder-approved summaries and accepted requests.](screenshots/home-investor.jpg)
+
 ## Venture overview and checkup
 
 **The venture opens on its overview: the concept, the next step, and a rule-based review of its own saved records, each finding with why it matters, what it is based on and an Open button. It is not a prediction of success. The six workspaces are on the left.**
@@ -84,6 +96,10 @@ Screenshots from the running application at 1536 × 960. The light theme is show
 
 ![The same area on the map; offline basemap for Chennai.](screenshots/location-map.jpg)
 
+**Two areas of Chennai compared on mapped places, with the limits of the data stated.**
+
+![Two areas of Chennai compared on mapped places, with the limits of the data stated.](screenshots/location-compare.jpg)
+
 ## Research and evidence
 
 **Patent documents from Europe PMC, labelled as granted patents or applications.**
@@ -97,6 +113,10 @@ Screenshots from the running application at 1536 × 960. The light theme is show
 **Private evidence files with source and date.**
 
 ![Private evidence files with source and date.](screenshots/evidence.jpg)
+
+**Publications from OpenAlex, with their DOI.**
+
+![Publications from OpenAlex, with their DOI.](screenshots/publications.jpg)
 
 ## Finance, procurement and execution
 
@@ -115,6 +135,30 @@ Screenshots from the running application at 1536 × 960. The light theme is show
 **Task board by status, with milestones, risks and actual results.**
 
 ![Task board by status, with milestones, risks and actual results.](screenshots/execution.jpg)
+
+**Month-by-month cash in three scenarios.**
+
+![Month-by-month cash in three scenarios.](screenshots/finance-scenarios.jpg)
+
+**Milestones.**
+
+![Milestones.](screenshots/milestones.jpg)
+
+**Risks, rated by the founder.**
+
+![Risks, rated by the founder.](screenshots/risks.jpg)
+
+**Timeline, and actual results against the finance plan.**
+
+![Timeline, and actual results against the finance plan.](screenshots/actuals.jpg)
+
+**Mentor feedback for the founder to act on.**
+
+![Mentor feedback for the founder to act on.](screenshots/mentor-feedback.jpg)
+
+**A supplier's quotation, waiting for a decision.**
+
+![A supplier's quotation, waiting for a decision.](screenshots/supplier-quotes.jpg)
 
 ## Design studios
 
@@ -154,6 +198,22 @@ Screenshots from the running application at 1536 × 960. The light theme is show
 
 ![Software build plan.](screenshots/software-plan.jpg)
 
+**Walking through a drafted cafe.**
+
+![Walking through a drafted cafe.](screenshots/physical-walkthrough.jpg)
+
+**Purchases proposed from the design; nothing changes until applied.**
+
+![Purchases proposed from the design; nothing changes until applied.](screenshots/procurement-approval.jpg)
+
+**A clickable prototype.**
+
+![A clickable prototype.](screenshots/software-prototype.jpg)
+
+**The software product's services and how they connect.**
+
+![The software product's services and how they connect.](screenshots/software-architecture.jpg)
+
 ## Phone width (390 px)
 
 ![Ventures at phone width.](screenshots/mobile-ventures.jpg) ![Finance at phone width.](screenshots/mobile-finance.jpg) ![Execution at phone width.](screenshots/mobile-execution.jpg)
@@ -163,6 +223,10 @@ Screenshots from the running application at 1536 × 960. The light theme is show
 ![The business blueprint with capital, funds and break-even on its cover](screenshots/blueprint.jpg)
 
 **The blueprint is assembled from the saved records and can be downloaded or printed.**
+
+**The overview in Tamil. Text written by the server stays in English.**
+
+![The overview in Tamil. Text written by the server stays in English.](screenshots/language.jpg)
 
 ## Dark theme
 

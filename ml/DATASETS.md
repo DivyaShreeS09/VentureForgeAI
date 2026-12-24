@@ -926,7 +926,7 @@ exit-date field ever becomes available.
 
 **Status as of the Student 1/2 baseline audit:** this artifact remains trained but unresolved —
 recorded here rather than wired into the backend or deleted, pending confirmation from whoever
-implements the Student 3 modules (the Risk Assessment Agent is the most plausible consumer, if a
+implements the planning modules (the Risk Assessment Agent is the most plausible consumer, if a
 real exit-date field is added) on whether it's intended for one of those modules. No action should
 be taken on it until that's confirmed.
 
@@ -995,7 +995,7 @@ as an explicit evidence gap with a recommended validation action, never invented
 module's docstring for the specific fabrication risks it guards against (e.g. never inventing a
 TAM/SAM/SOM figure, a real competitor's pricing, or a customer's age/income).
 
-## Customer Segmentation Research Dataset (Phase 5 / Student 3)
+## Customer Segmentation Research Dataset (planning modules)
 
 Customer-segmentation method comparison uses the [UCI Online Retail dataset](https://archive.ics.uci.edu/dataset/352/online+retail), licensed under **CC BY 4.0**. It contains 541,909 transactional rows from a UK non-store retailer between 1 December 2010 and 9 December 2011, with `InvoiceNo`, `StockCode`, `Description`, `Quantity`, `InvoiceDate`, `UnitPrice`, `CustomerID`, and `Country`.
 

@@ -1,9 +1,9 @@
-"""Generated mentor advisor safety tests (Full Mentor
-Orchestration phase). CI never requires a live Generated key — see conftest/factory; every provider
+"""Mentor advisor safety tests (Full Mentor
+Orchestration phase). CI never requires a live model key — see conftest/factory; every provider
 call here is mocked at the httpx layer, exactly like tests/test_competitor_five_bucket.py's
-existing Generated tests.
+existing model tests.
 
-Redesign covered by these tests: Generated no longer rephrases/replaces any deterministic baseline
+Covered by these tests: the model no longer rephrases/replaces any deterministic baseline
 field. It only ever appends `mentor_advice_items` — a bounded list of tagged advice
 (domain + category + text) — and every existing baseline field must be provably untouched.
 """
@@ -136,7 +136,7 @@ def _clear_provider_cache():
     factory.get_llm_provider.cache_clear()
 
 
-# --- Schema-level guarantee: "evidence" is structurally impossible for Gemini to claim -----------
+# --- Schema-level guarantee: "evidence" is structurally impossible for the model to claim -----------
 
 
 def test_provider_may_never_self_tag_as_evidence():
@@ -375,7 +375,7 @@ def test_provider_advice_recommending_track_inappropriate_content_is_rejected(
     monkeypatch,
 ):
     """A physical, single-location food business (business_track="physical_local") must never
-    receive Generated-authored advice recommending SaaS/cloud/AWS/MVP language — even if Generated
+    receive model-authored advice recommending SaaS/cloud/AWS/MVP language — even if the model
     itself doesn't respect the DO NOT instruction, the deterministic grounding_validator layer
     must independently catch and drop it."""
     payload = {
@@ -427,7 +427,7 @@ def test_valid_provider_response_end_to_end_populates_advice_without_altering_ba
     assert len(result["mentor_advice_items"]) == 1
     assert result["mentor_advice_items"][0]["domain"] == "pilot_strategy"
     # Every existing baseline field, including venture_positioning/top_next_actions/roadmap, is
-    # provably identical to the deterministic baseline — Gemini enriched, never overwrote.
+    # provably identical to the deterministic baseline — the model enriched, never overwrote.
     for key in baseline:
         if key == "mentor_advice_items":
             continue

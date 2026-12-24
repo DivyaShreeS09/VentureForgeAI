@@ -1,5 +1,5 @@
 """Deterministic Idea Expansion baseline tests. No network — see
-test_idea_expansion_reviewer.py for the Generated-additive layer.
+test_idea_expansion_reviewer.py for the additive model layer.
 """
 
 from app.analysis.idea_expansion import build_deterministic_idea_expansion

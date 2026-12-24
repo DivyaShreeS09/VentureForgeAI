@@ -275,8 +275,8 @@ def build_deterministic_idea_expansion(
     market_evidence: dict | None = None,
 ) -> dict:
     """Build the complete, always-available Idea Expansion baseline. Fully deterministic, no
-    network call — every field populated whether or not Generated is ever configured (see
-    app.analysis.idea_expansion_reviewer for the optional additive Generated layer on top)."""
+    network call — every field populated whether or not the model is ever configured (see
+    app.analysis.idea_expansion_reviewer for the optional additive model layer on top)."""
     market_evidence = market_evidence or {}
     primary_domain = venture_positioning.get("primary_domain")
     secondary_domains = venture_positioning.get("secondary_domains") or []

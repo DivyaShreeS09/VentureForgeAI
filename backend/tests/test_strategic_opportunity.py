@@ -1,5 +1,5 @@
 """Deterministic Strategic Opportunity Discovery baseline tests. No network — see
-test_strategic_opportunity_reviewer.py for the Generated-additive layer.
+test_strategic_opportunity_reviewer.py for the additive model layer.
 """
 
 from app.analysis.strategic_opportunity import build_deterministic_strategic_opportunity

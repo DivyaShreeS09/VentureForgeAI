@@ -951,7 +951,7 @@ def build_deterministic_mentor(
 ) -> dict:
     """Build the complete MentorInterpretation dict (see app.analysis.mentor_schemas), fully
     deterministic, no network call. This is the always-available fallback — every field is
-    populated here whether or not Generated is ever configured; nothing disappears without it.
+    populated here whether or not the model is ever configured; nothing disappears without it.
     """
     market_evidence = market_evidence or {}
     venture_positioning = judge_summary.get("venture_positioning") or {}

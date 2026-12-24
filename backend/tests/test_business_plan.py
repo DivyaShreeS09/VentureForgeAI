@@ -634,7 +634,7 @@ def test_break_even_is_never_fabricated_without_cost_inputs():
     assert "fixed" in plan["money_plan"]["break_even"]["text"].lower()
 
 
-def test_risks_reuse_student3_risk_assessment_in_risk_why_what_shape():
+def test_risks_reuse_planning_risk_assessment_in_risk_why_what_shape():
     plan = build_business_plan(
         business_archetype=_PHYSICAL_ARCHETYPE,
         market_evidence={},
@@ -849,7 +849,7 @@ def test_physical_track_risks_never_include_the_software_prototype_risk():
     idea stage — true for every business type, software or not. Must never reach a physical/
     service/ecommerce founder's risk list; the literal word "Prototype" is on the explicit
     forbidden-phrase list for those tracks."""
-    from app.analysis.planning import risks as student3_risks
+    from app.analysis.planning import risks as planning_risks
 
     funding = {"missing_evidence": ["product_maturity", "team_completeness"]}
     plan = build_business_plan(
@@ -860,7 +860,7 @@ def test_physical_track_risks_never_include_the_software_prototype_risk():
         capital_guidance=None,
         current_stage_label="Idea",
         next_stage_label="Pilot",
-        risk_assessment=student3_risks(funding, None),
+        risk_assessment=planning_risks(funding, None),
     )
     risk_text = " ".join(
         f"{r['risk']} {r['what_you_can_do_now']}" for r in plan["risks"]
@@ -872,7 +872,7 @@ def test_physical_track_risks_never_include_the_software_prototype_risk():
 
 
 def test_digital_track_keeps_the_technical_risk_since_a_software_prototype_is_actually_relevant():
-    from app.analysis.planning import risks as student3_risks
+    from app.analysis.planning import risks as planning_risks
 
     funding = {"missing_evidence": ["product_maturity"]}
     plan = build_business_plan(
@@ -883,7 +883,7 @@ def test_digital_track_keeps_the_technical_risk_since_a_software_prototype_is_ac
         capital_guidance=None,
         current_stage_label="Idea",
         next_stage_label="Pilot",
-        risk_assessment=student3_risks(funding, None),
+        risk_assessment=planning_risks(funding, None),
     )
     risk_text = " ".join(r["risk"] for r in plan["risks"]).lower()
     assert "technical uncertainty" in risk_text
@@ -957,7 +957,7 @@ def test_top_risk_is_never_a_dimension_the_founder_has_already_strongly_confirme
     (no risk was literally "high") used raw definition order, not evidence order, once nothing
     qualified as "high" — silently ranking an already-resolved dimension first. See
     app.analysis.planning.risks' `confirmed_strong` set and this module's `_SEVERITY_RANK`."""
-    from app.analysis.planning import risks as student3_risks
+    from app.analysis.planning import risks as planning_risks
 
     funding_assessment = {
         "missing_evidence": ["competitive_differentiation"],
@@ -974,7 +974,7 @@ def test_top_risk_is_never_a_dimension_the_founder_has_already_strongly_confirme
             },
         ],
     }
-    risk_assessment = student3_risks(
+    risk_assessment = planning_risks(
         funding_assessment, None, business_archetype=_PHYSICAL_ARCHETYPE
     )
     plan = build_business_plan(

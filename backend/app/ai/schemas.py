@@ -185,7 +185,7 @@ def _fails_structural_safety_checks(text: str) -> bool:
 
 
 class CompetitorSolutionType(str, Enum):
-    """Closed enum of solution shapes a category-level competitor possibility may take — Generated
+    """Closed enum of solution shapes a category-level competitor possibility may take — the model
     must pick one of these rather than free-text, so this field can never itself smuggle in a
     company name."""
 
@@ -198,7 +198,7 @@ class CompetitorSolutionType(str, Enum):
 
 class GeneratedCompetitorPossibility(BaseModel):
     """One typed, category-level competitor possibility. There is deliberately no field here for a
-    company/brand/product name anywhere in this schema — Generated has nothing to put a specific
+    company/brand/product name anywhere in this schema — the model has nothing to put a specific
     business's name into even if it tried; `category` and `reason` are still checked against
     `_fails_structural_safety_checks` (see `GeneratedCompetitorPossibilities`) since free text could
     still smuggle a name or an unsupported specific-business claim into either field.
@@ -281,7 +281,7 @@ class MentorAdviceCategory(str, Enum):
 
 
 class MentorAdviceDomain(str, Enum):
-    """The 13 advice domains Generated may reason about — deliberately every one is *advice*
+    """The 13 advice domains the model may reason about — deliberately every one is *advice*
     (a suggestion, a rationale, a strategy) and none is a *decision* (positioning, funding
     readiness, ranking) — those stay exclusively deterministic/Judge-owned."""
 
@@ -344,9 +344,9 @@ class GeneratedMentorAdviceItem(BaseModel):
 
 
 class GeneratedMentorAdvice(BaseModel):
-    """The *only* shape a Generated mentor-advice response may take: a bounded list of tagged advice
+    """The *only* shape a model mentor-advice response may take: a bounded list of tagged advice
     items. There is no field here for venture_positioning, funding readiness, idea_understanding,
-    or any other deterministic/Judge-owned value — Generated enriches the mentor report, it never
+    or any other deterministic/Judge-owned value — the model enriches the mentor report, it never
     overwrites it (see app.analysis.mentor_reviewer.enrich_mentor_safely for the additional
     per-item safety checks — no unsupported numeric claims, no unattested proper nouns, no
     citation-style research claims — applied before any item is used)."""
@@ -367,8 +367,8 @@ MAX_IDEA_REASON_LENGTH = 280
 
 
 class GeneratedIdeaConfidenceTier(str, Enum):
-    """Generated's Idea Expansion items may only ever claim one of these two tiers — there is no enum
-    value for "confirmed_from_evidence" here, so Generated has nothing to put such a claim into even
+    """The model's Idea Expansion items may only ever claim one of these two tiers — there is no enum
+    value for "confirmed_from_evidence" here, so the model has nothing to put such a claim into even
     if it tried. That tier is reserved for items app.analysis.idea_expansion derives directly from
     this venture's own already-computed deterministic data (see app.analysis.idea_expansion_reviewer
     for how the two sources are merged)."""

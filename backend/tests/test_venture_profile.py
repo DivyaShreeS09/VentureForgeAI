@@ -2,9 +2,9 @@ from app.ai.ollama_provider import OllamaProvider
 
 """The central venture-understanding call.
 
-CI never requires a live Generated/Ollama key — every provider call here is mocked at the httpx
+CI never requires a live model or key — every provider call here is mocked at the httpx
 layer, matching the existing convention (see tests/test_mentor_reviewer.py). Covers: the provider
-protocol wiring (Generated/Ollama/Fallback/Cached), the one-repair-attempt-on-validation-failure
+protocol wiring (primary/Ollama/Fallback/Cached), the one-repair-attempt-on-validation-failure
 behavior, the generic-placeholder rejection, the "never raises, None on any failure" contract, and
 that a real, validated profile actually changes `build_business_plan`'s visible output.
 """

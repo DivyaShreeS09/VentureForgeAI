@@ -1,6 +1,6 @@
 # Model Cards
 
-Final ML Excellence Sprint, Phase 5. Every number below is copied directly from a real, on-disk
+Every number below is copied directly from a real, on-disk
 training artifact's `metadata.json` — never re-derived or rounded for effect. Internal artifact
 folder names (e.g. `industry_classifier/v3`) are engineering history; the public-facing version of
 every model is **v1** (see each model's own `PUBLIC_MODEL_VERSION`/`PUBLIC_VENTURE_RETRIEVAL_VERSION`
@@ -48,7 +48,7 @@ constant) since this product has never shipped a prior version to remove.
 - **Known failure cases**: no recognized vocabulary (zero TF-IDF signal) → flagged uncertain;
   confidence <0.35 → flagged uncertain; top-1/top-2 within 0.10 → flagged ambiguous. Non-English
   input produces a low-signal, uncertain prediction rather than a meaningful classification.
-- **Deployment decision**: production (unchanged this sprint — see Phase 3 for the calibration
+- **Deployment decision**: production (unchanged; see CALIBRATION_DECISION.md for the calibration
   experiment considered and rejected).
 - **Inference latency**: 2.37ms/prediction (measured on this development machine).
 - **Memory footprint / artifact size**: TF-IDF vectorizer (word max_features=20k, char

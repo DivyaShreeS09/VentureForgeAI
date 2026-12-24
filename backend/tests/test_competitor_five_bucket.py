@@ -170,7 +170,7 @@ def test_existing_stored_flat_result_remains_readable():
     assert old_shape["entries"][0]["competitor_or_alternative"] == "Legacy Co"
 
 
-# --- Gemini competitor-possibilities reviewer: schema/sanitization/failure modes ----------------
+# --- Model competitor-possibilities reviewer: schema/sanitization/failure modes ----------------
 
 
 def _provider_envelope(text: str) -> dict:
@@ -357,7 +357,7 @@ def test_malformed_provider_output_never_raises_and_yields_empty_list():
 
 
 def test_provider_may_not_return_a_company_name_field_at_all():
-    """The schema itself has no field for a company/brand name — even if Generated's raw JSON
+    """The schema itself has no field for a company/brand name — even if the model's raw JSON
     includes one, it is simply ignored (extra fields are dropped), never surfaced."""
     result = GeneratedCompetitorPossibilities.model_validate(
         {
@@ -391,7 +391,7 @@ def test_malformed_json_raises_llm_unavailable(monkeypatch):
         provider.suggest_competitor_possibilities(_context())
 
 
-# --- Safe wrapper: never raises, no-Gemini fallback remains useful ------------------------------
+# --- Safe wrapper: never raises, no-model fallback remains useful ------------------------------
 
 
 def test_safe_wrapper_returns_empty_list_without_api_key(monkeypatch):

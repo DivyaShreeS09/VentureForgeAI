@@ -2,235 +2,290 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="frontend/src/assets/brand/emblem-dark.webp" />
-  <img src="frontend/src/assets/brand/emblem-light.webp" alt="VentureForgeAI emblem" width="220" />
+  <img src="frontend/src/assets/brand/emblem-light.webp" alt="VentureForgeAI" width="200" />
 </picture>
 
 # VentureForgeAI
 
 **Imagine. Engineer. Venture Beyond.**
 
-A workspace for turning a business idea into a researched, designed, costed and scheduled plan.
+**From the first idea to an executable venture.**
 
-[Features](#strongest-capabilities) · [Architecture](#system-architecture) · [Run locally](#local-development) · [Deployment](docs/DEPLOYMENT.md) · [Screenshots](docs/SHOWCASE.md)
+Research markets, engineer products, design spaces, validate finances and plan a launch — within one connected workspace.
 
-![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![React and TypeScript](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)
+[![Explore VentureForgeAI](https://img.shields.io/badge/Explore_VentureForgeAI-Launch_application-C9A227?style=for-the-badge)](https://ventureforgeai-app.vercel.app)
+
+[Live application](https://ventureforgeai-app.vercel.app) · [Screenshots](docs/SHOWCASE.md) · [Architecture](docs/ARCHITECTURE.md) · [Deployment](docs/DEPLOYMENT.md)
+
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
-![MIT licence](https://img.shields.io/badge/Licence-MIT-C9A227)
+![License](https://img.shields.io/badge/License-MIT-C9A227)
 
 </div>
 
-| Dark | Light |
-|---|---|
-| ![Landing page, dark theme](docs/screenshots/landing-dark.jpg) | ![Landing page, light theme](docs/screenshots/landing.jpg) |
+| Obsidian Gold | Celestial Platinum |
+| --- | --- |
+| ![Dark theme](docs/screenshots/landing-dark.jpg) | ![Light theme](docs/screenshots/landing.jpg) |
 
-## The problem
+## A connected venture workspace
 
-Starting something means making linked decisions across tools that do not talk to each other: where the customers are, what the space and equipment cost, whether the numbers work, who to ask for help, and what to do on Monday. Changing one answer quietly breaks the others.
+A business plan is rarely a single document. A change in location affects costs; a change in design affects procurement; a change in budget affects the launch plan. VentureForgeAI connects these decisions through persistent venture records, editable designs and reviewable AI proposals.
 
-## The solution
+| 1,208,939 | 3 | 6 | 4 |
+| :---: | :---: | :---: | :---: |
+| Imported geographic records | Design studios | Role-based workspaces | Interface languages |
 
-VentureForgeAI keeps those decisions in one workspace that can run entirely on your own computer. An AI assistant remembers the venture, reads real evidence (mapped places, publications, patent documents, your own files), drafts plans and designs, and waits for your approval before anything is saved. Arithmetic is done by code, never by the model, and every claim says whether it is evidence, something you said, a prediction or an assumption.
+## Product showcase
 
-It is not built around a list of industries. Seven questions, answered mostly by choosing, and a short description are enough to work out what a venture involves: a place, a product, software, goods to buy, or several at once. The workspaces, advice and next steps follow from that, "Not sure yet" is always an answer, and nothing is locked or assumed.
+The following previews use sample ventures in the actual application. Geographic records are sourced from OpenStreetMap and Overture Maps; sample financial assumptions are not real business results.
 
-## Strongest capabilities
-
-| | |
-|---|---|
-| **Discovery that adapts** | Seven steps with conditional follow-ups, saved as you go, then an editable summary that separates what you confirmed, what you would like, what is estimated and what is still open. The answers set the suggested next steps, the workspaces shown first, the studio that opens, the areas to compare, the budget check, the launch goals and the assistant's context, and can be changed at any time. |
-| **Assistant with memory** | Answers greetings and simple questions in a sentence or two, states saved facts from memory, and does not start a business analysis unless asked. Six capabilities (strategy, research, finance, design, network, execution) chosen per question and combined when needed. Hypotheticals are not saved as facts; a calculation will not run on numbers you never gave; guesses are labelled assumptions. |
-| **Strategy to action** | Drafts target customer, offer, differentiation, channels and cheap experiments from the venture's memory, keeps text you already wrote, and turns them into pitch sections and experiments you approve. |
-| **Offline location intelligence** | 490,165 OpenStreetMap places and 718,774 Overture Maps business listings for southern India, searched on your computer. Ask for "clothing shops near Pondy Bazaar, T. Nagar" and get names, addresses where recorded, distances, a map and the source and date of each listing. No listings is reported as a gap in the data, never as a market opportunity, and counts are never presented as demand. |
-| **One workspace per venture** | Overview, Research, Design studio, Finance, Network and Launch plan. The overview shows the concept, the next step and the checkup findings; procurement, the market map and evidence sit inside Finance and Research. Figures, the procurement list and the roadmap export as CSV, and procurement items can become launch-plan tasks you confirm. |
-| **Three design studios** | Full-width editors. Physical spaces (drag handles to resize, raise and turn objects, and a first-person walk-through), connected-part products (with separately editable variants compared side by side) and software prototypes, all editable by hand or by asking the assistant, versioned and linked to procurement. Concept geometry, not manufacturing CAD. |
-| **Research and evidence** | Publications, patent documents (Europe PMC), a technology readiness self-assessment and private evidence files. |
-| **Venture checkup** | A rule-based review of the venture's own saved records: funding gap, planned volume against break-even, cash in the cautious case, margin, overdue tasks, evidence, procurement and design. It makes no score or success prediction and says where nothing is recorded yet. |
-| **Finance and execution** | Deterministic break-even and cash-flow scenarios; a task board, milestones, risks and actual-versus-plan tracking. |
-| **Light and dark themes** | Celestial Platinum and Obsidian Gold, or follow the system setting; the choice is remembered. Pages, maps, charts and editors support both, and motion stops when the system asks for reduced motion. |
-| **Six role homes** | Founder, collaborator, researcher, mentor, investor and supplier each see their own records, with founder-approved investor packs and privacy preserved. |
-
-| Role | Primary purpose |
-|---|---|
-| Founder | Own a venture; see waiting requests, mentor feedback to act on, approved funding summaries and saved suppliers. |
-| Collaborator | Open opportunities, collaboration requests, shared ventures and assigned tasks. |
-| Researcher | Research profile and publications, matching opportunities, research requests. |
-| Mentor | Mentorship requests, view-only venture reviews, and what became of the feedback. |
-| Investor | Founder-approved summaries, expressions of interest, and only what the founder chose to share. |
-| Supplier | Listings, quotation requests and accepted quotes. |
-
-## Product tour
+### 01 — Venture discovery
 
 <table>
-<tr><td width="50%"><img src="docs/screenshots/assistant.jpg" alt="The assistant listing clothing shops near Pondy Bazaar, T. Nagar, Chennai" /><br/><sub><b>Assistant</b>: mapped businesses with distance and source</sub></td>
-<td width="50%"><img src="docs/screenshots/location.jpg" alt="Mapped competitors and customer sources around an area" /><br/><sub><b>Market and location</b> evidence with sources</sub></td></tr>
-<tr><td><img src="docs/screenshots/finance.jpg" alt="Break-even and three cash-flow scenarios" /><br/><sub><b>Finance</b> scenarios</sub></td>
-<td><img src="docs/screenshots/execution.jpg" alt="A task board by status" /><br/><sub><b>Execution</b> board</sub></td></tr>
-<tr><td><img src="docs/screenshots/product-design.jpg" alt="A connected-parts desk lamp" /><br/><sub><b>Product design</b>: connected parts, concept geometry</sub></td>
-<td><img src="docs/screenshots/home-founder.jpg" alt="The founder home" /><br/><sub><b>Founder home</b></sub></td></tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/idea.jpg" alt="Adaptive discovery" width="100%" /><br/><b>Adaptive discovery</b><br/><sub>Seven questions establish the venture type, stage, audience, operating model, budget, priorities and goals.</sub></td>
+<td width="50%"><img src="docs/screenshots/blueprint.jpg" alt="Venture blueprint" width="100%" /><br/><b>Venture blueprint</b><br/><sub>An editable plan separates confirmed information, preferences, estimates and unresolved decisions.</sub></td>
+</tr>
 </table>
 
-All screenshots use clearly labelled sample records; the gallery shows both themes. The full gallery is in [docs/SHOWCASE.md](docs/SHOWCASE.md).
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/ventures.jpg" alt="Venture management" width="100%" /><br/><b>Venture management</b><br/><sub>Create, reopen and manage independent ventures.</sub></td>
+<td width="50%"><img src="docs/screenshots/overview.jpg" alt="Venture overview and checkup" width="100%" /><br/><b>Venture overview and checkup</b><br/><sub>Review next steps, funding gaps, evidence and execution risks using saved records.</sub></td>
+</tr>
+</table>
 
-## System architecture
+### 02 — Intelligent assistant
 
-VentureForgeAI uses a modular application architecture rather than separate services for every AI capability. PostgreSQL holds persistent application state; Ollama provides local inference. Numerical calculations, authorization and data validation remain application responsibilities.
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/assistant.jpg" alt="Context-aware assistant" width="100%" /><br/><b>Context-aware assistant</b><br/><sub>Ask questions across research, strategy, finance, design, network and execution.</sub></td>
+<td width="50%"><img src="docs/screenshots/assistant-proposal.jpg" alt="Reviewable AI proposals" width="100%" /><br/><b>Reviewable AI proposals</b><br/><sub>Inspect proposed changes before approving them into saved venture records.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/assistant-memory.jpg" alt="Venture memory" width="100%" /><br/><b>Venture memory</b><br/><sub>Reuse confirmed context without treating hypothetical scenarios as facts.</sub></td>
+<td width="50%"></td>
+</tr>
+</table>
+
+### 03 — Market and research intelligence
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/location.jpg" alt="Location intelligence" width="100%" /><br/><b>Location intelligence</b><br/><sub>Explore mapped businesses, distances and geographic evidence.</sub></td>
+<td width="50%"><img src="docs/screenshots/location-compare.jpg" alt="Location comparison" width="100%" /><br/><b>Location comparison</b><br/><sub>Compare candidate areas using available evidence, not invented demand.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/publications.jpg" alt="Publication research" width="100%" /><br/><b>Publication research</b><br/><sub>Find relevant publications and retain source information.</sub></td>
+<td width="50%"><img src="docs/screenshots/research.jpg" alt="Patent research" width="100%" /><br/><b>Patent research</b><br/><sub>Explore patent documents within the available source coverage.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/readiness.jpg" alt="Technology readiness" width="100%" /><br/><b>Technology readiness</b><br/><sub>Assess technical maturity through a structured self-assessment.</sub></td>
+<td width="50%"><img src="docs/screenshots/evidence.jpg" alt="Evidence library" width="100%" /><br/><b>Evidence library</b><br/><sub>Keep private supporting documents and research records.</sub></td>
+</tr>
+</table>
+
+### 04 — Three design studios
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/design-studio.jpg" alt="Physical space studio" width="100%" /><br/><b>Physical space studio</b><br/><sub>Arrange furniture and equipment in editable 3D spaces.</sub></td>
+<td width="50%"><img src="docs/screenshots/physical-walkthrough.jpg" alt="First-person walkthrough" width="100%" /><br/><b>First-person walkthrough</b><br/><sub>Inspect layouts from inside the space.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/design-handles-angled.jpg" alt="Spatial editing and measurement" width="100%" /><br/><b>Spatial editing and measurement</b><br/><sub>Resize, rotate, raise and measure objects.</sub></td>
+<td width="50%"><img src="docs/screenshots/product-design.jpg" alt="Product engineering studio" width="100%" /><br/><b>Product engineering studio</b><br/><sub>Build connected-part product concepts and edit their geometry.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/product-variants.jpg" alt="Product variants" width="100%" /><br/><b>Product variants</b><br/><sub>Compare independently editable design alternatives.</sub></td>
+<td width="50%"><img src="docs/screenshots/software-design.jpg" alt="Software design studio" width="100%" /><br/><b>Software design studio</b><br/><sub>Create editable screens and software prototypes.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/software-prototype.jpg" alt="Interactive prototype" width="100%" /><br/><b>Interactive prototype</b><br/><sub>Explore the proposed interface and navigation.</sub></td>
+<td width="50%"><img src="docs/screenshots/software-architecture.jpg" alt="Software architecture" width="100%" /><br/><b>Software architecture</b><br/><sub>Review requirements, services, data models and technology choices.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/software-plan.jpg" alt="Software build plan" width="100%" /><br/><b>Software build plan</b><br/><sub>Turn implementation estimates into reviewable execution tasks.</sub></td>
+<td width="50%"></td>
+</tr>
+</table>
+
+### 05 — Financial planning and procurement
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/finance.jpg" alt="Financial feasibility" width="100%" /><br/><b>Financial feasibility</b><br/><sub>Calculate break-even and cash-flow scenarios from supplied assumptions.</sub></td>
+<td width="50%"><img src="docs/screenshots/finance-scenarios.jpg" alt="Scenario comparison" width="100%" /><br/><b>Scenario comparison</b><br/><sub>Examine cautious and alternative financial outcomes.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/procurement.jpg" alt="Procurement planning" width="100%" /><br/><b>Procurement planning</b><br/><sub>Review equipment, materials, quantities and estimated costs.</sub></td>
+<td width="50%"><img src="docs/screenshots/procurement-approval.jpg" alt="Design-to-procurement workflow" width="100%" /><br/><b>Design-to-procurement workflow</b><br/><sub>Review proposed purchases and connect approved items to execution.</sub></td>
+</tr>
+</table>
+
+### 06 — Collaboration and venture network
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/network.jpg" alt="Venture network" width="100%" /><br/><b>Venture network</b><br/><sub>Find collaboration, mentorship and supplier opportunities.</sub></td>
+<td width="50%"><img src="docs/screenshots/mentor-feedback.jpg" alt="Mentor feedback" width="100%" /><br/><b>Mentor feedback</b><br/><sub>Review feedback and track follow-up actions.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/investor-review.jpg" alt="Investor review pack" width="100%" /><br/><b>Investor review pack</b><br/><sub>Share founder-approved summaries without exposing private venture records.</sub></td>
+<td width="50%"><img src="docs/screenshots/supplier-quotes.jpg" alt="Supplier quotations" width="100%" /><br/><b>Supplier quotations</b><br/><sub>Manage quotation requests and accepted quotes.</sub></td>
+</tr>
+</table>
+
+### 07 — Launch and execution
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/execution.jpg" alt="Execution board" width="100%" /><br/><b>Execution board</b><br/><sub>Organize tasks by status and track progress.</sub></td>
+<td width="50%"><img src="docs/screenshots/milestones.jpg" alt="Milestones and dependencies" width="100%" /><br/><b>Milestones and dependencies</b><br/><sub>Plan the sequence of launch activities.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/risks.jpg" alt="Risk tracking" width="100%" /><br/><b>Risk tracking</b><br/><sub>Record risks and follow-up actions.</sub></td>
+<td width="50%"><img src="docs/screenshots/actuals.jpg" alt="Actual versus planned results" width="100%" /><br/><b>Actual versus planned results</b><br/><sub>Track recorded outcomes against the venture plan.</sub></td>
+</tr>
+</table>
+
+### 08 — Role-based workspaces
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/home-founder.jpg" alt="Founder" width="100%" /><br/><b>Founder</b><br/><sub>Manage ventures and decisions.</sub></td>
+<td width="50%"><img src="docs/screenshots/home-collaborator.jpg" alt="Collaborator" width="100%" /><br/><b>Collaborator</b><br/><sub>Review shared ventures and assigned tasks.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/home-researcher.jpg" alt="Researcher" width="100%" /><br/><b>Researcher</b><br/><sub>Manage research profiles and opportunities.</sub></td>
+<td width="50%"><img src="docs/screenshots/home-mentor.jpg" alt="Mentor" width="100%" /><br/><b>Mentor</b><br/><sub>Review requests and venture feedback.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/home-investor.jpg" alt="Investor" width="100%" /><br/><b>Investor</b><br/><sub>Review approved summaries and expressions of interest.</sub></td>
+<td width="50%"><img src="docs/screenshots/home-supplier.jpg" alt="Supplier" width="100%" /><br/><b>Supplier</b><br/><sub>Manage listings and quotation requests.</sub></td>
+</tr>
+</table>
+
+### 09 — Experience and accessibility
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/sign-in.jpg" alt="Account access" width="100%" /><br/><b>Account access</b><br/><sub>Authenticated access to personal workspaces.</sub></td>
+<td width="50%"><img src="docs/screenshots/mobile-ventures.jpg" alt="Responsive layout" width="55%" /><br/><b>Responsive layout</b><br/><sub>Use the application on smaller screens.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/language.jpg" alt="Multilingual interface" width="100%" /><br/><b>Multilingual interface</b><br/><sub>English, Tamil, Hindi and Telugu interface options.</sub></td>
+<td width="50%"><img src="docs/screenshots/home-founder.jpg" alt="Celestial Platinum workspace" width="100%" /><br/><b>Celestial Platinum workspace</b><br/><sub>Light theme across working screens.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/home-founder-dark.jpg" alt="Obsidian Gold workspace" width="100%" /><br/><b>Obsidian Gold workspace</b><br/><sub>Dark theme across working screens.</sub></td>
+<td width="50%"></td>
+</tr>
+</table>
+
+[Explore the full screenshot gallery](docs/SHOWCASE.md)
+
+## Architecture
 
 ```mermaid
 flowchart TD
-    U[React and TypeScript workspaces] <-->|HTTP and server-sent events| A[FastAPI]
-    U --> V[Three.js editors and prototype views]
-    V --> AS[Licensed 3D assets served with the frontend]
-    A --> P[Authentication and venture permissions]
-    P --> W[Workspace routes]
-    P --> O[Assistant]
-    P --> I[Idea analysis pipeline]
-    O --> T[Typed, checked tools]
-    I --> ML[scikit-learn models]
-    subgraph S [Domain services]
-        D[Strategy, research and evidence, design, finance, procurement, network, execution, role homes]
-    end
-    W --> D
-    T --> D
-    I --> D
-    O <--> L[Local Ollama]
-    I <--> L
-    W <-->|drafts for review| L
-    D --> DB[(PostgreSQL: records, versions, private evidence files)]
-    D --> GEO[Local OpenStreetMap places and Overture listings]
-    D --> EXT[OpenAlex, Crossref, Europe PMC, Nominatim, Overpass]
-    W --> STT[Local speech worker]
+    UI[React / TypeScript] <-->|HTTP / SSE| API[FastAPI]
+    UI --> Studio[Three.js design studios]
+    API --> Auth[Authentication and permissions]
+    Auth --> Services[Domain services]
+    Auth --> Assistant[AI assistant]
+    Assistant --> Tools[Validated tools]
+    Tools --> Services
+    Assistant <--> Model[Ollama / Workers AI]
+    Services --> DB[(PostgreSQL)]
+    Services --> ML[ML and analytical methods]
+    Services --> Sources[Geographic and research sources]
 ```
 
-The diagram describes logical responsibilities, not a separate deployment unit for each domain.
+The backend is organized as a modular application. The assistant selects relevant capabilities, validates tool inputs and proposes changes for review. Consequential changes to saved plans and designs require user approval. Numerical calculations, authorization and persistence remain independent of model responses.
 
-## AI orchestration
+### Engineering decisions
 
-Each message is routed to the capabilities it needs, which limits the tools the model may call. Explicit cues for research or finance are added to whatever the model chose, so a strategy request cannot suppress them, and the plan runs in dependency order (research, then finance, then strategy, design, execution, network) with the results combined into one answer.
-
-Tool inputs are validated against each tool's schema. When arguments are empty or malformed, the model gets one schema-constrained repair attempt, and a refused design brief gets one corrected retry; after that the assistant explains instead of looping. Calculators refuse numbers the user never supplied, replies are checked so money figures and web addresses trace to the user, a calculation or a source, and an empty model answer becomes an explicit error rather than silence. Changes to saved plans and designs are proposals the user approves; facts are saved only when the user states them, and what-if figures are checked for and kept out of memory.
-
-```mermaid
-sequenceDiagram
-    actor User
-    participant UI as Workspace
-    participant API as Backend
-    participant DB as PostgreSQL
-    participant AI as Ollama
-    User->>UI: Request a change
-    UI->>API: Send request and venture context
-    API->>DB: Check access and load saved context
-    API->>AI: Request structured interpretation
-    AI-->>API: Proposed action
-    API->>API: Validate tool input and permissions
-    API->>DB: Store the pending proposal
-    API-->>UI: Return proposal for review
-    User->>UI: Approve
-    UI->>API: Submit approval
-    API->>API: Recheck authorization and version
-    API->>DB: Save validated changes
-    API-->>UI: Return updated record
-```
-
-The approval sequence illustrates consequential editable plans; read-only questions do not require the same approval step.
-
-## Integrated startup workflow
-
-```mermaid
-flowchart LR
-    A[Idea or existing business] --> B[Context and assumptions]
-    B --> C[Market, research and patent evidence]
-    C --> D[Strategy, design and finance]
-    D --> E[Review and approval]
-    E --> F[Procurement and milestones]
-    F --> G[Track actual results]
-    G --> B
-```
-
-```mermaid
-flowchart TD
-    A[Answer seven questions] --> B[See what the venture involves]
-    B --> C[Design the space, product or software it needs]
-    C --> D[Review what must be bought]
-    D --> E[Approve procurement changes]
-    E --> F[Calculate costs and break-even]
-    F --> G[Approve launch milestones]
-    G --> H[Track progress and actuals]
-    H -->|Revise assumptions| C
-```
-
-A venture skips the steps it does not need: an online service is not sent to a floor plan or a shopping list.
+- **Local-first inference:** Ollama runs the local assistant without a paid model API. The hosted demonstration uses a separate inference provider.
+- **Deterministic finance:** Break-even and cash-flow calculations use application functions and supplied assumptions.
+- **Geographic evidence:** The imported dataset contains 490,165 OpenStreetMap places and 718,774 Overture business listings. Search results retain source information; listing counts are not treated as market demand.
+- **Editable designs:** Physical, product and software designs are stored as structured records, allowing manual changes and versioning.
+- **Controlled AI actions:** Tool arguments are checked, unsupported claims are handled explicitly, and proposed changes are reviewed before saving.
+- **Machine learning:** The repository includes scikit-learn baselines and evaluation utilities. Venture checkup is rule-based, not a prediction of startup success.
 
 ## Technology stack
 
-| Layer | Technology |
-|---|---|
+| Layer | Technologies |
+| --- | --- |
 | Frontend | React, TypeScript, Vite, Tailwind CSS |
 | Backend | Python, FastAPI, SQLAlchemy, Alembic |
-| Database | PostgreSQL |
-| AI | Ollama with Qwen3 8B locally; Cloudflare Workers AI (Gemma 4 26B) in the hosted version |
-| Machine learning | scikit-learn and deterministic analytical methods |
-| 3D | Three.js (React Three Fiber) editors, GLB assets |
-| Geography | OpenStreetMap, Overture Maps, PostgreSQL spatial indexing, MapLibre |
-| Speech | faster-whisper, run locally |
-| Development | Docker, Git, Node.js 22, Python 3.12 |
-| Verification | pytest, frontend tests and Chrome browser journeys |
+| Database | PostgreSQL 17 |
+| AI | Ollama (Qwen3 8B), Cloudflare Workers AI (Gemma 4 26B) |
+| ML | scikit-learn |
+| 3D | Three.js, React Three Fiber, GLB assets |
+| Maps | MapLibre, OpenStreetMap, Overture Maps |
+| Research | OpenAlex, Crossref, Europe PMC |
+| Local speech | faster-whisper |
+| Hosting | Vercel, Render, Neon |
+| Testing | pytest, frontend tests, Chrome browser journeys |
 
-## Engineering validation
+## Run locally
 
-Local results on December 24, 2026.
+Requirements: Git, Python 3.12, Node.js 22, Docker, PostgreSQL and Ollama. The tested development machine has approximately 16 GB RAM and an RTX 5060 Laptop GPU; this is not a minimum hardware specification.
 
-| Check | Result |
-|---|---:|
-| Backend, ML and integration tests (Windows) | 2,044 passed; 1 skipped (needs an absent reference dataset) |
-| Frontend tests, lint, type check and production build | 412 passed; clean |
-| Browser journeys in Chrome: discovery, accounts, planning, design, studios, network, roles, scenarios, assistant | All passed |
-| Voice clip, offline map with other hosts blocked, language layout at phone width | Passed |
-| API in a Linux container limited to 512 MB, one full analysis | Passed; 276 MB peak |
-| Real-model assistant, 40 regression scenarios | 40/40 |
-| Newest unseen set of 30 scenarios, first run | 25/30 (83%): below the 90% target |
-| Critical scenarios within that set | 13/16: below the 100% target |
+The following commands use Windows PowerShell.
 
-The browser journeys and model scenarios ran just before the hosted-AI option was added, against the local model. Each unseen set was written before it was run and counts as unseen only once; earlier sets scored 80% to 87%. Treat 80% to 90% as the honest range for new requests to an 8B local model, and check any "what is left" answer against the finance page. The scenarios and harness are in `scripts/`; model evaluation is in `ml/ML_AUDIT.md`. These are developer-reported results, not independent certification.
-
-### Local performance
-
-| Measurement | Result |
-|---|---:|
-| Assistant reply, 40 regression scenarios (median / slowest) | 13 s / 66 s |
-| 3D rooms of 9 to 22 objects, RTX 5060 | 105 to 142 FPS |
-| 3D scene of 110 / 220 mixed objects, RTX 5060 | 118 / 55 FPS |
-| 3D scene of 110 / 220 mixed objects, integrated Intel graphics | 85 / 68 FPS |
-| Main script, compressed | 122 kB |
-| Production page, first paint (December 22 build) | 0.16 s (landing), 0.12 s (sign-in) |
-| Landing page on integrated Intel graphics, scrolling / at rest | 133 / 91 to 102 FPS, no layout shift |
-| Imported OpenStreetMap places / searchable names | 490,165 / 217,143 |
-| Imported Overture business listings | 718,774 |
-| Median local place search, 500 m / 1.5 km / 5 km | 3.5 / 4.1 / 8.4 ms |
-
-Geographic timings measure local database queries, not complete browser requests. Search timings are medians of 20 queries around one point in Chennai for three kinds of place. Except for the import counts and the script size, these measurements are from the December 22 build; search was timed before the business listings were added. 3D was measured with Windows in its Silent power mode and the language model loaded in graphics memory, on a 144 Hz display; an earlier run under other conditions reached 144 FPS throughout. The offline browser scenario refused external connections rather than physically disconnecting the machine.
-
-## Local development
-
-Requirements: Git, Python 3.12, Node.js 22, npm, PostgreSQL (Docker recommended) and Ollama. The tested development machine has approximately 16 GB RAM and an RTX 5060 Laptop GPU. This is a reference configuration, not a measured minimum requirement.
-
-```bash
+```powershell
 git clone https://github.com/DivyaShreeS09/VentureForgeAI.git
 cd VentureForgeAI
 ollama pull qwen3:8b
-```
-
-Commands are for Windows PowerShell, the tested platform, and run from the repository root unless a step changes directory.
-
-**1. Database.** PostgreSQL 17 in Docker, bound to `127.0.0.1:55433`.
-
-```powershell
 docker compose up -d --wait postgres
 ```
 
-**2. Local model.** Start Ollama (the desktop app, or `ollama serve`).
-
-**3. Backend.**
+Start Ollama, then configure the backend:
 
 ```powershell
 python -m venv backend/.venv
@@ -241,9 +296,7 @@ Copy-Item .env.example .env
 .venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-The defaults in `.env.example` work locally. The committed database password is a development placeholder; to change it, set `POSTGRES_PASSWORD` and `DATABASE_URL` together before the database volume is first created.
-
-**4. Frontend**, in a second terminal with Node 22 active.
+In a separate terminal, from the repository root:
 
 ```powershell
 cd frontend
@@ -252,28 +305,43 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173 and create an account. API documentation is at http://127.0.0.1:8000/docs.
+Open http://localhost:5173. API documentation is available at http://127.0.0.1:8000/docs.
 
-**5. Offline geographic data (optional).** The import downloads about 560 MB of OpenStreetMap data from Geofabrik, then reads Overture's business listings online. It took about 35 minutes on the development machine while other work was running. `--only map` or `--only listings` imports one of them, and `--status` shows what is loaded. The second command builds the Chennai street map; use the file name that the import saved.
+### Optional local data
+
+From the repository root, import geographic data and prepare local speech recognition if needed:
 
 ```powershell
 backend/.venv/Scripts/python.exe scripts/geo_import.py
-backend/.venv/Scripts/python.exe scripts/build_basemap.py backend/.local/geo/<extract>.osm.pbf
-```
-
-**6. Speech-to-text (optional).** A one-time download of about 500 MB.
-
-```powershell
 py -3.12 backend/scripts/voice_setup.py
 ```
 
-### Tests
+The initial downloads require internet access and disk space. See the [deployment guide](docs/DEPLOYMENT.md) and [architecture documentation](docs/ARCHITECTURE.md) for configuration details. Keep credentials outside Git.
+
+## Testing and evaluation
+
+The current code was checked on December 25, 2026, on Windows and against the public site. GitHub Actions runs the same suites on Linux for every push.
+
+| Check | Result |
+| --- | --- |
+| Backend, ML and integration tests | 1,968 passed, 1 skipped (its reference dataset is not included) |
+| Frontend tests, lint, type check and production build | 412 passed; clean |
+| Public site: one venture from sign-up and discovery to launch plan and return on a phone-sized screen | 13/13 steps |
+| Public site: accounts, planning, product and software studios | 22/22, 14/14 and 13/13 steps |
+| Public site: eight cross-workspace scenarios | 8/8, two of them after a fix |
+| Public site: physical design studio | 28/29 steps; drafting a restaurant layout exceeded its 20 s limit and takes 11 s since the fix |
+| Hosted assistant, 12 new scenarios in five languages or scripts | 12/12, two of them on a second attempt |
+| Local assistant (Qwen3 8B), December 24: 40 regression scenarios | 40/40 |
+| Local assistant, December 24: newest unseen set / its critical scenarios | 25/30 / 13/16, below the 90% and 100% targets |
+
+These are developer-reported results, not independent certification. Reliability on new requests remains the main area for improvement. Check important figures against the Finance page.
 
 ```powershell
-$env:APP_ENV='test'; $env:AI_REASONING_MODE='deterministic'; $env:DISABLE_EXTERNAL_AI='true'
+$env:APP_ENV='test'
+$env:AI_REASONING_MODE='deterministic'
+$env:DISABLE_EXTERNAL_AI='true'
 backend/.venv/Scripts/python.exe -m pytest backend/tests -c backend/pytest.ini --basetemp="$env:TEMP/vfai-backend"
 backend/.venv/Scripts/python.exe -m pytest ml/tests tests/integration --basetemp="$env:TEMP/vfai-ml"
-backend/.venv/Scripts/python.exe -m ruff check backend/app ml/src
 cd frontend
 npm run lint
 npm run typecheck
@@ -281,65 +349,36 @@ npm test
 npm run build
 ```
 
-Browser journeys are in `frontend/e2e/`; each file states what it needs on its first lines.
+Further results and methodology: [ML evaluation](ml/ML_AUDIT.md), [project status](docs/PROJECT_STATE.md) and [security documentation](docs/SECURITY.md).
 
-Keep credentials outside Git. Local inference requires the Ollama service and downloaded model. Initial model and geographic data preparation require network access and disk space. Do not expose the local model service directly to the public internet.
+## Project structure
 
-## Project organization
+```text
+VentureForgeAI/
+├── backend/     API, domain services, migrations and tests
+├── frontend/    Interface, design editors and browser tests
+├── ml/          Model artifacts, training and evaluation
+├── scripts/     Data preparation and development utilities
+└── docs/        Architecture, deployment and technical records
+```
 
-| Directory | Responsibility |
-|---|---|
-| `backend/` | API, domain logic, persistence and backend tests |
-| `frontend/` | User interfaces, design tools and browser tests |
-| `ml/` | Model training, evaluation and provenance |
-| `scripts/` | Setup and data preparation utilities |
-| `docs/` | Architecture, deployment, project state, security and attribution |
+## Current limitations
 
-See [Architecture](docs/ARCHITECTURE.md), [Project state](docs/PROJECT_STATE.md) and [Security](docs/SECURITY.md) for implementation details and limitations.
+- The hosted demonstration runs on free services, with cold starts, shared AI quotas and storage limits.
+- Geographic coverage depends on the imported datasets and public map services. Missing listings do not establish a business opportunity.
+- Financial projections depend on user-supplied assumptions. No business outcome is guaranteed.
+- The design studios produce editable concepts, not manufacturing-ready CAD or certified building plans.
+- Some historical ML training datasets are unavailable; their results have not been independently reproduced. Native-language review, mobile AR validation and independent security review remain pending.
+- Private evidence files have content, type and size checks but are not virus-scanned.
 
-## Security and responsible use
+## Data and licensing
 
-The application uses authenticated sessions, venture membership checks, scoped permissions and validated operations. Saved proposals require review where consequential changes are involved. Evidence files are stored privately, never served as static files, and are downloaded only by people with access to the venture; investors see only what a founder approved. Local security testing is not a substitute for independent review.
+The original source code is available under the [MIT License](LICENSE). Third-party data, models and assets retain their respective licenses. Brand artwork and films are excluded from the code license.
 
-Market evidence can be incomplete or outdated. Financial projections depend on assumptions. Legal and business guidance is informational. No startup outcome, investment return or funding decision is guaranteed.
+Geographic data is sourced from [OpenStreetMap](https://www.openstreetmap.org/copyright), [Geofabrik](https://download.geofabrik.de/) and [Overture Maps Foundation](https://overturemaps.org/). Selected 3D assets are from [Poly Haven](https://polyhaven.com/). See [Attribution](docs/ATTRIBUTION.md) for source-specific licenses and provenance.
 
-## Current scope
+## Developer
 
-| Capability | Status |
-|---|---|
-| Core planning, design, collaboration and execution | Locally implemented and exercised |
-| Offline geographic search | Southern India index; Chennai offline basemap. Small shops missing from both sources are not found |
-| Accessibility information | Reported only where OpenStreetMap records it; an area is never labelled accessible |
-| Research | Publications from OpenAlex or Crossref; patent documents from Europe PMC, which covers mainly life sciences, health, food and chemistry; readiness is a self-assessment, not certification |
-| Product design | Concept geometry from simple shapes, not manufacturing CAD; unusual products need manual correction |
-| Evidence files | Private, checked by content, size and type; not virus-scanned |
-| Voice | English recognition tested; Hindi and Tamil recognition weak; read-aloud runs, listening review pending |
-| Localization | English, Tamil, Hindi and Telugu interface strings; native review pending |
-| Dynamic local translation | Model access pending |
-| Image-to-3D | Experimental feasibility study; not a production generation feature |
-| AR | WebXR preview with a 3D fallback; not yet tried on a phone |
-| Hosted version | A demonstration on free plans, with the limits in [Deployment](docs/DEPLOYMENT.md); independent security review pending |
-
-## Data and attribution
-
-Geographic data: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the ODbL. Regional extracts are obtained from [Geofabrik](https://download.geofabrik.de/). Business listings: [Overture Maps Foundation](https://overturemaps.org/), under CDLA-Permissive-2.0, Apache-2.0 and CC0-1.0 by contributing source. Selected 3D assets are sourced from [Poly Haven](https://polyhaven.com/) under CC0; consult the asset manifest for individual sources.
-
-See [Attribution](docs/ATTRIBUTION.md) for source, model and asset provenance. 
-
-## Licence
-
-The original code is under the [MIT licence](LICENSE). Data, models and 3D assets keep their own licences, and the brand artwork and films are not covered.
-
-## Creator
-
-**Divya Shree S** — Project creator and lead developer
-
+**Divya Shree S**  
 B.E. Computer Science and Engineering (AI & ML)
 
-[GitHub](https://github.com/DivyaShreeS09)
-
-<div align="center">
-
-**Build with context. Decide with evidence. Move forward with a plan.**
-
-</div>

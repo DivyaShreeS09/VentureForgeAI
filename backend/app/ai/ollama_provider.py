@@ -53,10 +53,9 @@ REQUEST_TIMEOUT_SECONDS = 150.0
 UNIFIED_REQUEST_TIMEOUT_SECONDS = REQUEST_TIMEOUT_SECONDS
 
 # Deterministic, closed mapping from each flat OllamaFounderReasoning field to the
-# domain/category tag app.ai.schemas.local modelMentorAdviceItem requires — the small model is never
+# domain/category tag app.ai.schemas.MentorAdviceItem requires — the small model is never
 # asked to produce these enums itself (see build_ollama_founder_reasoning_prompt's plain-sentence
-# contract); the backend assigns them after generation, exactly as Step 2 of the Ollama Capability
-# Hardening mission requires. Order here is also the order advice items are returned in.
+# contract); the backend assigns them after generation. Order here is also the order advice items are returned in.
 _FOUNDER_REASONING_FIELD_TAGS: tuple[
     tuple[str, "MentorAdviceDomain", "MentorAdviceCategory"], ...
 ] = (
@@ -341,11 +340,11 @@ class OllamaProvider:
     def generate_venture_profile(
         self, context: VentureProfileContext
     ) -> GeneratedVentureProfile:
-        """Same flat, bounded-string contract Generated answers (GeneratedVentureProfile has no nested
+        """Same flat, bounded-string contract the model answers (GeneratedVentureProfile has no nested
         enums or multi-level lists, unlike GeneratedUnifiedStrategicIntelligence) — confirmed
         appropriate for a small local model without needing a separate stripped-down schema the way
         OllamaFounderReasoning was needed for the richer 3-section unified call. One repair attempt
-        on validation failure, same as Generated."""
+        on validation failure, same as the hosted provider."""
         payload = self._call(build_venture_profile_prompt(context))
         try:
             return GeneratedVentureProfile.model_validate(payload)

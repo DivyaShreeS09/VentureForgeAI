@@ -49,7 +49,7 @@ def test_low_confidence_positioning_hedges_and_names_alternatives_instead_of_sta
 
 
 def test_low_confidence_model_category_fallback_surfaces_raw_alternatives():
-    """When positioning fell all the way back to the raw classifier with no Generated/taxonomy
+    """When positioning fell all the way back to the raw classifier with no model or taxonomy
     corroboration, its own next-ranked guesses are the only honest alternatives available — they
     must be surfaced rather than presenting the top guess alone as settled fact."""
     vp = {

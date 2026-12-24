@@ -167,7 +167,7 @@ def venture_facts_block(
 
 def do_not_block(business_track: str | None) -> str:
     """A prompt-ready DO NOT list derived from the same forbidden-terms table the post-hoc
-    validator checks against, so the instruction Generated receives and the check applied to its
+    validator checks against, so the instruction the model receives and the check applied to its
     response are never allowed to drift apart."""
     terms = forbidden_terms_for_track(business_track)
     lines = [

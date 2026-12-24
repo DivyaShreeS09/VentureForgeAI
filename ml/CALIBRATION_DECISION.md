@@ -1,4 +1,4 @@
-# Phase 3 — Calibration Decision (Final ML Excellence Sprint)
+# Calibration Decision
 
 ## What was evaluated
 

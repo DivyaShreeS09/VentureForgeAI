@@ -17,7 +17,7 @@ APP_DIR = Path(__file__).resolve().parents[1] / "app"
 # ever showing it to a founder (see app.analysis.planning._display_domain and its equivalents in
 # competitor_agent.py/customer_persona_agent.py/assessment.py/nodes.py), (b) attribute it
 # explicitly as a model claim rather than asserting it as fact (evidence_ledger.py), or (c) only
-# use it as internal/structural evidence — a schema field, or context fed to Gemini/the model
+# use it as internal/structural evidence — a schema field, or context fed to the model
 # category resolver rather than displayed directly (ai/schemas.py, ai/guardrails.py, ml/predictor.py,
 # schemas/discovery_preview.py, api/v1/predict.py, orchestrator.py, venture_positioning.py,
 # alternative_explanation_engine.py).

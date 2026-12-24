@@ -1,4 +1,4 @@
-# Phase 2 — Cross-Encoder Reranking Experiment (Final ML Excellence Sprint)
+# Cross-Encoder Reranking Experiment
 
 ## What was evaluated
 

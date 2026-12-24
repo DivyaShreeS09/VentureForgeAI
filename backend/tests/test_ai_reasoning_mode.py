@@ -1,7 +1,7 @@
 """The explicit AI_REASONING_MODE gate (app.core.config,
 app.ai.factory). Every test here proves a *negative*: that deterministic mode never constructs or
 contacts an LLM provider, no matter what credentials are configured — never merely that a call
-happened to fail gracefully. No real network call to Generated or Ollama is made by this file.
+happened to fail gracefully. No real network call to any provider is made by this file.
 """
 
 from __future__ import annotations
@@ -56,8 +56,8 @@ def test_deterministic_mode_returns_none_even_with_a_provider_key_configured(
 def test_deterministic_mode_never_contacts_ollama_even_when_ollama_is_enabled(
     monkeypatch,
 ):
-    """Mirrors the Generated proof above for Ollama — deterministic mode must not construct or health-
-    check Ollama even when OLLAMA_ENABLED=true and no Generated key is configured at all."""
+    """Mirrors the proof above for Ollama — deterministic mode must not construct or health-
+    check Ollama even when OLLAMA_ENABLED=true and no model key is configured at all."""
 
     def _must_not_be_called(*args, **kwargs):
         raise AssertionError(
@@ -158,9 +158,8 @@ def test_the_automated_suite_itself_cannot_reach_provider_even_if_a_test_tries_h
     forces `disable_external_ai=True` for every test, unconditionally — this test proves that
     forcing survives even a test-level attempt to flip back to hybrid mode with a real-looking key,
     by NOT overriding `disable_external_ai` itself (only `ai_reasoning_mode` and `gemini_api_key`)
-    and confirming the resolved provider is still `None`. This is the actual CI/pytest hermeticity
-    guarantee the user asked to be proven — not simulated here, but exercised for real via the
-    fixture that already wraps this very test."""
+    and confirming the resolved provider is still `None`. The guarantee is exercised through the
+    fixture that already wraps this very test, not simulated."""
     monkeypatch.setattr(settings, "ai_reasoning_mode", "hybrid")
 
     assert (

@@ -85,7 +85,7 @@ def merge_provider_strategic_opportunity_into_baseline(
     baseline: dict,
     context: StrategicOpportunityContext | None = None,
 ) -> dict:
-    """Returns a new dict — `baseline` plus any safety-checked Generated items appended to
+    """Returns a new dict — `baseline` plus any safety-checked model items appended to
     `adjacent_opportunities`/`future_expansion`/`strategic_risks`. `primary_opportunity` is always
     copied through unchanged. Never mutates `baseline` in place."""
     known_names = _known_names(context) if context is not None else set()

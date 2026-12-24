@@ -86,13 +86,13 @@ def test_no_candidates_falls_back_to_model_category_flagged_low_confidence():
     assert result["correction_rationale"]
 
 
-# --- Rule 2 (corrected): no eligible candidates but a confident Gemini recovery is available ----
+# --- Rule 2 (corrected): no eligible candidates but a confident model recovery is available ----
 
 
 def test_no_candidates_uses_high_confidence_provider_recovery_instead_of_weak_classifier():
     """The exact failure class this fix targets: a weak, spurious-keyword-driven classifier guess
     (e.g. 'fintech' at 0.24 confidence for a canteen/food-service SaaS) must not be trusted when a
-    confident Generated recommendation is available, even though the local taxonomy has zero eligible
+    confident model recommendation is available, even though the local taxonomy has zero eligible
     candidates for this description."""
     taxonomy_result = score_taxonomy("Xyzzy quux flarp.")
     provider_rec = GeneratedPositioningRecommendation(
@@ -131,7 +131,7 @@ def test_no_candidates_ignores_low_confidence_provider_recovery():
     assert vp["resolution_source"] == "model_category_fallback"
 
 
-# --- Rule 3: a clearly dominant candidate is used unchanged, Gemini never consulted -------------
+# --- Rule 3: a clearly dominant candidate is used unchanged, the model never consulted -------------
 
 
 def test_dominant_taxonomy_result_is_used_unchanged_without_provider():
@@ -149,7 +149,7 @@ def test_dominant_taxonomy_result_is_used_unchanged_without_provider():
 
 
 def test_dominant_taxonomy_result_ignores_provider_entirely_even_if_supplied():
-    """A dominant taxonomy result must not consult Generated at all — even a recommendation for a
+    """A dominant taxonomy result must not consult the model at all — even a recommendation for a
     different, otherwise-eligible domain must have zero effect."""
     taxonomy_result = score_taxonomy(_CAMPUS_DESC)
     provider_rec = GeneratedPositioningRecommendation(
@@ -168,7 +168,7 @@ def test_dominant_taxonomy_result_ignores_provider_entirely_even_if_supplied():
     assert result["venture_positioning"]["resolution_source"] == "taxonomy_dominant"
 
 
-# --- Rule 4: ambiguous taxonomy -> Gemini may influence only under the full eligibility test ----
+# --- Rule 4: ambiguous taxonomy -> the model may influence only under the full eligibility test ----
 
 
 def _ambiguous_restaurant_result():
@@ -215,7 +215,7 @@ def test_low_confidence_recommendation_is_ignored():
 
 
 def test_recommendation_outside_eligible_candidates_is_ignored():
-    """Generated may never introduce an ineligible/zero-evidence domain — a domain that scored zero
+    """The model may never introduce an ineligible/zero-evidence domain — a domain that scored zero
     (or wasn't even in the eligible candidates list) must have no effect, no matter how confident."""
     taxonomy_result = _ambiguous_restaurant_result()
     provider_rec = GeneratedPositioningRecommendation(
@@ -233,7 +233,7 @@ def test_recommendation_outside_eligible_candidates_is_ignored():
 
 def test_recommendation_outside_ambiguity_margin_is_ignored():
     """Construct a synthetic taxonomy result with 3 eligible candidates where the 3rd is far
-    below rank 1 — Generated recommending that 3rd-ranked, out-of-margin candidate must be ignored
+    below rank 1 — a model recommending that 3rd-ranked, out-of-margin candidate must be ignored
     even though it is technically "eligible"."""
     taxonomy_result = {
         "taxonomy_version": "v1",
@@ -303,7 +303,7 @@ def test_provider_agreeing_with_rank_1_is_recorded_but_does_not_change_the_domai
 
 
 def test_malicious_rationale_text_has_no_effect_on_an_adopted_recommendation():
-    """Even when Generated's domain IS adopted (all typed conditions met), the rationale text must
+    """Even when the model's domain IS adopted (all typed conditions met), the rationale text must
     never be read — a prompt-injection-style rationale changes nothing about the outcome."""
     taxonomy_result = _ambiguous_restaurant_result()
     provider_rec = GeneratedPositioningRecommendation(

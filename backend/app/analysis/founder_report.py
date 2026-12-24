@@ -45,8 +45,8 @@ def _price_line(pricing: dict) -> tuple[str, str]:
 def _format_period_label(period: str) -> str:
     """ "days_1_30" -> "Days 1–30". A blind `.replace('_', '–').replace('days', 'Days ')` (the
     previous implementation) turned the underscore between "days" and "1" into a dash too,
-    rendering every report as "Days –1–30" — found during the pre-submission audit, reproducible
-    in all 10 test reports since every analysis produces this same roadmap field."""
+    rendering every report as "Days –1–30", since every analysis
+    produces this same roadmap field."""
     _, start, end = period.split("_")
     return f"Days {start}–{end}"
 

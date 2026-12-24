@@ -10,7 +10,7 @@ from sklearn.cluster import KMeans
 from sklearn.preprocessing import RobustScaler
 
 
-def test_student3_outputs_are_grounded_and_do_not_claim_traction():
+def test_planning_outputs_are_grounded_and_do_not_claim_traction():
     funding = assess_funding_readiness(
         {"problem_clarity": {"state": "confirmed_positive", "severity": 2}}
     )
@@ -315,7 +315,7 @@ def test_pitch_deck_launch_plan_and_money_slides_differ_by_track_when_no_channel
     assert "foot traffic" in str(physical_gtm).lower()
 
 
-def test_student3_nodes_fall_back_to_raw_industry_when_archetype_is_uncertain():
+def test_planning_nodes_fall_back_to_raw_industry_when_archetype_is_uncertain():
     """An uncertain/low-confidence archetype must never override a confident, correctly-matching
     classifier result — the override is a targeted dilution fix, not a blanket replacement."""
     funding = assess_funding_readiness({})

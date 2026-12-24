@@ -10,7 +10,7 @@ from app.ml.venture_retrieval import (
 class _FakeModel:
     """Deterministic stand-in for SentenceTransformer — never loads a real model, never touches
     the network. Maps a description to a fixed embedding via a simple hash so tests are fast and
-    fully offline, matching this repo's global Generated-isolation convention for other ML/LLM deps."""
+    fully offline, matching this repo's global provider-isolation convention for other ML/LLM deps."""
 
     def encode(self, texts, show_progress_bar=False, convert_to_numpy=True):
         return np.array([self._embed(t) for t in texts])

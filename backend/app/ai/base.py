@@ -1,6 +1,6 @@
 """Provider-neutral interface for the optional LLM narrative layer.
 
-Any provider (Generated today; other hosted or local models later, if ever added) implements this Protocol.
+Any provider (local or hosted) implements this Protocol.
 Nothing outside `backend/app/ai/` imports a specific provider — callers only ever see
 `LLMProvider` and go through `backend/app/ai/factory.py` to get one (or None).
 """

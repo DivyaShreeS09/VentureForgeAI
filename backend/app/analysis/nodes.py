@@ -326,7 +326,7 @@ def mentor_synthesis_node(state: OrchestratorState) -> dict:
     """Full Mentor Orchestration phase: reconciles the Judge Agent's output plus every
     business-intelligence agent's output into one coherent MentorInterpretation (see
     app.analysis.mentor_synthesis). Always runs the deterministic synthesis first (the complete
-    fallback — see that module's docstring), then optionally lets Generated rephrase a narrow,
+    fallback — see that module's docstring), then optionally lets the model rephrase a narrow,
     safety-checked subset of it (app.analysis.mentor_reviewer) — never the other way around.
     """
     judge_summary = state.get("judge_summary")

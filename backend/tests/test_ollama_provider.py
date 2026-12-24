@@ -1,5 +1,5 @@
-"""Ollama local-fallback provider and the Generated->Ollama->deterministic
-composition. Never makes a real network call — both Generated and Ollama are mocked throughout,
+"""Ollama local-fallback provider and the primary->Ollama->deterministic
+composition. Never makes a real network call — both providers are mocked throughout,
 matching the existing convention in tests/test_ai_layer.py. Ollama was not installed on the
 machine this was built on (confirmed: no `ollama` binary, nothing listening on
 localhost:11434) — see the final report for the exact install/pull commands and an explicit
@@ -291,7 +291,7 @@ def test_ollama_rejects_schema_violation(monkeypatch):
 #
 # qwen2.5:0.5b-instruct (the confirmed-working fallback on this project's memory-constrained
 # reference hardware — see app.ai.ollama_provider's docstring) cannot reliably produce the richer,
-# multi-enum GeminiUnifiedStrategicIntelligence shape Gemini answers: live testing found it repeats
+# multi-enum UnifiedStrategicIntelligence shape: in testing it repeated
 # the literal "reasonable_hypothesis|speculative_future_opportunity" enum-choices string instead of
 # picking one, and cannot reliably nest three sections of typed lists. Ollama's
 # `generate_unified_strategic_intelligence` now asks for the flat, enum-free `OllamaFounderReasoning`
@@ -372,7 +372,7 @@ def test_ollama_small_model_output_is_normalized_into_the_canonical_unified_shap
     monkeypatch,
 ):
     """Step 2/6: the small model's flat, enum-free JSON must be normalized into the exact same
-    GeneratedUnifiedStrategicIntelligence shape Generated's richer response takes, with every domain/
+    GeneratedUnifiedStrategicIntelligence shape the model's richer response takes, with every domain/
     category enum assigned deterministically — never asked of the model itself."""
     from app.ai.schemas import (
         GeneratedUnifiedStrategicIntelligence,
@@ -410,7 +410,7 @@ def test_ollama_small_model_output_is_normalized_into_the_canonical_unified_shap
     assert MentorAdviceDomain.RISK_MITIGATION in domains
     assert MentorAdviceCategory.EXPERIMENT_SUGGESTION in categories
     # No item may self-certify as "evidence" — the schema-level guard applies here exactly as it
-    # does for a Gemini-authored item, since these are real GeminiMentorAdviceItem instances.
+    # does for a model-authored item, since these are real MentorAdviceItem instances.
     assert MentorAdviceCategory.EVIDENCE not in categories
 
 
@@ -456,7 +456,7 @@ def test_ollama_founder_reasoning_still_passes_through_existing_mentor_safety_fi
     """Step 3/6, item 3: safety must never be bypassed for the small model's simplified output —
     the same app.analysis.mentor_reviewer._safe_advice_items checks (no unsupported numeric claims,
     no unattested proper nouns, no citation-style claims, no business-track/geography violations)
-    that run on a Generated response must run, unchanged, on Ollama's mapped output too."""
+    that run on a model response must run, unchanged, on Ollama's mapped output too."""
     from app.ai.ollama_provider import _map_founder_reasoning_to_unified_intelligence
     from app.ai.schemas import OllamaFounderReasoning
     from app.analysis.mentor_reviewer import _safe_advice_items
@@ -578,7 +578,7 @@ def test_ollama_is_healthy_false_when_server_unreachable(monkeypatch):
     assert provider.is_healthy() is False
 
 
-# --- FallbackProvider: Gemini -> Ollama -> deterministic composition -----------------------------
+# --- FallbackProvider: primary -> Ollama -> deterministic composition -----------------------------
 
 
 class _StubProvider:

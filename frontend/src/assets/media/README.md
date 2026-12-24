@@ -51,17 +51,6 @@ show light trails.
 | C1 to C4 | `cover-1-dark.webp` ... `cover-4-dark.webp` | Home, My ventures, Blueprint, `VentureCover` | Abstract cover; a venture always gets the same one | 5:2, 1500x600 | No | 150 KB each |
 | C5 to C8 | `cover-1-light.webp` ... `cover-4-light.webp` | As above | Light theme | 5:2, 1500x600 | No | 150 KB each |
 
-### Prompts
-
-**S1 / S2.** "Tall 4:5 abstract, one large sculptural ribbon of liquid gold metal folding upward
-through the upper half, fine brushed grain, crisp specular highlights, lower half fading to plain [obsidian black with sparse gold dust | pearl white with soft lavender mist]; no text."
-
-**C1 to C8.** One prompt per cover, for [obsidian black | pearl and platinum] ground: 1 "interlaced
-brushed-gold arcs, macro, raking light"; 2 "stacked thin graphite and gold plates seen from the
-side"; 3 "a field of fine gold contour lines over dark metal, like an engraved map with no labels";
-4 "a gold wire lattice of cubes dissolving into dust". Each: "5:2, subject across the
-middle, inside 25-75% of the width and 37-63% of the height, no text, no recognisable objects."
-
 ## Made from the application
 
 `preview-*-dark.webp` and `preview-*-light.webp` (1536x960) are screenshots of this application

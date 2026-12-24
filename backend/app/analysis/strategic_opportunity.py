@@ -875,7 +875,7 @@ def build_deterministic_strategic_opportunity(
     deterministic, no network call. Never changes venture_positioning, funding_assessment,
     mentor_verdict, classifier output, historical pattern signal, customer_personas, judge output,
     or idea_expansion — those remain authoritative and untouched (see
-    app.analysis.strategic_opportunity_reviewer for the optional additive Generated layer on top).
+    app.analysis.strategic_opportunity_reviewer for the optional additive model layer on top).
     """
     primary_domain = venture_positioning.get("primary_domain")
     deployment_sectors = venture_positioning.get("deployment_sectors") or []

@@ -70,7 +70,7 @@ SURVIVAL_DATASET_PATH = REPO_ROOT / "ml" / "data" / "raw" / "survival_dataset.cs
 # a manual time-grid AUC, which is legitimate but adds real complexity (choosing an evaluation
 # time grid, handling ties, and interpreting results correctly takes real care to not silently
 # produce a misleading number), or (b) scikit-survival, which is NOT installed here (a compiled
-# package judged too risky/heavy to add given this session's memory constraints and time budget —
+# package judged too risky/heavy to add given the memory available —
 # see ml/DATASETS.md). Given the time budget for this pass, only the concordance index (lifelines'
 # built-in, directly supported metric) is reported as the primary evaluation metric — reported
 # honestly as a scope limitation, not silently omitted.

@@ -281,7 +281,7 @@ def strategic_question_for(
 ) -> str:
     """Public wrapper so app.analysis.mentor_reviewer (which runs earlier in the graph than
     `business_plan_node` — see orchestrator.py's edge order — and so cannot read `state["business_plan"]`
-    yet) can send Generated/Ollama the exact same strategic question the founder-facing plan will show,
+    yet) can send the model the exact same strategic question the founder-facing plan will show,
     computed from the same track+stage signals, rather than duplicating the derivation table."""
     market_evidence = market_evidence or {}
     track = (business_archetype or {}).get("question_track") or "general"

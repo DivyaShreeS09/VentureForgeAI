@@ -55,3 +55,17 @@ Thumbs.db
 # Detailed local verification output
 docs/coverage-*.json
 scripts/.assistant_live_state.json
+
+# Private coding-assistant instructions, prompts and session records (kept locally)
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+.cursor/
+.cursorrules
+.windsurfrules
+.codex/
+.aider*
+.github/copilot-instructions.md
+*.prompt.md
+session-logs/

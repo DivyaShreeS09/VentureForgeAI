@@ -1,6 +1,6 @@
 """Tests for the optional, provider-neutral LLM narrative layer (backend/app/ai/).
 
-These never make a real network call — Generated is mocked throughout. The one thing every test
+These never make a real network call — the model is mocked throughout. The one thing every test
 here proves collectively: the deterministic pipeline works identically whether or not an LLM is
 configured, and every LLM failure mode degrades to None rather than raising.
 """
@@ -53,10 +53,10 @@ def test_narrative_enhancement_bounds_oversized_lists():
 def test_judge_node_never_calls_an_llm_provider_for_the_unrendered_narrative_field(
     monkeypatch,
 ):
-    """Generated-quota audit (Generated-deployment-vs-tests pass): `judge_summary.llm_narrative` was
+    """`judge_summary.llm_narrative` was
     confirmed unrendered by any frontend component (the only match for it in frontend/src is its
     type declaration, never read by a `.tsx` component) — so `_judge_node` now sets it to `None`
-    unconditionally, without ever resolving or calling a provider at all. A real-looking Generated key
+    unconditionally, without ever resolving or calling a provider at all. A real-looking model key
     plus hybrid mode is configured here specifically to prove this: if `_judge_node` still resolved
     a provider the way it used to, this test's global network guard (tests/conftest.py) would fail
     it the moment any code tried an actual HTTP call."""
@@ -86,7 +86,7 @@ def test_judge_node_never_calls_an_llm_provider_for_the_unrendered_narrative_fie
 
 
 def test_narrative_prompt_carries_venture_grounding_facts():
-    """The executive narrative was the last Generated call site missing India/business
+    """The executive narrative was the last model call site missing India/business
     -type/budget/stage grounding entirely. Prove the prompt actually states these facts."""
     from app.ai.guardrails import build_prompt
 
@@ -114,10 +114,10 @@ def test_narrative_prompt_carries_venture_grounding_facts():
 
 
 def test_narrative_prompts_are_not_interchangeable_across_five_unrelated_ventures():
-    """Build the real prompt (not a mocked Generated response — Generated's actual
+    """Build the real prompt (not a mocked model response — the model's actual
     output can't be forced deterministic without a live call) for 5 ventures explicitly named in
     the specification and prove each carries genuinely distinguishing facts. If these prompts
-    converged, Generated would have no way to produce anything but an interchangeable narrative no
+    converged, the model would have no way to produce anything but an interchangeable narrative no
     matter how good its own reasoning is — this is the actual lever that prevents that."""
     from app.ai.guardrails import build_prompt
 
@@ -223,7 +223,7 @@ def test_narrative_prompts_are_not_interchangeable_across_five_unrelated_venture
 
 def test_mentor_prompt_carries_the_success_predictor_reliability_signal():
     """Competition-sprint gap fix: the Success Predictor already computes a founder-safe
-    reliability sentence (pattern_signal_sentence) but it never reached the Generated/Ollama mentor
+    reliability sentence (pattern_signal_sentence) but it never reached the model mentor
     prompt, so the model reasoned about funding readiness with no idea how reliable the historical
     comparison actually was. Prove the sentence now appears verbatim in the built prompt."""
     from app.ai.guardrails import build_mentor_prompt
@@ -257,7 +257,7 @@ def test_mentor_prompt_carries_the_success_predictor_reliability_signal():
 def test_mentor_prompt_carries_the_strategic_question_so_ai_advice_answers_the_same_question_as_the_rest_of_the_page():
     """Every founder-facing section (risks, do_this_first, roadmap,
     growth) already implicitly answers one derived strategic question (see
-    app.analysis.business_plan._build_strategic_question). Generated/Ollama must see the same sentence
+    app.analysis.business_plan._build_strategic_question). The model must see the same sentence
     so its advice reasons toward the same question instead of inventing its own framing."""
     from app.ai.guardrails import build_mentor_prompt
 

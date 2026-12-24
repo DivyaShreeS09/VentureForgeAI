@@ -46,7 +46,7 @@ def test_venture_facts_block_omits_unknown_fields_rather_than_guessing():
 
 def test_venture_facts_block_discloses_founder_priority_when_given():
     """The founder's own stated main goal must reach every
-    Generated/Ollama prompt built from this shared block — this is what keeps live AI advice from
+    the model prompt built from this shared block — this is what keeps live AI advice from
     contradicting the deterministic plan's own priority (see
     app.analysis.business_plan.founder_priority_label)."""
     block = venture_facts_block(

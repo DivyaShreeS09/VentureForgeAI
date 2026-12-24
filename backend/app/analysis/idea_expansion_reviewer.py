@@ -35,7 +35,7 @@ _ALLOW_NAMED_ENTITIES = {"partnerships"}
 def _known_names(context: IdeaExpansionContext) -> set[str]:
     """Every legitimate multi-word Title-Case sequence a response is allowed to contain: this
     venture's own domain names, deployment sectors, capability labels, and its own startup name —
-    since none of that was invented by Generated, it's definitionally safe."""
+    since none of that was invented by the model, it's definitionally safe."""
     known: set[str] = set()
     texts = [
         context.startup_name,
@@ -95,7 +95,7 @@ def merge_provider_idea_expansion_into_baseline(
     baseline: dict,
     context: IdeaExpansionContext | None = None,
 ) -> dict:
-    """Returns a new dict — `baseline` plus any safety-checked Generated items appended per category.
+    """Returns a new dict — `baseline` plus any safety-checked model items appended per category.
     Never mutates `baseline` in place. `context` supplies the "known names" an item is allowed to
     mention (see `_known_names`) — omit only when no venture context is available (every item is
     then held to the stricter "no multi-word Title-Case sequence at all" standard)."""
