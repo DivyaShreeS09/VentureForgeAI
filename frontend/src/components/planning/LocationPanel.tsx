@@ -139,6 +139,7 @@ export function LocationPanel({ startupId, canWrite }: { startupId: string; canW
 
   // Places the founder pressed on the map while answering the questions, by their name.
   const points = useRef(new Map<string, { lat?: number | null; lon?: number | null }>());
+  const touched = useRef(false); // the person has edited the description, even to empty it
   const loadSaved = useCallback(async () => setSaved(await api.listSavedSearches(startupId)), [startupId]);
   useEffect(() => {
     void api.listPlaceCategories(startupId).then((r) => {
@@ -149,16 +150,13 @@ export function LocationPanel({ startupId, canWrite }: { startupId: string; canW
     void api.listMemory(startupId).then(
       // A late answer must not replace what the person has already typed.
       async (facts) => {
-        const told = facts.filter((f) => f.key === "idea" || f.key === "business_type").map((f) => f.value).join(". ");
-        const idea = told || (await api.getStartup(startupId)).description;
         const place = facts.find((f) => f.key === "location")?.value ?? "";
-        setDescription((typed) => typed || idea);
         const named = (await api.getGuide(startupId).catch(() => null))?.discovery?.locations ?? [];
         points.current = new Map(named.map((p) => [p.label, p]));
         const wanted = named.length > 1 ? named.map((p) => p.label) : [place || (named[0]?.label ?? "")];
         setAreas((typed) => (typed.some((a) => a.trim()) ? typed : [...wanted, ...typed.slice(wanted.length)]));
-        if (idea.length < 3) return;
-        const { signals: suggested } = await api.suggestSignals(startupId, idea);
+        const { signals: suggested, description: idea } = await api.suggestSignals(startupId);
+        if (!touched.current) setDescription(idea ?? "");
         setSignals((now) => (Object.values(now).some((x) => x.length) ? now : suggested));
       },
     ).catch(() => undefined);
@@ -268,7 +266,7 @@ export function LocationPanel({ startupId, canWrite }: { startupId: string; canW
               <div className="space-y-4">{ROLES.slice(1).map(roleRow)}</div>
               <div className="space-y-3">
                 <Field label={t("Your business, in a sentence")} hint={t("Used only to suggest kinds of place, with fixed keywords; edit the choices freely.")}>
-                  <input className={inputClass} value={description} onChange={(e) => setDescription(e.target.value)} />
+                  <input className={inputClass} value={description} onChange={(e) => { touched.current = true; setDescription(e.target.value); }} />
                 </Field>
                 <Button variant="secondary" type="button" onClick={() => suggest(description)} disabled={busy || description.trim().length < 3}>{t("Suggest kinds of place")}</Button>
                 <PreferenceFields value={preferences} onChange={setPreferences} />

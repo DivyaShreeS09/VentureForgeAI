@@ -38,3 +38,12 @@ def test_unknown_language_is_refused(client, monkeypatch):
     monkeypatch.setattr(voice, "status", lambda: {"available": True})
     refused = client.post("/api/v1/voice/transcribe?language=fr", content=b"x" * 2000)
     assert refused.status_code == 422
+
+
+def test_the_public_site_gives_no_setup_instructions(client, monkeypatch):
+    monkeypatch.setattr("app.core.config.settings.ai_provider", "hosted")
+    body = client.get("/api/v1/voice/status").json()
+    assert body["browser"] is True and body["available"] is False
+    assert "script" not in body["note"] and "install" not in body["note"].lower()
+    refused = client.post("/api/v1/voice/transcribe?language=en", content=b"x" * 2000)
+    assert refused.status_code == 503 and "script" not in refused.text

@@ -5,6 +5,7 @@ import uuid
 
 import httpx
 from app.assistant import memory, tools
+from app.models.startup import Startup
 from app.models.user import User
 from sqlalchemy import select
 from test_support import (
@@ -94,7 +95,8 @@ def test_with_no_categories_and_no_idea_the_tool_asks_instead_of_guessing(
     client, db_session, use_map
 ):
     seen = use_map(nominatim=nominatim, overpass=city)
-    _, ctx = context(client, db_session)
+    sid, ctx = context(client, db_session)
+    db_session.get(Startup, sid).description = "Not decided yet"
     result = run(ctx, areas=["Adyar, Chennai"])
     assert result.status == "error" and "what kinds of places matter" in result.error
     assert not seen

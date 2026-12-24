@@ -37,7 +37,14 @@ from app.models.startup import Startup
 from app.models.user import User
 from app.research import openalex
 from app.schemas.venture_plans import AreaSpec, FinanceDocument, LocationSearch
-from app.services import design, design_modes, location, network, planning
+from app.services import (
+    design,
+    design_modes,
+    guidance,
+    location,
+    network,
+    planning,
+)
 from app.services.auth_service import audit
 from app.services.source_cache import SourceError
 
@@ -547,12 +554,6 @@ def _saved_plans(ctx: ToolContext, args: NoInput) -> ToolOutput:
     )
 
 
-def _venture_text(ctx: ToolContext) -> str:
-    """What the venture is, in the user's words, for choosing place categories."""
-    facts = memory.current_facts(ctx.db, ctx.startup_id)
-    return " ".join(f.value for f in facts if f.key in ("idea", "business_type"))
-
-
 def _area_evidence(ctx: ToolContext, args: AreaEvidenceInput) -> ToolOutput:
     chosen = {r: getattr(args, r) for r in categories.ROLES}
     # "Bakeries near X" asks for bakeries: kinds the user named are not widened to similar ones.
@@ -560,7 +561,8 @@ def _area_evidence(ctx: ToolContext, args: AreaEvidenceInput) -> ToolOutput:
         categories.suggest_roles(ctx.user_text)["competitors"] or chosen["competitors"]
     )
     if not any(chosen.values()):
-        chosen = categories.suggest_roles(_venture_text(ctx))
+        startup = ctx.db.get(Startup, ctx.startup_id)
+        chosen = guidance.place_kinds(ctx.db, startup)["signals"]
     if not any(chosen.values()):
         raise ValueError(
             "Ask the user what kinds of places matter for this venture (for example "

@@ -516,7 +516,8 @@ export function saveProcurement(
 export function listPlaceCategories(id: string): Promise<{ categories: PlaceCategory[]; roles: string[]; offline_data?: { data_as_of: string | null } | null }> {
   return request(`/startups/${id}/location/categories`);
 }
-export function suggestSignals(id: string, description: string): Promise<{ signals: Signals }> {
+/** Kinds of place for the text given, or for what the venture has already recorded. */
+export function suggestSignals(id: string, description = ""): Promise<{ signals: Signals; description?: string }> {
   return request(`/startups/${id}/location/suggest`, { method: "POST", ...jsonBody({ description }) });
 }
 export function searchLocations(id: string, body: LocationRequest): Promise<LocationResult> {
@@ -758,7 +759,7 @@ export const procurementVersion = (startupId: string) => request<{ saved: { vers
 
 // --- local voice -------------------------------------------------------------------------------
 
-export interface VoiceStatus { available: boolean; note: string; languages: Record<string, string> }
+export interface VoiceStatus { available: boolean; browser?: boolean; note: string; languages: Record<string, string> }
 export const voiceStatus = () => request<VoiceStatus>("/voice/status");
 /** The recording goes to this application's own server and is transcribed there. */
 export const transcribe = (clip: Blob, language: string) =>

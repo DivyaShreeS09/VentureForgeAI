@@ -1,6 +1,7 @@
 """Location search end to end over HTTP, with a scripted map service."""
 
 import httpx
+import pytest
 from app.analysis import location_evidence as evidence
 from app.core.config import settings
 from app.geo.client import Element
@@ -360,3 +361,80 @@ def test_accessibility_tags_are_counted_but_never_make_an_area_accessible():
     area = evidence.Area(label="A", lat=0, lon=0)
     missing = evidence.transport_check(area, places, 300, 1500)
     assert missing["status"] == "unknown" and "may be unmapped" in missing["evidence"]
+
+
+def suggested(client, description, discovery, text=None):
+    sid = client.post(
+        "/api/v1/startups",
+        json={
+            "name": "V",
+            "description": description,
+            "market_evidence": {"discovery": discovery},
+        },
+    ).json()["id"]
+    body = {} if text is None else {"description": text}
+    return client.post(url(sid, "suggest"), json=body).json()
+
+
+SHOP = {"venture_type": "physical_business", "operating": ["premises"]}
+APP = {"venture_type": "digital_product", "operating": ["online"]}
+
+
+@pytest.mark.parametrize(
+    "description,discovery,competitors,demand",
+    [
+        (
+            "A neighbourhood bakery selling millet bread",
+            {**SHOP, "customers": ["consumers"]},
+            ["bakery"],
+            ["college", "office", "residential"],
+        ),
+        (
+            "Robotics workshops held in schools",
+            {
+                "venture_type": "service",
+                "operating": ["mobile"],
+                "customers": ["education"],
+            },
+            [],
+            ["school", "college"],
+        ),
+        (
+            "Appointment software for dental clinics",
+            {**APP, "customers": ["businesses"]},
+            [],
+            ["clinic", "dentist", "office", "commercial"],
+        ),
+        (
+            "Reusable packaging for bakeries",
+            {
+                "venture_type": "physical_product",
+                "operating": ["manufacturing"],
+                "customers": ["businesses"],
+            },
+            [],
+            ["bakery", "office", "commercial"],
+        ),
+        ("A budgeting app", {**APP, "customers": ["consumers"]}, [], []),
+    ],
+)
+def test_kinds_of_place_come_from_the_idea_and_the_answers(
+    client, description, discovery, competitors, demand
+):
+    found = suggested(client, description, discovery)
+    assert found["description"] == description  # never "a physical business"
+    assert found["signals"]["competitors"] == competitors
+    assert found["signals"]["demand"] == demand
+    makes = "manufacturing" in discovery["operating"]
+    assert bool(found["signals"]["suppliers"]) is makes
+
+
+def test_an_edited_description_is_used_as_written(client):
+    found = suggested(client, "A bakery in Adyar", SHOP, "A pharmacy")
+    assert found["description"] == "A pharmacy"
+    assert found["signals"]["competitors"] == ["pharmacy"]
+
+
+def test_nothing_is_invented_for_an_idea_that_names_no_kind(client):
+    found = suggested(client, "Interplanetary freight brokerage", SHOP)
+    assert not any(found["signals"].values())

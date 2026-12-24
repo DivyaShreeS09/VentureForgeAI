@@ -18,7 +18,7 @@ from app.geo.client import GeoError
 from app.models.user import User
 from app.models.workspace import VentureDocument
 from app.schemas.venture_plans import LocationSearch
-from app.services import documents, location, rate_limit
+from app.services import documents, guidance, location, rate_limit
 from app.services.auth_service import audit
 
 router = APIRouter(prefix="/startups/{startup_id}/location", tags=["location"])
@@ -58,10 +58,11 @@ def suggest(
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
 ) -> dict:
-    """A starting choice of place categories from a business description (fixed keywords)."""
-    require_startup(db, startup_id, user, Access.VIEWER)
-    text = str(body.get("description", ""))[:500]
-    return {"signals": categories.suggest_roles(text)}
+    """A starting choice of place categories (fixed keywords) from a business description, or
+    from what the venture has already recorded when none is given."""
+    startup = require_startup(db, startup_id, user, Access.VIEWER)
+    text = str(body.get("description") or "")[:2000]
+    return guidance.place_kinds(db, startup, text)
 
 
 @router.post("/search")

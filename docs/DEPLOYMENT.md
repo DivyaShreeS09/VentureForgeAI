@@ -46,6 +46,6 @@ pg_dump "$LOCAL_DATABASE_URL" --data-only --no-owner -t geo_datasets -t geo_plac
 
 - Assistant messages go to Cloudflare instead of staying on the computer. The page says so.
 - The hosted model is not the one the local results in the README were measured with.
-- Voice typing needs the local speech worker and is unavailable online.
+- Voice typing uses the visitor's own browser where it offers speech recognition, on the device when the browser can. Otherwise the browser may send the audio to its provider, and the page says so. VentureForgeAI receives only the text. Browsers without it show a short notice. The local speech worker is not used online.
 - Evidence files are limited to 2 MB each and 10 MB per venture.
 - Analyses run inside the API process, so a restart ends one in progress.

@@ -1,30 +1,67 @@
 import { useEffect, useRef, useState } from "react";
 import * as api from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
-import { languageOf, localVoices, speakable } from "./speech";
+import { browserRecognition, languageOf, localVoices, speakable, type Recognition } from "./speech";
 import { quietButton } from "../planning/ui";
 
 const plain = "min-h-[36px] hover:text-forge-text";
 const select = "min-h-[44px] rounded-forge-sm border border-forge-text/[.12] bg-forge-surface-1 px-2 text-forge-2 text-forge-text";
 
-/** Record, transcribe on this computer, and hand the text back to be checked and edited.
+/** Record, transcribe on this computer, and hand the text back to be checked and edited. The public
+ * site has no speech model, so there the visitor's own browser may listen instead.
  * Nothing is sent to the assistant until the person presses Send. */
 export function VoiceInput({ disabled, onText }: { disabled: boolean; onText: (text: string) => void }) {
-  const { t } = useLanguage();
+  const { t, language: shown } = useLanguage();
   const [status, setStatus] = useState<api.VoiceStatus | null>(null);
   const [language, setLanguage] = useState("auto");
   const [state, setState] = useState<"idle" | "recording" | "working">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
+  const listener = useRef<Recognition | null>(null);
   const discard = useRef(false);
 
   useEffect(() => {
-    void api.voiceStatus().then(setStatus, () => setStatus(null));
+    void api.voiceStatus().then((s) => {
+      setStatus(s);
+      if (s.browser) setLanguage(`${shown}-IN`);
+    }, () => setStatus(null));
     return () => {
       discard.current = true;
       if (recorder.current?.state === "recording") recorder.current.stop();
+      listener.current?.abort();
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the interface language is only the first choice
+
+  const Browser = status?.browser ? browserRecognition() : undefined;
+  const listen = async (Listener: NonNullable<typeof Browser>) => {
+    setMessage(null);
+    discard.current = false;
+    setState("recording");
+    const r = new Listener();
+    r.lang = language;
+    r.continuous = true;
+    // Keep the audio on the device where the browser can already do that for this language.
+    const local = await Listener.available?.({ langs: [language], processLocally: true }).catch(() => "unavailable");
+    if (discard.current) return setState("idle"); // cancelled, or left the page, while checking
+    if (local === "available") r.processLocally = true;
+    let text = "";
+    let failure = "";
+    r.onresult = (e) => { text = Array.from(e.results, (x) => x[0].transcript.trim()).join(" ").trim(); };
+    r.onerror = (e) => { failure = e.error; };
+    r.onend = () => {
+      listener.current = null;
+      setState("idle");
+      if (discard.current) return;
+      if (text) {
+        onText(text);
+        setMessage(t("Check the text and correct it before sending."));
+      } else if (failure === "not-allowed" || failure === "audio-capture") setMessage(t("The microphone was not allowed or was not found. Check the browser's site permissions."));
+      else if (!failure || failure === "no-speech") setMessage(t("No speech was recognised. Try again."));
+      else setMessage(t("This browser's speech service did not respond. Please type your message."));
+    };
+    listener.current = r;
+    r.start();
+  };
 
   const start = async () => {
     setMessage(null);
@@ -65,13 +102,16 @@ export function VoiceInput({ disabled, onText }: { disabled: boolean; onText: (t
   };
   const stop = (cancel: boolean) => {
     discard.current = cancel;
+    if (listener.current) return cancel ? listener.current.abort() : listener.current.stop();
     recorder.current?.stop();
   };
 
   if (!status) return null;
+  const usable = status.available || Boolean(Browser);
+  const note = Browser ? "Your browser turns speech into text and may send the audio to its own provider. Leave out confidential details." : status.available ? null : status.note;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {state === "idle" && <button type="button" className={quietButton} disabled={disabled || !status.available} onClick={() => void start()}>{t("Speak")}</button>}
+      {state === "idle" && <button type="button" className={quietButton} disabled={disabled || !usable} onClick={() => void (Browser ? listen(Browser) : start())}>{t("Speak")}</button>}
       {state === "recording" && (
         <>
           <button type="button" className={`${quietButton} border-forge-risk`} onClick={() => stop(false)}>● {t("Stop recording")}</button>
@@ -79,7 +119,7 @@ export function VoiceInput({ disabled, onText }: { disabled: boolean; onText: (t
         </>
       )}
       {state === "working" && <span role="status" className="text-forge-1 text-forge-text-secondary">{t("Transcribing on this computer…")}</span>}
-      {status.available && (
+      {usable && (
         <label className="text-forge-1 text-forge-text-secondary">
           <span className="sr-only">{t("Spoken language")}</span>
           <select className={`${select} max-w-[14rem]`} value={language} disabled={state !== "idle"} onChange={(e) => setLanguage(e.target.value)}>
@@ -87,7 +127,7 @@ export function VoiceInput({ disabled, onText }: { disabled: boolean; onText: (t
           </select>
         </label>
       )}
-      {(message || !status.available) && <span role="status" className="basis-full text-forge-1 text-forge-text-tertiary">{message ?? t(status.note)}</span>}
+      {(message || note) && <span role="status" className="basis-full text-forge-1 text-forge-text-tertiary">{message ?? t(note!)}</span>}
     </div>
   );
 }

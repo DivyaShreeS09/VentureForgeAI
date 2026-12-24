@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.ai.schemas import VentureReading
 from app.analysis import discovery, nature
 from app.assistant import memory
+from app.geo import categories
 from app.models.startup import Startup
 from app.schemas.discovery import Discovery
 from app.services import documents
@@ -49,6 +50,43 @@ def described(db: Session, startup: Startup, ask: bool = False) -> dict:
             }
             documents.save(db, startup.id, KIND, data, reading.label, None)
     return nature.describe(startup.description, startup.market_evidence, reading)
+
+
+def venture_text(db: Session, startup: Startup) -> str:
+    """What the venture is, in the founder's own words.
+
+    The answer "a physical business" says nothing about the idea, so it is left out."""
+    known = {f.key: f.value.strip() for f in memory.current_facts(db, startup.id)}
+    idea = known.get("idea") or startup.description.strip()
+    kind = known.get("business_type", "")
+    generic = set(kind.split(", ")) <= {"", *discovery.TYPES.values()}
+    if generic or kind.casefold() in idea.casefold():
+        return idea
+    return f"{idea.rstrip('.')}. {kind}"
+
+
+def place_kinds(db: Session, startup: Startup, text: str = "") -> dict:
+    """Kinds of mapped place for the venture, from `text` or else its own description, read
+    together with the founder's discovery answers."""
+    said = text.strip() or venture_text(db, startup)
+    d = answers_of(startup)
+    needs = described(db, startup)["needs"] or {}
+
+    def kinds(words: str) -> dict:
+        return categories.suggest_roles(
+            f"{words}. {d.customers_other}" if d else words,
+            d.customers if d else (),
+            bool(needs.get("software"))
+            and not (needs.get("space") or needs.get("product")),
+            bool(d and "manufacturing" in d.operating),
+        )
+
+    signals = kinds(said)
+    if not text.strip() and not signals["competitors"]:
+        # A short remembered idea can say less than the description it came from.
+        fuller = kinds(startup.description)
+        signals = fuller if fuller["competitors"] else signals
+    return {"description": said, "signals": signals}
 
 
 def understand(description: str, d: Discovery) -> dict:

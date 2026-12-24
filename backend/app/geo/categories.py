@@ -11,6 +11,7 @@ simply be unmapped.
 """
 
 import re
+from collections.abc import Sequence
 from typing import Literal, get_args
 
 # id: (label, [(osm key, osm value), ...])
@@ -274,7 +275,15 @@ assert set(get_args(CategoryId)) == set(CATEGORIES), "CategoryId and CATEGORIES 
 # matches nothing gets no suggestion and the person chooses.
 _COMPETITOR_WORDS: dict[str, tuple[str, ...]] = {
     "cafe": ("cafe", "café", "coffee", "chai"),
-    "restaurant": ("restaurant", "dining", "biryani", "tiffin", "mess"),
+    "restaurant": (
+        "restaurant",
+        "dining",
+        "biryani",
+        "tiffin",
+        "mess",
+        "eatery",
+        "cloud kitchen",
+    ),
     "fast_food": ("fast food", "burger", "pizza", "snack", "street food", "food truck"),
     "bakery": (
         "bakery",
@@ -299,9 +308,9 @@ _COMPETITOR_WORDS: dict[str, tuple[str, ...]] = {
     "convenience": ("grocery", "kirana", "general store", "provision store"),
     "butcher": ("butcher", "meat shop", "fish shop", "seafood"),
     "dairy": ("dairy", "milk"),
-    "jewellery": ("jewellery", "jewelry"),
+    "jewellery": ("jewellery", "jewelry", "jewellers"),
     "shoes": ("footwear", "shoe", "handbag"),
-    "furniture": ("furniture", "home decor"),
+    "furniture": ("furniture", "home decor", "lamp"),
     "gift_toys": ("gift shop", "toy"),
     "sports": ("sports shop", "bicycle", "cycle shop"),
     "pet_shop": ("pet shop", "pet store", "pet food"),
@@ -310,10 +319,18 @@ _COMPETITOR_WORDS: dict[str, tuple[str, ...]] = {
     "travel_agency": ("travel agency", "tour operator"),
     "optician": ("optician", "eyewear", "spectacles"),
     "hardware": ("hardware shop", "hardware store", "building materials"),
-    "clothes": ("clothing", "garment", "apparel", "boutique", "fashion"),
+    "clothes": (
+        "clothing",
+        "clothes",
+        "garment",
+        "apparel",
+        "boutique",
+        "fashion",
+        "saree",
+    ),
     "electronics": ("electronics", "gadget"),
     "mobile_phone": ("mobile repair", "phone repair", "phone shop"),
-    "stationery": ("stationery", "bookshop", "book store"),
+    "stationery": ("stationery", "bookshop", "bookstore", "book store", "book shop"),
     "copy_shop": ("xerox", "photocopy", "printing"),
     "florist": ("flower", "florist"),
     "salon": ("salon", "barber", "beauty", "spa", "makeup"),
@@ -325,10 +342,30 @@ _COMPETITOR_WORDS: dict[str, tuple[str, ...]] = {
     "clinic": ("clinic", "physiotherapy", "diagnostic", "doctor"),
     "dentist": ("dental", "dentist"),
     "veterinary": ("veterinary", "pet clinic", "pet care"),
-    "coworking": ("coworking", "co-working", "shared office"),
+    "coworking": ("coworking", "co-working", "shared office", "shared workspace"),
+    "kindergarten": ("preschool", "play school", "daycare", "day care", "creche"),
+    "print_craft": ("carpentry", "wood workshop", "woodwork"),
     "tailor": ("tailor", "stitching", "alteration"),
     "hotel": ("hotel", "homestay", "guest house", "hostel"),
     "farm_shop": ("organic", "vegetable", "farm produce", "greengrocer"),
+}
+
+# Words that say who the venture serves, and where those people are.
+_CUSTOMER_WORDS: dict[str, tuple[str, ...]] = {
+    "school": ("school", "pupil", "parent", "children", "kid"),
+    "college": ("college", "university", "campus", "student"),
+    "office": ("office", "employee", "corporate", "professional", "freelancer"),
+    "hospital": ("hospital", "patient"),
+    "hotel": ("tourist", "traveller", "hotel"),
+    "industrial": ("factory", "manufacturer", "warehouse"),
+}
+# The same for the discovery question about customers.
+_CUSTOMER_PLACES: dict[str, tuple[str, ...]] = {
+    "consumers": ("college", "office", "residential"),
+    "businesses": ("office", "commercial"),
+    "education": ("school", "college"),
+    "government": ("office",),
+    "communities": ("residential", "place_of_worship"),
 }
 
 # Places that tend to bring customers or serve as a reference point whatever the business.
@@ -378,23 +415,44 @@ def _mentions(text: str, word: str) -> bool:
     return re.search(rf"\b{stem}(s|es|ing|ers?)?\b", text) is not None
 
 
-def suggest_roles(description: str) -> dict[str, list[str]]:
+def _named(text: str, words_of: dict[str, tuple[str, ...]]) -> list[str]:
+    return [
+        c for c, words in words_of.items() if any(_mentions(text, w) for w in words)
+    ]
+
+
+def suggest_roles(
+    description: str,
+    customers: Sequence[str] = (),
+    software_only: bool = False,
+    manufactures: bool = False,
+) -> dict[str, list[str]]:
     """A starting choice of categories for a business description, from fixed keywords.
 
-    Competitors are the categories whose words appear in the description; customer sources
-    and access points are generic defaults. Everything is only a suggestion to edit."""
+    Competitors are the categories whose words appear in the description. `customers` are the
+    founder's discovery answers; without them, customer sources come from the description or
+    are generic defaults. Everything is only a suggestion to edit."""
     text = description.casefold()
-    competitors = [
-        cid
-        for cid, words in _COMPETITOR_WORDS.items()
-        if any(_mentions(text, w) for w in words)
-    ]
-    if not competitors:
+    named = _named(text, _COMPETITOR_WORDS)
+    demand = _named(text, _CUSTOMER_WORDS)
+    competitors = named
+    if software_only:
+        # Booking software for salons sells to salons; it does not compete with them.
+        competitors, demand = [], named + demand
+    elif "businesses" in customers and "consumers" not in customers:
+        # "Crates for bakeries": the kinds after "for" are the clients.
+        own = _named(re.split(r"\bfor\b", text, maxsplit=1)[0], _COMPETITOR_WORDS)
+        competitors, demand = own, [c for c in named if c not in own] + demand
+    for who in customers:
+        if not (software_only and who == "consumers"):
+            demand += _CUSTOMER_PLACES.get(who, ())
+    demand = [c for c in dict.fromkeys(demand) if c not in competitors]
+    if not competitors and not demand:
         return {r: [] for r in ROLES}
     return {
         "competitors": competitors,
         "complements": [],
-        "demand": list(_DEFAULT_DEMAND),
-        "access": list(_DEFAULT_ACCESS),
-        "suppliers": [],
+        "demand": demand or list(_DEFAULT_DEMAND),
+        "access": [] if software_only else list(_DEFAULT_ACCESS),
+        "suppliers": ["wholesale", "industrial"] if manufactures else [],
     }

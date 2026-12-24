@@ -24,6 +24,13 @@ LANGUAGES = {
     "ta": "Tamil (Tamil script)",
     "en-romanised": "Hinglish or Tanglish (Latin letters)",
 }
+# The public server cannot run a speech model. There the page may use the visitor's browser.
+BROWSER_LANGUAGES = {
+    "en-IN": "English",
+    "hi-IN": "Hindi (Devanagari)",
+    "ta-IN": "Tamil (Tamil script)",
+    "te-IN": "Telugu",
+}
 _gate = asyncio.Semaphore(1)
 
 
@@ -39,9 +46,17 @@ def python_path() -> Path:
 
 
 def status() -> dict:
+    if settings.ai_provider == "hosted":
+        return {
+            "available": False,
+            "browser": True,
+            "languages": BROWSER_LANGUAGES,
+            "note": "Voice typing is not available in this browser. Please type your message.",
+        }
     ready = python_path().exists() and any(MODEL_DIR.glob("models--*"))
     return {
         "available": ready,
+        "browser": False,
         "model": settings.voice_model,
         "languages": LANGUAGES,
         "device": "cpu",
