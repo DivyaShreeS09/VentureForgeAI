@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.api.v1 import (
     analyses,
@@ -22,8 +22,11 @@ from app.api.v1 import (
     voice,
 )
 from app.core.config import settings
+from app.services import rate_limit
 
-api_router = APIRouter(prefix=settings.api_v1_prefix)
+api_router = APIRouter(
+    prefix=settings.api_v1_prefix, dependencies=[Depends(rate_limit.guard_storage)]
+)
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(assistant.router)

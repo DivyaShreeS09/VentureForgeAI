@@ -137,6 +137,7 @@ def analyze_startup(
     fallback / final fetch) in app/api/v1/analyses.py.
     """
     startup = require_startup(db, startup_id, user, Access.EDITOR)
+    rate_limit.enforce(db, "analysis", str(user.id))
     analysis = analysis_service.start_analysis_for_startup(db, startup, session_factory)
     return AnalysisResponse.model_validate(analysis)
 

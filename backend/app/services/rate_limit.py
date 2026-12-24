@@ -3,11 +3,12 @@ every server process using the same database."""
 
 from datetime import timedelta
 
-from fastapi import HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.database.session import get_db
 from app.models.user import RateLimitEvent
 from app.services.auth_service import utcnow
 
@@ -22,6 +23,7 @@ RULES: dict[str, tuple[int, int]] = {
     "geo": (30, 300),
     "research": (30, 300),
     "design": (30, 300),
+    "analysis": (30, 3600),
     "network": (20, 3600),
     "voice": (20, 300),
     "evidence": (60, 300),
@@ -44,12 +46,17 @@ def client_address(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def has_room(db: Session, extra_mb: int = 0) -> bool:
+    """Is the database below its set size limit, plus `extra_mb`?"""
+    if not settings.database_limit_mb or db.get_bind().dialect.name != "postgresql":
+        return True
+    size = db.scalar(select(func.pg_database_size(func.current_database())))
+    return size < (settings.database_limit_mb + extra_mb) * 1_000_000
+
+
 def ensure_room(db: Session) -> None:
     """Refuse something new when the database is close to its plan's size limit."""
-    if not settings.database_limit_mb or db.get_bind().dialect.name != "postgresql":
-        return
-    size = db.scalar(select(func.pg_database_size(func.current_database())))
-    if size >= settings.database_limit_mb * 1_000_000:
+    if not has_room(db):
         raise HTTPException(
             status.HTTP_507_INSUFFICIENT_STORAGE,
             "This free online version is full, so nothing new can be added. "
@@ -57,9 +64,21 @@ def ensure_room(db: Session) -> None:
         )
 
 
+def guard_storage(request: Request, db: Session = Depends(get_db)) -> None:
+    """On every route: once the reserve for existing work is used too, only reading, deleting
+    and account access still work."""
+    writes = request.method in {"POST", "PUT", "PATCH"}
+    if writes and "/auth/" not in request.url.path and not has_room(db, extra_mb=50):
+        raise HTTPException(
+            status.HTTP_507_INSUFFICIENT_STORAGE,
+            "This free online version is full, so changes cannot be saved. "
+            "Your saved work is still available.",
+        )
+
+
 def enforce(db: Session, rule: str, key: str) -> None:
     """Record one attempt and raise 429 once the window is full."""
-    if rule in {"assistant", "design"} and settings.ai_provider == "hosted":
+    if rule in {"assistant", "design", "analysis"} and settings.ai_provider == "hosted":
         limit = settings.hosted_ai_daily_requests
         _record(db, "model_day", key.removeprefix("user:"), limit, 86_400, DAY_FULL)
     _record(db, rule, key, *RULES[rule])

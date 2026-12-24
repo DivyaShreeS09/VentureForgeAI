@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models.workspace import SourceCacheEntry
+from app.services import rate_limit
 from app.services.auth_service import utcnow
 
 ErrorKind = Literal[
@@ -128,6 +129,8 @@ def save(
     db: Session, key: str, provider: str, payload: dict, ttl: timedelta
 ) -> datetime:
     now = utcnow()
+    if not rate_limit.has_room(db):
+        return now  # the answer is still used; a nearly full database just does not keep it
     entry = db.get(SourceCacheEntry, key)
     if entry is None:
         entry = SourceCacheEntry(key=key, provider=provider)

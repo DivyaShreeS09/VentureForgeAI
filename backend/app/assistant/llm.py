@@ -238,21 +238,28 @@ class HostedChat:
         body = hosted.payload(
             _openai_messages(messages),
             stream=True,
+            stream_options={"include_usage": True},
             temperature=settings.assistant_temperature,
             **({"tools": tools} if tools else {}),
         )
         calls: dict[int, list[str]] = {}
         try:
-            async with self._client() as client:
-                async with client.stream("POST", hosted.url(), json=body) as response:
+            with hosted.metered(body) as bill:
+                async with (
+                    self._client() as client,
+                    client.stream("POST", hosted.url(), json=body) as response,
+                ):
                     if response.status_code != 200:
+                        bill["refused"] = True
                         await response.aread()
                         raise ModelUnavailable(_refused(response))
                     async for line in response.aiter_lines():
                         data = line.removeprefix("data:").strip()
                         if not line.startswith("data:") or data == "[DONE]":
                             continue
-                        choices = json.loads(data).get("choices") or [{}]
+                        chunk = json.loads(data)
+                        hosted.note_usage(bill, chunk)
+                        choices = chunk.get("choices") or [{}]
                         delta = choices[0].get("delta") or {}
                         text = delta.get("content") or ""
                         text = text.replace("</think>", "").replace("<think>", "")
@@ -290,13 +297,17 @@ class HostedChat:
             },
         )
         try:
-            async with self._client() as client:
-                response = await client.post(hosted.url(), json=body)
-                if response.status_code >= 500:
+            with hosted.metered(body) as bill:
+                async with self._client() as client:
                     response = await client.post(hosted.url(), json=body)
-            if response.status_code != 200:
-                raise ModelUnavailable(_refused(response))
-            content = response.json()["choices"][0]["message"]["content"]
+                    if response.status_code >= 500:
+                        response = await client.post(hosted.url(), json=body)
+                if response.status_code != 200:
+                    bill["refused"] = True
+                    raise ModelUnavailable(_refused(response))
+                answer = response.json()
+                hosted.note_usage(bill, answer)
+            content = answer["choices"][0]["message"]["content"]
         except (httpx.HTTPError, LookupError, TypeError, ValueError) as exc:
             raise ModelUnavailable("The hosted model did not answer.") from exc
         return content if isinstance(content, str) else json.dumps(content)

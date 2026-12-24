@@ -12,10 +12,13 @@ from app.assistant import llm
 from app.core.config import Settings, settings
 from app.services import rate_limit
 from fastapi import HTTPException
+from sqlalchemy.orm import sessionmaker
 
 
 @pytest.fixture(autouse=True)
-def _hosted(monkeypatch):
+def _hosted(monkeypatch, db_session):
+    make = sessionmaker(bind=db_session.get_bind())
+    monkeypatch.setattr(hosted, "SessionLocal", make)
     for name, value in {
         "ai_provider": "hosted",
         "hosted_ai_base_url": "https://model.test/v1",
@@ -141,6 +144,64 @@ def test_each_account_gets_a_daily_share(client, db_session, monkeypatch):
     rate_limit.enforce(db_session, "geo", "user:a")  # not a model request
     monkeypatch.setattr(settings, "ai_provider", "ollama")
     rate_limit.enforce(db_session, "assistant", "a")
+
+
+def test_the_whole_site_stops_at_its_own_daily_limit(monkeypatch):
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        usage = {"prompt_tokens": 9, "neurons": 59.2}
+        body = {"choices": [{"message": {"content": "{}"}}], "usage": usage}
+        return httpx.Response(200, json=body)
+
+    monkeypatch.setattr(settings, "hosted_ai_daily_neurons", 100)
+    model = _chat(monkeypatch, handler)
+    ask = [{"role": "user", "content": "x"}]
+    asyncio.run(model.complete_json(ask, {}))
+    assert hosted.spent_today() == 60
+    asyncio.run(model.complete_json(ask, {}))
+    with pytest.raises(llm.ModelUnavailable, match="00:00 UTC"):
+        asyncio.run(model.complete_json(ask, {}))
+    assert len(calls) == 2 and asyncio.run(llm.model_available()) is False
+
+
+def test_a_stream_is_counted_by_its_full_cost_or_high_when_cut_short(monkeypatch):
+    partial = {"choices": [{"delta": {"content": "a"}}], "usage": {"prompt_tokens": 0}}
+    whole = {"choices": [], "usage": {"prompt_tokens": 9, "neurons": 3.1}}
+    text = "".join(f"data: {json.dumps(c)}\n\n" for c in (partial, whole))
+    model = _chat(monkeypatch, lambda _: httpx.Response(200, text=text))
+    ask = [{"role": "user", "content": "x"}]
+    asyncio.run(_all(model.stream(ask)))
+    assert hosted.spent_today() == 4
+
+    async def stop_early():
+        stream = model.stream(ask)
+        await anext(stream)
+        await stream.aclose()
+
+    asyncio.run(stop_early())
+    assert hosted.spent_today() > 50
+
+
+def test_a_full_database_still_reads_deletes_and_signs_in(client, monkeypatch):
+    idea = {"name": "Cafe", "description": "A small cafe near a college in Chennai."}
+    made = client.post("/api/v1/startups", json=idea).json()["id"]
+    monkeypatch.setattr(rate_limit, "has_room", lambda db, extra_mb=0: False)
+    writes = [
+        (path, method)
+        for path, operations in client.app.openapi()["paths"].items()
+        for method in operations
+        if method in {"post", "put", "patch"} and "/auth/" not in path
+    ]
+    assert len(writes) > 50
+    for path, method in writes:
+        for name in ("startup_id", "conversation_id", "analysis_id", "listing_id"):
+            path = path.replace("{%s}" % name, made)
+        assert client.request(method, path, json={}).status_code == 507, path
+    assert client.get(f"/api/v1/startups/{made}").status_code == 200
+    assert client.delete(f"/api/v1/startups/{made}").status_code == 204
+    assert client.post("/api/v1/auth/logout").status_code == 204
 
 
 @pytest.mark.parametrize(("size", "full"), [(949_000_000, False), (950_000_000, True)])

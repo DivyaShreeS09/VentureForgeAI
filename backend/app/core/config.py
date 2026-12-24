@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     hosted_ai_model: str = "@cf/google/gemma-4-26b-a4b-it"
     # The daily allowance is shared by everyone, so each account gets a part of it.
     hosted_ai_daily_requests: int = Field(default=40, ge=1)
+    # The whole site stops here each UTC day, before the plan's own 10,000 neurons.
+    hosted_ai_daily_neurons: int = Field(default=9000, ge=1)
 
     ollama_enabled: bool = True
     ollama_base_url: str = "http://127.0.0.1:11434"
@@ -105,7 +107,8 @@ class Settings(BaseSettings):
     evidence_max_bytes: int = Field(default=10_000_000, ge=1_000)
     evidence_max_venture_bytes: int = Field(default=100_000_000, ge=1_000)
     # For a database plan with a hard size limit: past this size new accounts, ventures and files
-    # are refused, so there is room left for work already begun. 0 means no limit.
+    # are refused, so there is room left for work already begun; 50 MB later every other change
+    # is refused too. 0 means no limit.
     database_limit_mb: int = Field(default=0, ge=0)
 
     # Authentication. The session token lives in an HttpOnly cookie; the CSRF token is
