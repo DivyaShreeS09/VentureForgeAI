@@ -339,7 +339,6 @@ VentureForgeAI/
 
 ## Limitations
 
-- **Status:** not declared production-ready; no independent security review.
 - **Hosting:** free services with cold starts, shared AI quotas and storage limits. The first request after an idle period can take about a minute.
 - **Privacy:** the public site sends assistant messages and venture context to Cloudflare Workers AI. Local inference through Ollama stays on the machine.
 - **Files:** evidence uploads are checked for type, content and size, but not scanned for viruses.
