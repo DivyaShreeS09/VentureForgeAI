@@ -1,6 +1,10 @@
 # Showcase
 
-Screenshots from the running application at 1536 × 960. The light theme is shown unless a caption says dark. Eight different sample ventures appear, each marked "(sample)": a study cafe, a clothing shop, a shared workspace, a smart lamp, shift-planning software, an energy-software startup, a maker of reusable crates and a website-audit service. Their prices and plans are illustrative; mapped businesses are real records; patent results come from the live Europe PMC service. Designs are concept geometry, not manufacturing CAD.
+Screenshots from the running application at 1536 × 960. The light theme is shown unless a caption says dark. Sample ventures are marked "(sample)". They include a study cafe, a clothing shop, a shared workspace, a smart lamp, shift-planning software, an energy-software startup, a maker of reusable crates and a website-audit service. Their prices and plans are illustrative; mapped businesses are real records; patent results come from the live Europe PMC service. Designs are concept geometry, not manufacturing CAD.
+
+[Back to the README](../README.md)
+
+**Jump to:** [Landing and ventures](#landing-and-ventures) · [Sign-in and account](#sign-in-and-account) · [Discovery](#discovery) · [Assistant](#assistant) · [Role homes](#role-homes) · [Venture overview and checkup](#venture-overview-and-checkup) · [Market and location](#market-and-location) · [Research and evidence](#research-and-evidence) · [Finance, procurement and execution](#finance-procurement-and-execution) · [Design studios](#design-studios) · [Phone width (390 px)](#phone-width-390-px) · [Business blueprint](#business-blueprint) · [Dark theme](#dark-theme)
 
 ## Landing and ventures
 

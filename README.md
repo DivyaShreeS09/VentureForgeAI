@@ -15,7 +15,7 @@ Research markets, engineer products, design spaces, validate finances and plan a
 
 [![Explore VentureForgeAI](https://img.shields.io/badge/Explore_VentureForgeAI-Launch_application-C9A227?style=for-the-badge)](https://ventureforgeai-app.vercel.app)
 
-[Live application](https://ventureforgeai-app.vercel.app) · [Screenshots](docs/SHOWCASE.md) · [Architecture](docs/ARCHITECTURE.md) · [Deployment](docs/DEPLOYMENT.md)
+[Live application](https://ventureforgeai-app.vercel.app) · [Screenshot gallery](docs/SHOWCASE.md) · [Architecture](docs/ARCHITECTURE.md) · [Deployment](docs/DEPLOYMENT.md)
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)
@@ -30,203 +30,87 @@ Research markets, engineer products, design spaces, validate finances and plan a
 
 ## A connected venture workspace
 
-A business plan is rarely a single document. A change in location affects costs; a change in design affects procurement; a change in budget affects the launch plan. VentureForgeAI connects these decisions through persistent venture records, editable designs and reviewable AI proposals.
+A business plan is rarely a single document. A change in location affects costs; a change in design affects procurement; a change in budget affects the launch plan. VentureForgeAI keeps these decisions together: each venture has its own saved records, editable designs and calculations, and an assistant that can read them and propose changes, but cannot alter a plan or design until the founder approves.
 
-| 1,208,939 | 3 | 6 | 4 |
-| :---: | :---: | :---: | :---: |
-| Imported geographic records | Design studios | Role-based workspaces | Interface languages |
+It covers physical businesses, manufactured products, software, services and combinations of these.
 
-## Product showcase
+<img src="docs/screenshots/home-founder.jpg" alt="Founder dashboard with the current venture, progress, workspaces, finance snapshot and assistant" width="100%" />
 
-The following previews use sample ventures in the actual application. Geographic records are sourced from OpenStreetMap and Overture Maps; sample financial assumptions are not real business results.
+**Founder dashboard.** The current venture, its progress, every workspace and the latest saved figures. All dashboard content comes from saved records.
 
-### 01 — Venture discovery
+> **[Open the full screenshot gallery →](docs/SHOWCASE.md)**
+> Every workspace, role, studio and theme, including phone layouts. All images show the running application with sample ventures. Mapped businesses are real records; prices and plans are illustrative.
 
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/idea.jpg" alt="Adaptive discovery" width="100%" /><br/><b>Adaptive discovery</b><br/><sub>Seven questions establish the venture type, stage, audience, operating model, budget, priorities and goals.</sub></td>
-<td width="50%"><img src="docs/screenshots/blueprint.jpg" alt="Venture blueprint" width="100%" /><br/><b>Venture blueprint</b><br/><sub>An editable plan separates confirmed information, preferences, estimates and unresolved decisions.</sub></td>
-</tr>
-</table>
+## What it does
 
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/ventures.jpg" alt="Venture management" width="100%" /><br/><b>Venture management</b><br/><sub>Create, reopen and manage independent ventures.</sub></td>
-<td width="50%"><img src="docs/screenshots/overview.jpg" alt="Venture overview and checkup" width="100%" /><br/><b>Venture overview and checkup</b><br/><sub>Review next steps, funding gaps, evidence and execution risks using saved records.</sub></td>
-</tr>
-</table>
+### Understand the venture
 
-### 02 — Intelligent assistant
+Discovery asks seven questions, answered mostly by choosing, and shows follow-ups only where they apply. Before anything is created, the founder sees what was understood, marked as confirmed, wished for or estimated, and can correct it. The result is an editable **blueprint** and an **overview** with next steps and a rule-based **checkup** of funding gaps, missing evidence and execution risks.
+
+The **assistant** works from those records across strategy, finance, research, design, network and execution. It remembers confirmed facts together with the words they came from, keeps hypothetical figures out of that memory, and drafts tasks and design changes for review. Messages can also be dictated.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/assistant.jpg" alt="Context-aware assistant" width="100%" /><br/><b>Context-aware assistant</b><br/><sub>Ask questions across research, strategy, finance, design, network and execution.</sub></td>
-<td width="50%"><img src="docs/screenshots/assistant-proposal.jpg" alt="Reviewable AI proposals" width="100%" /><br/><b>Reviewable AI proposals</b><br/><sub>Inspect proposed changes before approving them into saved venture records.</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/idea-summary.jpg" alt="Discovery summary separating confirmed answers from preferences and estimates" width="100%" /><br/><b>Discovery</b><br/>Each answer is marked as confirmed or wished for; the model's own reading is labelled an estimate.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/assistant.jpg" alt="Assistant listing mapped clothing shops with distance and source" width="100%" /><br/><b>Assistant</b><br/>An answer about local competitors, listing each shop with its distance and data source.</td>
 </tr>
 </table>
+
+### Examine the market and the evidence
+
+**Location** finds mapped competitors, customers, suppliers and transport around an address, and compares two areas side by side. **Research** searches scholarly publications and patent documents, and shows whether a patent record is a granted patent or only an application. **Technology readiness** is a structured self-assessment in which a level counts only when its criteria are ticked and evidence is attached. Supporting files stay in a private **evidence library**.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/assistant-memory.jpg" alt="Venture memory" width="100%" /><br/><b>Venture memory</b><br/><sub>Reuse confirmed context without treating hypothetical scenarios as facts.</sub></td>
-<td width="50%"></td>
+<td width="50%" valign="top"><img src="docs/screenshots/location-map.jpg" alt="Map of competitors and nearby places around Pondy Bazaar, Chennai" width="100%" /><br/><b>Location</b><br/>Businesses and nearby places within 1.5 km of a Chennai market, on an offline street map.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/publications.jpg" alt="Publication search results with authors, year and DOI" width="100%" /><br/><b>Research</b><br/>Publications with authors, year and DOI. The page states what the search does not prove.</td>
 </tr>
 </table>
 
-### 03 — Market and research intelligence
+### Design what will be built
+
+Three studios share one approach: the assistant drafts, the founder edits by hand, and every saved version can be reopened.
+
+- **Physical space:** draft a room, then move, resize, turn, raise and measure objects, or walk through it in first person. Overlaps and blocked doors are reported.
+- **Product:** build a concept from connected parts driven by named dimensions, with an exploded view, assembly steps, a bill of materials and variants to compare.
+- **Software:** edit screens, try the clickable prototype, and review requirements, data model, services and a build plan with hour estimates.
+
+<img src="docs/screenshots/design-studio.jpg" alt="Physical space studio showing a shared workspace in 3D" width="100%" />
+
+**Physical space studio.** A shared workspace with real dimensions, an object library and layout checks.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/location.jpg" alt="Location intelligence" width="100%" /><br/><b>Location intelligence</b><br/><sub>Explore mapped businesses, distances and geographic evidence.</sub></td>
-<td width="50%"><img src="docs/screenshots/location-compare.jpg" alt="Location comparison" width="100%" /><br/><b>Location comparison</b><br/><sub>Compare candidate areas using available evidence, not invented demand.</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/product-design.jpg" alt="Product studio showing a desk lamp made of connected parts" width="100%" /><br/><b>Product studio</b><br/>A desk lamp as a tree of connected parts, resized through named parameters.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/software-design.jpg" alt="Software studio showing an editable mobile screen" width="100%" /><br/><b>Software studio</b><br/>Screens for a shift-planning app, with components, device sizes and user journeys.</td>
 </tr>
 </table>
+
+### Plan the money and the launch
+
+**Finance** calculates capital needed, break-even and three cash-flow scenarios from the founder's figures. **Procurement** turns a design into equipment lines, compares quotations and passes approved items on to the plan. The **launch plan** holds tasks, milestones, dependencies, risks and actual results against the forecast.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/publications.jpg" alt="Publication research" width="100%" /><br/><b>Publication research</b><br/><sub>Find relevant publications and retain source information.</sub></td>
-<td width="50%"><img src="docs/screenshots/research.jpg" alt="Patent research" width="100%" /><br/><b>Patent research</b><br/><sub>Explore patent documents within the available source coverage.</sub></td>
+<td width="50%" valign="top"><img src="docs/screenshots/finance.jpg" alt="Finance page with capital, break-even and three cash-flow scenarios" width="100%" /><br/><b>Finance</b><br/>Break-even and cash at the end of each month in three scenarios.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/execution.jpg" alt="Launch plan with task board, milestones and blocked work" width="100%" /><br/><b>Launch plan</b><br/>Tasks by status, with this week's work, milestones and what is blocked.</td>
 </tr>
 </table>
 
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/readiness.jpg" alt="Technology readiness" width="100%" /><br/><b>Technology readiness</b><br/><sub>Assess technical maturity through a structured self-assessment.</sub></td>
-<td width="50%"><img src="docs/screenshots/evidence.jpg" alt="Evidence library" width="100%" /><br/><b>Evidence library</b><br/><sub>Keep private supporting documents and research records.</sub></td>
-</tr>
-</table>
+### Work with other people
 
-### 04 — Three design studios
+Ventures are private until the owner shares them, with view or edit access. Six roles each have their own home page:
 
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/design-studio.jpg" alt="Physical space studio" width="100%" /><br/><b>Physical space studio</b><br/><sub>Arrange furniture and equipment in editable 3D spaces.</sub></td>
-<td width="50%"><img src="docs/screenshots/physical-walkthrough.jpg" alt="First-person walkthrough" width="100%" /><br/><b>First-person walkthrough</b><br/><sub>Inspect layouts from inside the space.</sub></td>
-</tr>
-</table>
+| Role | What they can do |
+| --- | --- |
+| Founder | Run ventures, approve proposals and decide what is shared |
+| Collaborator | Work on shared ventures and assigned tasks |
+| Researcher | Publish a profile and find research requests that match it |
+| Mentor | Review a venture and see whether the founder acted on the feedback |
+| Investor | Read founder-approved summaries, never the private records |
+| Supplier | List services, receive quotation requests and send quotes |
 
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/design-handles-angled.jpg" alt="Spatial editing and measurement" width="100%" /><br/><b>Spatial editing and measurement</b><br/><sub>Resize, rotate, raise and measure objects.</sub></td>
-<td width="50%"><img src="docs/screenshots/product-design.jpg" alt="Product engineering studio" width="100%" /><br/><b>Product engineering studio</b><br/><sub>Build connected-part product concepts and edit their geometry.</sub></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/product-variants.jpg" alt="Product variants" width="100%" /><br/><b>Product variants</b><br/><sub>Compare independently editable design alternatives.</sub></td>
-<td width="50%"><img src="docs/screenshots/software-design.jpg" alt="Software design studio" width="100%" /><br/><b>Software design studio</b><br/><sub>Create editable screens and software prototypes.</sub></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/software-prototype.jpg" alt="Interactive prototype" width="100%" /><br/><b>Interactive prototype</b><br/><sub>Explore the proposed interface and navigation.</sub></td>
-<td width="50%"><img src="docs/screenshots/software-architecture.jpg" alt="Software architecture" width="100%" /><br/><b>Software architecture</b><br/><sub>Review requirements, services, data models and technology choices.</sub></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/software-plan.jpg" alt="Software build plan" width="100%" /><br/><b>Software build plan</b><br/><sub>Turn implementation estimates into reviewable execution tasks.</sub></td>
-<td width="50%"></td>
-</tr>
-</table>
-
-### 05 — Financial planning and procurement
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/finance.jpg" alt="Financial feasibility" width="100%" /><br/><b>Financial feasibility</b><br/><sub>Calculate break-even and cash-flow scenarios from supplied assumptions.</sub></td>
-<td width="50%"><img src="docs/screenshots/finance-scenarios.jpg" alt="Scenario comparison" width="100%" /><br/><b>Scenario comparison</b><br/><sub>Examine cautious and alternative financial outcomes.</sub></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/procurement.jpg" alt="Procurement planning" width="100%" /><br/><b>Procurement planning</b><br/><sub>Review equipment, materials, quantities and estimated costs.</sub></td>
-<td width="50%"><img src="docs/screenshots/procurement-approval.jpg" alt="Design-to-procurement workflow" width="100%" /><br/><b>Design-to-procurement workflow</b><br/><sub>Review proposed purchases and connect approved items to execution.</sub></td>
-</tr>
-</table>
-
-### 06 — Collaboration and venture network
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/network.jpg" alt="Venture network" width="100%" /><br/><b>Venture network</b><br/><sub>Find collaboration, mentorship and supplier opportunities.</sub></td>
-<td width="50%"><img src="docs/screenshots/mentor-feedback.jpg" alt="Mentor feedback" width="100%" /><br/><b>Mentor feedback</b><br/><sub>Review feedback and track follow-up actions.</sub></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/investor-review.jpg" alt="Investor review pack" width="100%" /><br/><b>Investor review pack</b><br/><sub>Share founder-approved summaries without exposing private venture records.</sub></td>
-<td width="50%"><img src="docs/screenshots/supplier-quotes.jpg" alt="Supplier quotations" width="100%" /><br/><b>Supplier quotations</b><br/><sub>Manage quotation requests and accepted quotes.</sub></td>
-</tr>
-</table>
-
-### 07 — Launch and execution
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/execution.jpg" alt="Execution board" width="100%" /><br/><b>Execution board</b><br/><sub>Organize tasks by status and track progress.</sub></td>
-<td width="50%"><img src="docs/screenshots/milestones.jpg" alt="Milestones and dependencies" width="100%" /><br/><b>Milestones and dependencies</b><br/><sub>Plan the sequence of launch activities.</sub></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/risks.jpg" alt="Risk tracking" width="100%" /><br/><b>Risk tracking</b><br/><sub>Record risks and follow-up actions.</sub></td>
-<td width="50%"><img src="docs/screenshots/actuals.jpg" alt="Actual versus planned results" width="100%" /><br/><b>Actual versus planned results</b><br/><sub>Track recorded outcomes against the venture plan.</sub></td>
-</tr>
-</table>
-
-### 08 — Role-based workspaces
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/home-founder.jpg" alt="Founder" width="100%" /><br/><b>Founder</b><br/><sub>Manage ventures and decisions.</sub></td>
-<td width="50%"><img src="docs/screenshots/home-collaborator.jpg" alt="Collaborator" width="100%" /><br/><b>Collaborator</b><br/><sub>Review shared ventures and assigned tasks.</sub></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/home-researcher.jpg" alt="Researcher" width="100%" /><br/><b>Researcher</b><br/><sub>Manage research profiles and opportunities.</sub></td>
-<td width="50%"><img src="docs/screenshots/home-mentor.jpg" alt="Mentor" width="100%" /><br/><b>Mentor</b><br/><sub>Review requests and venture feedback.</sub></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/home-investor.jpg" alt="Investor" width="100%" /><br/><b>Investor</b><br/><sub>Review approved summaries and expressions of interest.</sub></td>
-<td width="50%"><img src="docs/screenshots/home-supplier.jpg" alt="Supplier" width="100%" /><br/><b>Supplier</b><br/><sub>Manage listings and quotation requests.</sub></td>
-</tr>
-</table>
-
-### 09 — Experience and accessibility
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/sign-in.jpg" alt="Account access" width="100%" /><br/><b>Account access</b><br/><sub>Authenticated access to personal workspaces.</sub></td>
-<td width="50%"><img src="docs/screenshots/mobile-ventures.jpg" alt="Responsive layout" width="55%" /><br/><b>Responsive layout</b><br/><sub>Use the application on smaller screens.</sub></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/language.jpg" alt="Multilingual interface" width="100%" /><br/><b>Multilingual interface</b><br/><sub>English, Tamil, Hindi and Telugu interface options.</sub></td>
-<td width="50%"><img src="docs/screenshots/home-founder.jpg" alt="Celestial Platinum workspace" width="100%" /><br/><b>Celestial Platinum workspace</b><br/><sub>Light theme across working screens.</sub></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td width="50%"><img src="docs/screenshots/home-founder-dark.jpg" alt="Obsidian Gold workspace" width="100%" /><br/><b>Obsidian Gold workspace</b><br/><sub>Dark theme across working screens.</sub></td>
-<td width="50%"></td>
-</tr>
-</table>
-
-[Explore the full screenshot gallery](docs/SHOWCASE.md)
+The interface is available in English, Tamil, Hindi and Telugu, in dark and light themes, and on phone-sized screens.
 
 ## Architecture
 
@@ -245,16 +129,27 @@ flowchart TD
     Services --> Sources[Geographic and research sources]
 ```
 
-The backend is organized as a modular application. The assistant selects relevant capabilities, validates tool inputs and proposes changes for review. Consequential changes to saved plans and designs require user approval. Numerical calculations, authorization and persistence remain independent of model responses.
+The backend is one modular application, not a set of microservices or autonomous agents. The language model sits at the edge of the system: it interprets requests and drafts proposals. Arithmetic, permissions, validation and storage are ordinary code that runs the same way with or without it.
+
+### How a message is handled
+
+1. Facts in the message are extracted, checked and stored with the words they came from.
+2. One short, constrained model call selects the relevant capabilities. Only their tools are offered.
+3. The server checks every tool argument and the person's access to the venture. The model never touches the database.
+4. The reply streams to the browser, and money figures in it are checked before it is saved.
+5. A change to a design or plan becomes a proposal. It is applied only on approval, and refused if the saved design has changed since it was drafted.
 
 ### Engineering decisions
 
-- **Local-first inference:** Ollama runs the local assistant without a paid model API. The hosted demonstration uses a separate inference provider.
-- **Deterministic finance:** Break-even and cash-flow calculations use application functions and supplied assumptions.
-- **Geographic evidence:** The imported dataset contains 490,165 OpenStreetMap places and 718,774 Overture business listings. Search results retain source information; listing counts are not treated as market demand.
-- **Editable designs:** Physical, product and software designs are stored as structured records, allowing manual changes and versioning.
-- **Controlled AI actions:** Tool arguments are checked, unsupported claims are handled explicitly, and proposed changes are reviewed before saving.
-- **Machine learning:** The repository includes scikit-learn baselines and evaluation utilities. Venture checkup is rule-based, not a prediction of startup success.
+- **The model does not do the sums.** For figures in a message it only labels each one, such as income or cost, per day or per month. Code confirms that every figure is accounted for before adding anything up. If the labels still fail after two retries, the assistant asks and shows no total.
+- **Designs are data, not pictures.** A room is a set of objects in metres; a product is a tree of parts joined face to face, so resizing one keeps the others attached. The model names parts and relationships, and code works out positions. The browser and server share test cases for the geometry.
+- **Geographic search runs on stored data.** 490,165 OpenStreetMap places and 718,774 Overture business listings (1,208,939 records) are held in PostgreSQL. A business listed by both appears once, with its sources. Outside the imported southern Indian area, a public map service fills in when it responds. Counts are never presented as demand.
+- **Outside services can fail safely.** Lookups go through a PostgreSQL cache that merges identical requests and backs off after repeated failures. A failed search is reported as a failure, not as "nothing found".
+- **Limits hold under simultaneous requests.** Attempts are counted under a database lock. In a test of 20 wrong passwords sent together, exactly five were checked before the account locked.
+- **Local first, hosted for free.** Qwen3 8B runs through Ollama without a paid API. The public site uses the same code with a hosted model, a daily allowance and a storage cap.
+- **Learned models have a narrow role.** scikit-learn models classify industry and compare against historical outcomes. The venture checkup is rule-based and does not predict success.
+
+More detail: [architecture](docs/ARCHITECTURE.md) · [security](docs/SECURITY.md) · [engineering record](docs/CLEANUP_REPORT.md)
 
 ## Technology stack
 
@@ -320,7 +215,7 @@ The initial downloads require internet access and disk space. See the [deploymen
 
 ## Testing and evaluation
 
-The current code was checked on December 25, 2026, on Windows and against the public site. GitHub Actions runs the same suites on Linux for every push.
+Recorded on December 25, 2026, on Windows and against the public site, before the final location, voice and security fixes. Those were checked with focused tests, and GitHub Actions runs the full suites on Linux for every push.
 
 | Check | Result |
 | --- | --- |
