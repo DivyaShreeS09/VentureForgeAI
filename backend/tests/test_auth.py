@@ -183,6 +183,50 @@ def test_account_locks_after_repeated_failures_even_with_the_right_password(
     assert ok.status_code == 200
 
 
+def _guess(app, times):
+    """Someone else, in a browser that never signed in, trying wrong passwords."""
+    stranger = TestClient(app)
+    body = {"email": "ada@example.com", "password": "Wrong-Pass-99"}
+    return [stranger.post(f"{API}/login", json=body).status_code for _ in range(times)]
+
+
+def test_strangers_cannot_lock_the_owner_out_of_a_known_browser(anonymous_client):
+    csrf = _csrf(_register(anonymous_client))
+    assert anonymous_client.post(f"{API}/logout", headers=csrf).status_code == 204
+    assert anonymous_client.get(f"{API}/me").status_code == 401  # not a sign-in
+    assert _guess(anonymous_client.app, 6)[-1] == 429
+    good = {"email": "ada@example.com", "password": TEST_PASSWORD}
+    assert anonymous_client.post(f"{API}/login", json=good).status_code == 200
+    # Signing in there does not lift the lock for anyone else.
+    assert (
+        TestClient(anonymous_client.app).post(f"{API}/login", json=good).status_code
+        == 429
+    )
+
+
+def test_a_known_browser_has_only_its_own_few_attempts(anonymous_client):
+    csrf = _csrf(_register(anonymous_client))
+    anonymous_client.post(f"{API}/logout", headers=csrf)
+    bad = {"email": "ada@example.com", "password": "Wrong-Pass-99"}
+    codes = [
+        anonymous_client.post(f"{API}/login", json=bad).status_code for _ in range(6)
+    ]
+    assert codes == [401] * 5 + [429]
+
+
+def test_a_device_cookie_counts_only_for_its_own_account(anonymous_client):
+    _register(TestClient(anonymous_client.app))
+    csrf = _csrf(_register(anonymous_client, email="mallory@example.com"))
+    anonymous_client.post(f"{API}/logout", headers=csrf)
+    bad = {"email": "ada@example.com", "password": "Wrong-Pass-99"}
+    codes = [
+        anonymous_client.post(f"{API}/login", json=bad).status_code for _ in range(5)
+    ]
+    good = bad | {"password": TEST_PASSWORD}
+    codes.append(anonymous_client.post(f"{API}/login", json=good).status_code)
+    assert codes == [401] * 5 + [429]
+
+
 def test_login_attempts_are_rate_limited_per_address_and_email(anonymous_client):
     fresh = TestClient(anonymous_client.app)
     codes = [
@@ -474,6 +518,23 @@ def test_a_full_window_is_still_enforced_from_stored_rows_alone(
         f"{API}/login", json={"email": "ghost@example.com", "password": "x" * 12}
     )
     assert blocked.status_code == 429
+
+
+def test_strangers_cannot_use_up_recovery_for_a_known_browser(
+    anonymous_client, monkeypatch
+):
+    monkeypatch.setitem(rate_limit.RULES, "recovery_account", (1, 3600))
+    code = _register(anonymous_client).json()["recovery_code"]
+    body = {
+        "email": "ada@example.com",
+        "recovery_code": "AAAA-BBBB-CCCC-DDDD-EEEE",
+        "new_password": "Brand-New-Pass-5",
+    }
+    stranger = TestClient(anonymous_client.app)
+    codes = [stranger.post(f"{API}/recover", json=body).status_code for _ in range(2)]
+    assert codes == [400, 429]
+    owner = anonymous_client.post(f"{API}/recover", json=body | {"recovery_code": code})
+    assert owner.status_code == 200
 
 
 def test_old_attempts_expire_out_of_the_window(anonymous_client, db_session):

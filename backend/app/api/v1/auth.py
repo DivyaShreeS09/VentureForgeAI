@@ -20,16 +20,25 @@ from app.services import auth_service, rate_limit
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+# Outlives the session to show that this browser signed in before. It never signs anyone in.
+DEVICE_COOKIE = f"{settings.auth_cookie_name}_device"
+
+
 def _set_cookie(response: Response, token: str) -> None:
-    response.set_cookie(
-        settings.auth_cookie_name,
-        token,
-        max_age=int(settings.auth_session_ttl_hours * 3600),
-        httponly=True,
-        secure=settings.auth_cookie_secure,
-        samesite=settings.auth_cookie_samesite,
-        path="/",
-    )
+    ttl = int(settings.auth_session_ttl_hours * 3600)
+    for name, max_age, path in (
+        (settings.auth_cookie_name, ttl, "/"),
+        (DEVICE_COOKIE, 365 * 86_400, f"{settings.api_v1_prefix}/auth"),
+    ):
+        response.set_cookie(
+            name,
+            token,
+            max_age=max_age,
+            httponly=True,
+            secure=settings.auth_cookie_secure,
+            samesite=settings.auth_cookie_samesite,
+            path=path,
+        )
 
 
 def _clear_cookie(response: Response) -> None:
@@ -78,8 +87,17 @@ def login(
     address = rate_limit.client_address(request)
     rate_limit.enforce(db, "sign_in_ip", address)
     rate_limit.enforce(db, "login", f"{address}|{payload.email}")
+    device = auth_service.known_device(
+        db, payload.email, request.cookies.get(DEVICE_COOKIE)
+    )
+    if device:
+        rate_limit.enforce(db, "device_login", str(device))
     user, session, token = auth_service.login(
-        db, payload.email, payload.password, request.headers.get("user-agent")
+        db,
+        payload.email,
+        payload.password,
+        request.headers.get("user-agent"),
+        known=device is not None,
     )
     _set_cookie(response, token)
     return _body(user, session)
@@ -96,7 +114,11 @@ def recover(
     address = rate_limit.client_address(request)
     rate_limit.enforce(db, "sign_in_ip", address)
     rate_limit.enforce(db, "recovery_ip", f"{address}|{payload.email}")
-    rate_limit.enforce(db, "recovery_account", payload.email)
+    # Strangers can use up the account's limit, so a browser it knows is counted on its own.
+    device = auth_service.known_device(
+        db, payload.email, request.cookies.get(DEVICE_COOKIE)
+    )
+    rate_limit.enforce(db, "recovery_account", str(device or payload.email))
     user, session, token, new_code = auth_service.recover_account(
         db,
         payload.email,

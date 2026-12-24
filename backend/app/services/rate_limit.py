@@ -17,6 +17,7 @@ from app.services.auth_service import utcnow
 # rule name -> (attempts allowed, window in seconds)
 RULES: dict[str, tuple[int, int]] = {
     "login": (10, 300),
+    "device_login": (5, 900),  # a browser this account has signed in from before
     # Every account tried from one address, so high enough for a shared network.
     "sign_in_ip": (100, 300),
     "register": (10, 3600),
@@ -104,6 +105,9 @@ def _record(
     window: int,
     message: str = "Too many attempts. Please try again later.",
 ) -> None:
+    if db.get_bind().dialect.name == "postgresql":
+        # Held until the commit below, so requests arriving together are counted one by one.
+        db.execute(select(func.pg_advisory_xact_lock(func.hashtext(f"rate:{rule}"))))
     now = utcnow()
     cutoff = now - timedelta(seconds=window)
     db.execute(

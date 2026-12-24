@@ -125,32 +125,58 @@ def register_user(
     return user, session, token, recovery_code
 
 
+def known_device(db: Session, email: str, token: str | None) -> uuid.UUID | None:
+    """The earlier sign-in to this account that this browser's device cookie proves, if any."""
+    if not token:
+        return None
+    return db.scalar(
+        select(AuthSession.id)
+        .join(User, User.id == AuthSession.user_id)
+        .where(
+            User.email == email, AuthSession.token_hash == security.hash_token(token)
+        )
+    )
+
+
 def login(
-    db: Session, email: str, password: str, user_agent: str | None
+    db: Session,
+    email: str,
+    password: str,
+    user_agent: str | None,
+    known: bool = False,
 ) -> tuple[User, AuthSession, str]:
-    user = db.scalar(select(User).where(User.email == email))
+    """`known`: a browser that signed in to this account before. Its attempts are limited on
+    their own, so strangers who lock the account do not lock out its owner there."""
+    user = db.scalar(select(User).where(User.email == email).with_for_update())
     now = utcnow()
     if user is None:
         security.burn_password_check(password)
         audit(db, "login.failed", reason="unknown_account")
         db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, _BAD_LOGIN)
-    if user.locked_until is not None and as_utc(user.locked_until) > now:
-        security.burn_password_check(password)
+    if not known and user.locked_until and as_utc(user.locked_until) > now:
         audit(db, "login.blocked", user.id, "user", user.id)
-        db.commit()
+        db.commit()  # frees the row before the slow check
+        security.burn_password_check(password)
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, _LOCKED_MESSAGE)
-    if not security.verify_password(password, user.password_hash):
+    locks = False
+    if not known:
+        # Counted before the slow password check, so attempts sent together all count.
         user.failed_login_count += 1
-        if user.failed_login_count >= settings.auth_max_failed_logins:
+        locks = user.failed_login_count >= settings.auth_max_failed_logins
+        if locks:
             user.locked_until = now + timedelta(minutes=settings.auth_lockout_minutes)
             user.failed_login_count = 0
+    db.commit()
+    if not security.verify_password(password, user.password_hash):
+        if locks:
             audit(db, "account.locked", user.id, "user", user.id)
         audit(db, "login.failed", user.id, "user", user.id)
         db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, _BAD_LOGIN)
-    user.failed_login_count = 0
-    user.locked_until = None
+    if not known:
+        user.failed_login_count = 0
+        user.locked_until = None
     session, token = _new_session(db, user, user_agent)
     audit(db, "login.succeeded", user.id, "user", user.id)
     db.commit()

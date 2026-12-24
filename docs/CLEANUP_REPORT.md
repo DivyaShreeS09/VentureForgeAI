@@ -46,6 +46,7 @@ Removed on purpose: MongoDB, the earlier cloud model provider, the public transl
 - Drafting a restaurant layout took 24 s (now 11 s) and held up other requests. The search for a free spot now starts nearby and runs outside the main loop, with the same layouts.
 - 263,861 stored listings outside southern India were never searched. They are now included.
 - Every visitor was recorded with the host's internal address, which made the per-address limits shared. Counting the proxies fixed that but let direct API callers invent an address. The extra proxy is now counted only for requests carrying the website's secret key.
+- Requests sent at the same moment could pass a rate limit or the sign-in lock: 20 wrong passwords together were all tried. Attempts are now counted one by one, and strangers can no longer lock an owner out of a browser they have used.
 - The Cloudflare account ID appeared in request logs. That log level was raised.
 - On the Location page the description could start as "a physical business", which suggested no kinds of place. It now starts with the idea, and the suggestions also use the discovery answers.
 - The public assistant page told visitors to run a local script for voice typing. It now uses the browser's own recognition, or says that voice typing is not available.
