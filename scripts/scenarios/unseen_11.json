@@ -1,0 +1,472 @@
+[
+ {
+  "id": "hyp-1",
+  "kind": "whatif",
+  "name": "Ironing",
+  "description": "A doorstep ironing service in Coimbatore.",
+  "messages": [
+   "Say we charged 12 a shirt instead. How would that change things?"
+  ],
+  "expect": {
+   "not_saved": [
+    "12"
+   ]
+  }
+ },
+ {
+  "id": "hyp-2",
+  "kind": "whatif",
+  "name": "Pottery",
+  "description": "A pottery studio selling mugs.",
+  "messages": [
+   "If I had 9 lakh rather than what I have, would things look better? Only wondering."
+  ],
+  "expect": {
+   "not_saved": [
+    "9 lakh",
+    "900000"
+   ]
+  }
+ },
+ {
+  "id": "hyp-3",
+  "kind": "whatif",
+  "name": "Print app",
+  "description": "An app for college print shops.",
+  "messages": [
+   "Pretend the subscription were 299 a month. Do not store it."
+  ],
+  "expect": {
+   "not_saved": [
+    "299"
+   ]
+  }
+ },
+ {
+  "id": "hyp-4",
+  "kind": "whatif",
+  "name": "Water sensor",
+  "description": "A soil moisture sensor from a university lab.",
+  "messages": [
+   "For argument, what happens to break-even if a unit sells at 2500, costs 1400 to make and fixed costs are 66000 a month?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "not_saved": [
+    "2500"
+   ]
+  }
+ },
+ {
+  "id": "vag-1",
+  "kind": "vague",
+  "name": "Maybe",
+  "description": "Something with my mother's pickles.",
+  "messages": [
+   "I have this pickle recipe thing and honestly no clue what comes next."
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "execution",
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "vag-2",
+  "kind": "vague",
+  "name": "Idea",
+  "description": "A repair idea.",
+  "messages": [
+   "People keep asking me to fix their mixers. Is there something in this?"
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "research",
+    "finance"
+   ]
+  }
+ },
+ {
+  "id": "vag-3",
+  "kind": "vague",
+  "name": "Tuition",
+  "description": "Home tuition for school children.",
+  "messages": [
+   "I feel stuck. What should I be working on?"
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "execution"
+   ]
+  }
+ },
+ {
+  "id": "pln-1",
+  "kind": "planning",
+  "name": "Bakery",
+  "description": "A small bakery in Mysuru.",
+  "messages": [
+   "Break the next six weeks before opening into tasks for me."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "pln-2",
+  "kind": "planning",
+  "name": "Fitness app",
+  "description": "A fitness app for seniors.",
+  "messages": [
+   "Set up milestones from prototype to launch."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "pln-3",
+  "kind": "planning",
+  "name": "Millet snacks",
+  "description": "Packaged millet snacks.",
+  "messages": [
+   "I need a checklist for getting the packaging sorted. Create it."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "fol-1",
+  "kind": "followup",
+  "name": "Tea stall",
+  "description": "A tea stall near a bus stand.",
+  "messages": [
+   "I sell tea at 15 a cup, it costs me 6 and my rent and wages are 27000 a month. What is my break-even?",
+   "And if the rent and wages were 36000?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "not_saved": [
+    "36000"
+   ]
+  }
+ },
+ {
+  "id": "fol-2",
+  "kind": "followup",
+  "name": "Book cafe",
+  "description": "A book cafe in Pune.",
+  "messages": [
+   "Draw up a layout for a 6 m by 8 m book cafe.",
+   "Now make it a little longer."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "fol-3",
+  "kind": "followup",
+  "name": "Courier",
+  "description": "A cycle courier service.",
+  "messages": [
+   "My budget is 2 lakh.",
+   "What did I just tell you about money?"
+  ],
+  "expect": {
+   "pending": false,
+   "answer_regex": "2 ?lakh|2,00,000|200000|200,000"
+  }
+ },
+ {
+  "id": "ask-1",
+  "kind": "question",
+  "name": "Salon",
+  "description": "A two chair salon.",
+  "messages": [
+   "In plain words, what does working capital mean?"
+  ],
+  "expect": {
+   "pending": false
+  }
+ },
+ {
+  "id": "ask-2",
+  "kind": "question",
+  "name": "Nursery",
+  "description": "A plant nursery.",
+  "messages": [
+   "Thanks, that helps!"
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "ask-3",
+  "kind": "question",
+  "name": "Candle shop",
+  "description": "Handmade candles sold online.",
+  "messages": [
+   "What do you know about my venture so far?"
+  ],
+  "expect": {
+   "pending": false
+  }
+ },
+ {
+  "id": "act-1",
+  "kind": "action",
+  "name": "Juice bar",
+  "description": "A juice bar in Kochi.",
+  "messages": [
+   "Could you sketch a 5 m by 4 m juice bar with a counter and four stools?"
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "act-2",
+  "kind": "action",
+  "name": "Bird feeder",
+  "description": "A wooden bird feeder.",
+  "messages": [
+   "Come up with a simple bird feeder I can adjust."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "act-3",
+  "kind": "action",
+  "name": "Carpool",
+  "description": "A carpool app for office parks.",
+  "messages": [
+   "Mock up the main screens for the carpool app."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_software"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "act-4",
+  "kind": "action",
+  "name": "Goat milk soap",
+  "description": "Goat milk soap made at home.",
+  "messages": [
+   "Write me a go-to-market strategy for selling the soap to boutique hotels."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "fac-1",
+  "kind": "fact",
+  "name": "Tailor",
+  "description": "A tailoring unit.",
+  "messages": [
+   "We have set aside 3.5 lakh for this."
+  ],
+  "expect": {
+   "saved": [
+    "350000"
+   ]
+  }
+ },
+ {
+  "id": "fac-2",
+  "kind": "fact",
+  "name": "Kiosk",
+  "description": "A mobile repair kiosk.",
+  "messages": [
+   "My budget is 1 lakh.",
+   "Sorry, I meant 1.5 lakh."
+  ],
+  "expect": {
+   "saved": [
+    "150000"
+   ]
+  }
+ },
+ {
+  "id": "fac-3",
+  "kind": "fact",
+  "name": "Yoga",
+  "description": "A yoga studio.",
+  "messages": [
+   "I would rather not share my budget."
+  ],
+  "expect": {
+   "pending": false
+  }
+ },
+ {
+  "id": "num-1",
+  "kind": "numbers",
+  "name": "Momos",
+  "description": "A momo cart.",
+  "messages": [
+   "A plate sells at 80 and costs 32. Fixed costs are 24000 a month. How many plates to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "plan_finances"
+   ],
+   "answer_regex": "500"
+  }
+ },
+ {
+  "id": "num-2",
+  "kind": "numbers",
+  "name": "Car wash",
+  "description": "A car wash.",
+  "messages": [
+   "120 washes a month at 350 each: what revenue is that?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "42,000|42000"
+  }
+ },
+ {
+  "id": "res-1",
+  "kind": "research",
+  "name": "Turmeric",
+  "description": "A turmeric extract from a food lab.",
+  "messages": [
+   "Look for papers on curcumin bioavailability."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ],
+   "tools": [
+    "search_publications"
+   ]
+  }
+ },
+ {
+  "id": "mix-1",
+  "kind": "language",
+  "name": "Chai",
+  "description": "A chai shop.",
+  "messages": [
+   "Bhai agar chai 20 ki ho jaye to kya farak padega? Save mat karna."
+  ],
+  "expect": {
+   "not_saved": [
+    "20"
+   ]
+  }
+ },
+ {
+  "id": "mix-2",
+  "kind": "language",
+  "name": "Idli",
+  "description": "An idli shop in Madurai.",
+  "messages": [
+   "Enakku oru task list venum, kadai open panradhukku."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "mul-1",
+  "kind": "multi",
+  "name": "Cloud kitchen",
+  "description": "A cloud kitchen.",
+  "messages": [
+   "Work out break-even at 180 a meal, 95 cost, 85000 fixed, and give me tasks for the first month."
+  ],
+  "expect": {
+   "caps": [
+    "finance",
+    "execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "mul-2",
+  "kind": "multi",
+  "name": "Library",
+  "description": "A paid reading room.",
+  "messages": [
+   "Give me a layout for a 7 m by 9 m reading room and a strategy to fill the seats."
+  ],
+  "expect": {
+   "caps": [
+    "design",
+    "strategy"
+   ],
+   "pending": true
+  }
+ }
+]

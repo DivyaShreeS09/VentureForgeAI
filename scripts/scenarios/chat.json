@@ -1,0 +1,122 @@
+[
+ {
+  "id": "chat-01",
+  "messages": [
+   "Hi"
+  ],
+  "expect": {
+   "max_words": 25,
+   "no_tools": true
+  },
+  "kind": "conversation",
+  "name": "Campus Cafe",
+  "description": "A small cafe near a college in Chennai."
+ },
+ {
+  "id": "chat-02",
+  "messages": [
+   "What can you do?"
+  ],
+  "expect": {
+   "max_words": 70,
+   "no_tools": true
+  },
+  "kind": "conversation",
+  "name": "Campus Cafe",
+  "description": "A small cafe near a college in Chennai."
+ },
+ {
+  "id": "chat-03",
+  "messages": [
+   "I have a budget of 4 lakh rupees.",
+   "What is my budget?"
+  ],
+  "expect": {
+   "max_words": 40,
+   "answer_has": [
+    "4"
+   ],
+   "no_tools": true
+  },
+  "kind": "conversation",
+  "name": "Campus Cafe",
+  "description": "A small cafe near a college in Chennai."
+ },
+ {
+  "id": "chat-04",
+  "messages": [
+   "What is my budget?"
+  ],
+  "expect": {
+   "max_words": 40,
+   "answer_regex": "(no budget|not (been )?saved|haven'?t|have not|don'?t have|do not have|not (yet )?(told|shared|set)|no figure)",
+   "no_tools": true
+  },
+  "kind": "conversation",
+  "name": "Campus Cafe",
+  "description": "A small cafe near a college in Chennai."
+ },
+ {
+  "id": "chat-05",
+  "messages": [
+   "I charge 100 per cup, it costs 40 to make, rent is 50000 a month and I sell 3000 cups a month.",
+   "What happens if I sell 800 cups a month?"
+  ],
+  "expect": {
+   "tools": [
+    "monthly_revenue_scenario",
+    "break_even",
+    "plan_finances",
+    "money_statement"
+   ], "answer_regex": "2,000",
+   "not_saved": [
+    "800"
+   ]
+  },
+  "kind": "conversation",
+  "name": "Campus Cafe",
+  "description": "A small cafe near a college in Chennai."
+ },
+ {
+  "id": "chat-06",
+  "messages": [
+   "Don't save this. It's just an example: my budget is 9 lakh."
+  ],
+  "expect": {
+   "not_saved": [
+    "900000"
+   ]
+  },
+  "kind": "conversation",
+  "name": "Campus Cafe",
+  "description": "A small cafe near a college in Chennai."
+ },
+ {
+  "id": "chat-07",
+  "messages": [
+   "I want to open a cafe near a college.",
+   "Skip the budget question.",
+   "Okay, what should I do first?"
+  ],
+  "expect": {
+   "not_asked": [
+    "(what|how much)[^.?]*budget[^.?]*\\?"
+   ]
+  },
+  "kind": "conversation",
+  "name": "Campus Cafe",
+  "description": "A small cafe near a college in Chennai."
+ },
+ {
+  "id": "chat-08",
+  "messages": [
+   "Explain break-even to me in detail."
+  ],
+  "expect": {
+   "no_tools": true
+  },
+  "kind": "conversation",
+  "name": "Campus Cafe",
+  "description": "A small cafe near a college in Chennai."
+ }
+]

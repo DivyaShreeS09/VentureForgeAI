@@ -1,0 +1,964 @@
+"""A software product's design as structured data: screens, the components on them,
+navigation, links between screens and user journeys.
+
+Everything is plain data that a person edits and a prototype is drawn from; nothing is a
+picture. Changes from a model arrive as typed operations that are checked here before they are
+applied, and the checks name problems a designer would care about (links to nowhere, screens
+nobody can reach, inputs without labels) without claiming the design is usable or accessible.
+"""
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, Field, ValidationError
+
+from app.analysis.design_scene import Issue
+
+ComponentType = Literal[
+    "heading",
+    "text",
+    "button",
+    "input",
+    "image",
+    "list",
+    "card",
+    "table",
+    "form",
+    "tabs",
+    "navbar",
+    "sidebar",
+    "dialog",
+]
+Width = Literal["full", "half", "third"]
+Style = Literal["primary", "secondary", "plain"]
+
+
+class Component(BaseModel):
+    id: str = Field(min_length=1, max_length=40)
+    type: ComponentType
+    # The visible words: a heading, a paragraph, a button label, an input's label, alt text.
+    text: str = Field(default="", max_length=300)
+    placeholder: str = Field(default="", max_length=120)
+    # List entries, table columns, tab names.
+    items: list[Annotated[str, Field(max_length=80)]] = Field(
+        default_factory=list, max_length=12
+    )
+    # The screen a click or tap goes to (a button, a card, a list entry's screen).
+    target: str | None = Field(default=None, max_length=40)
+    width: Width = "full"
+    style: Style = "primary"
+    required: bool = False
+
+
+class Screen(BaseModel):
+    id: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=60)
+    route: str = Field(default="", max_length=80)
+    components: list[Component] = Field(default_factory=list, max_length=40)
+
+
+class NavItem(BaseModel):
+    label: str = Field(min_length=1, max_length=40)
+    screen: str = Field(max_length=40)
+
+
+class Navigation(BaseModel):
+    kind: Literal["none", "top", "tabs"] = "top"
+    items: list[NavItem] = Field(default_factory=list, max_length=8)
+
+
+class Journey(BaseModel):
+    id: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=80)
+    steps: list[Annotated[str, Field(max_length=40)]] = Field(
+        min_length=2, max_length=12
+    )
+
+
+class Requirement(BaseModel):
+    id: str = Field(min_length=1, max_length=40)
+    title: str = Field(min_length=1, max_length=120)
+    priority: Literal["must", "should", "could"] = "should"
+    # The screens that deliver it.
+    screens: list[Annotated[str, Field(max_length=40)]] = Field(
+        default_factory=list, max_length=10
+    )
+
+
+class EntityLink(BaseModel):
+    to: str = Field(max_length=40)
+    kind: Literal["has_one", "has_many", "many_to_many"] = "has_many"
+
+
+class Entity(BaseModel):
+    """A thing the product stores, with its fields written as "name: type"."""
+
+    id: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=40)
+    fields: list[Annotated[str, Field(max_length=60)]] = Field(
+        default_factory=list, max_length=20
+    )
+    links: list[EntityLink] = Field(default_factory=list, max_length=10)
+
+
+class Service(BaseModel):
+    """A part of the system: the app people use, an API, a database, a queue or an outside
+    service. `uses` names the services it calls."""
+
+    id: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=60)
+    kind: Literal["app", "api", "database", "queue", "external"]
+    tech: str = Field(default="", max_length=60)
+    uses: list[Annotated[str, Field(max_length=40)]] = Field(
+        default_factory=list, max_length=8
+    )
+
+
+class StackChoice(BaseModel):
+    layer: str = Field(min_length=1, max_length=40)
+    choice: str = Field(min_length=1, max_length=60)
+    why: str = Field(default="", max_length=200)
+
+
+class SoftwareDoc(BaseModel):
+    name: str = Field(default="Untitled app", max_length=80)
+    platform: Literal["web", "mobile", "both"] = "both"
+    start: str | None = Field(default=None, max_length=40)
+    screens: list[Screen] = Field(default_factory=list, max_length=30)
+    journeys: list[Journey] = Field(default_factory=list, max_length=10)
+    navigation: Navigation = Field(default_factory=Navigation)
+    requirements: list[Requirement] = Field(default_factory=list, max_length=30)
+    entities: list[Entity] = Field(default_factory=list, max_length=20)
+    services: list[Service] = Field(default_factory=list, max_length=12)
+    stack: list[StackChoice] = Field(default_factory=list, max_length=12)
+
+
+# ---- checking -----------------------------------------------------------------------------
+
+
+def links(screen: Screen) -> set[str]:
+    return {c.target for c in screen.components if c.target}
+
+
+def reachable(doc: SoftwareDoc) -> set[str]:
+    """Screens a person can get to from the start screen by tapping links or navigation."""
+    known = {s.id: s for s in doc.screens}
+    nav = (
+        {i.screen for i in doc.navigation.items}
+        if doc.navigation.kind != "none"
+        else set()
+    )
+    start = (
+        doc.start
+        if doc.start in known
+        else (doc.screens[0].id if doc.screens else None)
+    )
+    if start is None:
+        return set()
+    seen, queue = {start}, [start]
+    while queue:
+        here = queue.pop()
+        for nxt in (links(known[here]) | nav) & known.keys():
+            if nxt not in seen:
+                seen.add(nxt)
+                queue.append(nxt)
+    return seen
+
+
+def check(doc: SoftwareDoc) -> list[Issue]:
+    issues: list[Issue] = []
+
+    def add(severity, code, message, ids=()):
+        issues.append(
+            Issue(severity=severity, code=code, message=message, ids=list(ids))
+        )
+
+    ids = [s.id for s in doc.screens] + [
+        c.id for s in doc.screens for c in s.components
+    ]
+    if len(ids) != len(set(ids)):
+        add("error", "duplicate_id", "Two screens or components share an id.")
+    screens = {s.id: s for s in doc.screens}
+    if doc.start is not None and doc.start not in screens:
+        add("error", "bad_start", "The start screen does not exist.")
+    routes = [s.route for s in doc.screens if s.route]
+    for route in {r for r in routes if routes.count(r) > 1}:
+        add("warning", "duplicate_route", f"Two screens use the route {route}.")
+    for s in doc.screens:
+        if not s.components:
+            add("warning", "empty_screen", f"{s.name} has nothing on it yet.", [s.id])
+        for c in s.components:
+            if c.target is not None and c.target not in screens:
+                add(
+                    "error",
+                    "broken_link",
+                    f"A {c.type} on {s.name} links to a screen that does not exist.",
+                    [s.id, c.id],
+                )
+            if c.type == "button" and not c.text.strip():
+                add(
+                    "warning",
+                    "unlabelled",
+                    f"A button on {s.name} has no label.",
+                    [c.id],
+                )
+            if c.type == "input" and not c.text.strip():
+                add(
+                    "warning",
+                    "unlabelled",
+                    f"An input on {s.name} has no label, so it would be unclear to "
+                    "screen-reader users.",
+                    [c.id],
+                )
+            if c.type == "image" and not c.text.strip():
+                add(
+                    "warning",
+                    "no_alt",
+                    f"An image on {s.name} has no description.",
+                    [c.id],
+                )
+            if c.type == "button" and c.target is None:
+                add(
+                    "warning",
+                    "inert_button",
+                    f"The button '{c.text or 'unlabelled'}' on {s.name} goes nowhere in "
+                    "the prototype.",
+                    [c.id],
+                )
+    for item in doc.navigation.items:
+        if item.screen not in screens:
+            add(
+                "error",
+                "broken_nav",
+                f"The menu item '{item.label}' points to no screen.",
+            )
+    if doc.screens:
+        reach = reachable(doc)
+        for s in doc.screens:
+            if s.id not in reach:
+                add(
+                    "warning",
+                    "unreachable",
+                    f"{s.name} cannot be reached from the start screen.",
+                    [s.id],
+                )
+    for j in doc.journeys:
+        missing = [step for step in j.steps if step not in screens]
+        if missing:
+            add(
+                "error", "bad_journey", f"The journey '{j.name}' uses a missing screen."
+            )
+            continue
+        for a, b in zip(j.steps, j.steps[1:]):
+            via_nav = doc.navigation.kind != "none" and any(
+                i.screen == b for i in doc.navigation.items
+            )
+            if b not in links(screens[a]) and not via_nav:
+                add(
+                    "warning",
+                    "journey_gap",
+                    f"In '{j.name}', nothing on {screens[a].name} leads to {screens[b].name}.",
+                    [a, b],
+                )
+    for r in doc.requirements:
+        if not r.screens:
+            add(
+                "warning",
+                "requirement_unplaced",
+                f"No screen delivers '{r.title}'.",
+                [r.id],
+            )
+        elif any(sid not in screens for sid in r.screens):
+            add(
+                "error",
+                "bad_requirement",
+                f"'{r.title}' names a missing screen.",
+                [r.id],
+            )
+    entities = {e.id for e in doc.entities}
+    for e in doc.entities:
+        if any(link.to not in entities for link in e.links):
+            add(
+                "error",
+                "bad_entity_link",
+                f"{e.name} links to a missing entity.",
+                [e.id],
+            )
+        if not e.fields:
+            add("warning", "entity_empty", f"{e.name} has no fields yet.", [e.id])
+    names = {v.id for v in doc.services}
+    for v in doc.services:
+        if any(u not in names for u in v.uses):
+            add("error", "bad_service_use", f"{v.name} uses a missing service.", [v.id])
+    if doc.entities and not any(v.kind == "database" for v in doc.services):
+        add(
+            "warning",
+            "no_database",
+            "The design stores data but has no database service.",
+        )
+    return issues
+
+
+# ---- operations ---------------------------------------------------------------------------
+
+
+class AddScreen(BaseModel):
+    op: Literal["add_screen"]
+    name: str = Field(min_length=1, max_length=60)
+    route: str = Field(default="", max_length=80)
+
+
+class RemoveScreen(BaseModel):
+    op: Literal["remove_screen"]
+    id: str
+
+
+class RenameScreen(BaseModel):
+    op: Literal["rename_screen"]
+    id: str
+    name: str = Field(min_length=1, max_length=60)
+
+
+class AddComponent(BaseModel):
+    op: Literal["add_component"]
+    screen: str
+    type: ComponentType
+    text: str = Field(default="", max_length=300)
+    placeholder: str = Field(default="", max_length=120)
+    items: list[Annotated[str, Field(max_length=80)]] = Field(
+        default_factory=list, max_length=12
+    )
+    target: str | None = Field(default=None, max_length=40)
+    width: Width = "full"
+    style: Style = "primary"
+    index: int | None = Field(default=None, ge=0, le=40)
+
+
+class UpdateComponent(BaseModel):
+    op: Literal["update_component"]
+    screen: str
+    id: str
+    text: str | None = Field(default=None, max_length=300)
+    placeholder: str | None = Field(default=None, max_length=120)
+    items: list[Annotated[str, Field(max_length=80)]] | None = Field(
+        default=None, max_length=12
+    )
+    width: Width | None = None
+    style: Style | None = None
+    required: bool | None = None
+
+
+class MoveComponent(BaseModel):
+    op: Literal["move_component"]
+    screen: str
+    id: str
+    index: int = Field(ge=0, le=40)
+
+
+class RemoveComponent(BaseModel):
+    op: Literal["remove_component"]
+    screen: str
+    id: str
+
+
+class LinkComponent(BaseModel):
+    op: Literal["link_component"]
+    screen: str
+    id: str
+    target: str | None = None
+
+
+class SetNavigation(BaseModel):
+    op: Literal["set_navigation"]
+    kind: Literal["none", "top", "tabs"]
+    items: list[NavItem] = Field(default_factory=list, max_length=8)
+
+
+class SetStart(BaseModel):
+    op: Literal["set_start"]
+    screen: str
+
+
+class AddJourney(BaseModel):
+    op: Literal["add_journey"]
+    name: str = Field(min_length=1, max_length=80)
+    steps: list[Annotated[str, Field(max_length=40)]] = Field(
+        min_length=2, max_length=12
+    )
+
+
+class RemoveJourney(BaseModel):
+    op: Literal["remove_journey"]
+    id: str
+
+
+class AddRequirement(BaseModel):
+    op: Literal["add_requirement"]
+    title: str = Field(min_length=1, max_length=120)
+    priority: Literal["must", "should", "could"] = "should"
+    screens: list[Annotated[str, Field(max_length=40)]] = Field(
+        default_factory=list, max_length=10
+    )
+
+
+class AddEntity(BaseModel):
+    op: Literal["add_entity"]
+    name: str = Field(min_length=1, max_length=40)
+    fields: list[Annotated[str, Field(max_length=60)]] = Field(
+        default_factory=list, max_length=20
+    )
+    # Ids of entities this one links to, with how.
+    links: list[EntityLink] = Field(default_factory=list, max_length=10)
+
+
+class AddService(BaseModel):
+    op: Literal["add_service"]
+    name: str = Field(min_length=1, max_length=60)
+    kind: Literal["app", "api", "database", "queue", "external"]
+    tech: str = Field(default="", max_length=60)
+    uses: list[Annotated[str, Field(max_length=40)]] = Field(
+        default_factory=list, max_length=8
+    )
+
+
+class SetStack(BaseModel):
+    op: Literal["set_stack"]
+    layer: str = Field(min_length=1, max_length=40)
+    choice: str = Field(min_length=1, max_length=60)
+    why: str = Field(default="", max_length=200)
+
+
+class RemovePlanItem(BaseModel):
+    op: Literal["remove_plan_item"]
+    kind: Literal["requirement", "entity", "service", "stack"]
+    id: str = Field(max_length=40)
+
+
+Operation = Annotated[
+    AddScreen
+    | RemoveScreen
+    | RenameScreen
+    | AddComponent
+    | UpdateComponent
+    | MoveComponent
+    | RemoveComponent
+    | LinkComponent
+    | SetNavigation
+    | SetStart
+    | AddJourney
+    | RemoveJourney
+    | AddRequirement
+    | AddEntity
+    | AddService
+    | SetStack
+    | RemovePlanItem,
+    Field(discriminator="op"),
+]
+
+
+class OperationList(BaseModel):
+    operations: list[Operation] = Field(max_length=40)
+
+
+def _next(doc: SoftwareDoc, stem: str) -> str:
+    taken = {s.id for s in doc.screens} | {
+        c.id for s in doc.screens for c in s.components
+    }
+    taken |= {j.id for j in doc.journeys}
+    taken |= {x.id for x in [*doc.requirements, *doc.entities, *doc.services]}
+    n = 1
+    while f"{stem}-{n}" in taken:
+        n += 1
+    return f"{stem}-{n}"
+
+
+def _screen(doc: SoftwareDoc, ident: str) -> Screen:
+    for s in doc.screens:
+        if s.id == ident:
+            return s
+    raise KeyError(f"There is no screen '{ident}'.")
+
+
+def _component(screen: Screen, ident: str) -> Component:
+    for c in screen.components:
+        if c.id == ident:
+            return c
+    raise KeyError(f"There is no component '{ident}' on {screen.name}.")
+
+
+def _slug(name: str) -> str:
+    return "/" + "-".join(
+        "".join(ch for ch in name.lower() if ch.isalnum() or ch == " ").split()
+    )
+
+
+def _apply(doc: SoftwareDoc, op) -> str:
+    if isinstance(op, AddScreen):
+        if len(doc.screens) >= 30:
+            raise ValueError("The design has reached its screen limit.")
+        screen = Screen(
+            id=_next(doc, "screen"), name=op.name, route=op.route or _slug(op.name)
+        )
+        doc.screens.append(screen)
+        if doc.start is None:
+            doc.start = screen.id
+        return f"Added the screen {screen.name}."
+    if isinstance(op, RemoveScreen):
+        screen = _screen(doc, op.id)
+        doc.screens.remove(screen)
+        for s in doc.screens:
+            for c in s.components:
+                if c.target == screen.id:
+                    c.target = None
+        doc.navigation.items = [
+            i for i in doc.navigation.items if i.screen != screen.id
+        ]
+        doc.journeys = [j for j in doc.journeys if screen.id not in j.steps]
+        if doc.start == screen.id:
+            doc.start = doc.screens[0].id if doc.screens else None
+        return f"Removed {screen.name} and the links to it."
+    if isinstance(op, RenameScreen):
+        _screen(doc, op.id).name = op.name
+        return f"Renamed the screen to {op.name}."
+    if isinstance(op, AddComponent):
+        screen = _screen(doc, op.screen)
+        if len(screen.components) >= 40:
+            raise ValueError(f"{screen.name} has reached its component limit.")
+        if op.target is not None:
+            _screen(doc, op.target)
+        made = Component(
+            id=_next(doc, "c"),
+            **op.model_dump(exclude={"op", "screen", "index"}),
+        )
+        at = (
+            len(screen.components)
+            if op.index is None
+            else min(op.index, len(screen.components))
+        )
+        screen.components.insert(at, made)
+        return f"Added a {made.type} to {screen.name}."
+    if isinstance(op, UpdateComponent):
+        comp = _component(_screen(doc, op.screen), op.id)
+        for key in ("text", "placeholder", "items", "width", "style", "required"):
+            value = getattr(op, key)
+            if value is not None:
+                setattr(comp, key, value)
+        return f"Changed the {comp.type}."
+    if isinstance(op, MoveComponent):
+        screen = _screen(doc, op.screen)
+        comp = _component(screen, op.id)
+        screen.components.remove(comp)
+        screen.components.insert(min(op.index, len(screen.components)), comp)
+        return f"Moved the {comp.type}."
+    if isinstance(op, RemoveComponent):
+        screen = _screen(doc, op.screen)
+        screen.components.remove(_component(screen, op.id))
+        return f"Removed a component from {screen.name}."
+    if isinstance(op, LinkComponent):
+        comp = _component(_screen(doc, op.screen), op.id)
+        if op.target is not None:
+            _screen(doc, op.target)
+        comp.target = op.target
+        return "Linked the component." if op.target else "Removed the link."
+    if isinstance(op, SetNavigation):
+        for item in op.items:
+            _screen(doc, item.screen)
+        doc.navigation = Navigation(kind=op.kind, items=op.items)
+        return "Changed the navigation."
+    if isinstance(op, SetStart):
+        doc.start = _screen(doc, op.screen).id
+        return "Set the start screen."
+    if isinstance(op, AddJourney):
+        for step in op.steps:
+            _screen(doc, step)
+        doc.journeys.append(
+            Journey(id=_next(doc, "journey"), name=op.name, steps=op.steps)
+        )
+        return f"Added the journey {op.name}."
+    if isinstance(op, RemoveJourney):
+        found = next((j for j in doc.journeys if j.id == op.id), None)
+        if found is None:
+            raise KeyError(f"There is no journey '{op.id}'.")
+        doc.journeys.remove(found)
+        return f"Removed the journey {found.name}."
+    if isinstance(op, AddRequirement):
+        for sid in op.screens:
+            _screen(doc, sid)
+        doc.requirements.append(
+            Requirement(
+                id=_next(doc, "req"),
+                title=op.title,
+                priority=op.priority,
+                screens=op.screens,
+            )
+        )
+        return f"Added the requirement {op.title}."
+    if isinstance(op, AddEntity):
+        known = {e.id for e in doc.entities}
+        if any(link.to not in known for link in op.links):
+            raise KeyError("An entity can only link to entities that already exist.")
+        doc.entities.append(
+            Entity(
+                id=_next(doc, "entity"),
+                name=op.name,
+                fields=op.fields,
+                links=op.links,
+            )
+        )
+        return f"Added the data entity {op.name}."
+    if isinstance(op, AddService):
+        known = {v.id for v in doc.services}
+        if any(u not in known for u in op.uses):
+            raise KeyError("A service can only use services that already exist.")
+        doc.services.append(
+            Service(
+                id=_next(doc, "service"),
+                name=op.name,
+                kind=op.kind,
+                tech=op.tech,
+                uses=op.uses,
+            )
+        )
+        return f"Added the {op.kind} {op.name}."
+    if isinstance(op, SetStack):
+        doc.stack = [c for c in doc.stack if c.layer.lower() != op.layer.lower()]
+        doc.stack.append(StackChoice(layer=op.layer, choice=op.choice, why=op.why))
+        return f"Set {op.layer} to {op.choice}."
+    if isinstance(op, RemovePlanItem):
+        if op.kind == "stack":
+            doc.stack = [c for c in doc.stack if c.layer != op.id]
+            return f"Removed the {op.id} choice."
+        group = {
+            "requirement": doc.requirements,
+            "entity": doc.entities,
+            "service": doc.services,
+        }[op.kind]
+        found = next((x for x in group if x.id == op.id), None)
+        if found is None:
+            raise KeyError(f"There is no {op.kind} '{op.id}'.")
+        group.remove(found)
+        # Nothing may keep pointing at what was removed.
+        for e in doc.entities:
+            e.links = [link for link in e.links if link.to != op.id]
+        for v in doc.services:
+            v.uses = [u for u in v.uses if u != op.id]
+        return f"Removed the {op.kind} {getattr(found, 'name', None) or found.title}."
+    raise ValueError("Unknown operation.")
+
+
+class Outcome(BaseModel):
+    document: SoftwareDoc
+    applied: list[str] = Field(default_factory=list)
+    refused: list[dict] = Field(default_factory=list)
+
+
+def apply_operations(doc: SoftwareDoc, raw: list) -> Outcome:
+    """Apply what is valid, in order, to a copy; each refused operation says why."""
+    work = doc.model_copy(deep=True)
+    applied, refused = [], []
+    for item in raw:
+        try:
+            op = OperationList.model_validate({"operations": [item]}).operations[0]
+        except ValidationError as exc:
+            first = exc.errors()[0]
+            refused.append(
+                {
+                    "operation": item if isinstance(item, dict) else {},
+                    "reason": f"{'.'.join(str(p) for p in first['loc'][2:])}: {first['msg']}",
+                }
+            )
+            continue
+        trial = work.model_copy(deep=True)
+        try:
+            done = _apply(trial, op)
+            SoftwareDoc.model_validate(trial.model_dump())
+        except (KeyError, ValueError, ValidationError) as exc:
+            reason = (
+                exc.args[0] if isinstance(exc, KeyError) else str(exc).split("\n")[0]
+            )
+            refused.append({"operation": op.model_dump(), "reason": str(reason)})
+            continue
+        applied.append(done)
+        work = trial
+    return Outcome(document=work, applied=applied, refused=refused)
+
+
+def describe(doc: SoftwareDoc) -> str:
+    lines = [f"App: {doc.name} ({doc.platform}). Start: {doc.start}."]
+    for s in doc.screens:
+        lines.append(f"{s.id}: {s.name}")
+        for c in s.components:
+            bits = [c.text or ", ".join(c.items)]
+            if c.target:
+                bits.append(f"-> {c.target}")
+            lines.append(f"  {c.id} {c.type}: {' '.join(b for b in bits if b)}")
+    for r in doc.requirements:
+        lines.append(
+            f"{r.id} requirement ({r.priority}): {r.title} -> {', '.join(r.screens)}"
+        )
+    for e in doc.entities:
+        lines.append(f"{e.id} entity {e.name}: {', '.join(e.fields)}")
+    for v in doc.services:
+        lines.append(f"{v.id} {v.kind} {v.name} ({v.tech}) uses {', '.join(v.uses)}")
+    if doc.navigation.kind != "none":
+        lines.append(
+            "Navigation: "
+            + ", ".join(f"{i.label}->{i.screen}" for i in doc.navigation.items)
+        )
+    return "\n".join(lines)
+
+
+# ---- a build plan read from the design ----------------------------------------------------
+
+# Rule-of-thumb hours to build each kind of component, including its states and wiring. They
+# are assumptions for a first conversation, not an estimate from anyone's team.
+HOURS = {
+    "heading": 0.25, "text": 0.25, "button": 0.5, "input": 0.75, "image": 1.0,
+    "list": 3.0, "card": 2.0, "table": 4.0, "form": 4.0, "tabs": 2.0, "navbar": 3.0,
+    "sidebar": 3.0, "dialog": 2.0,
+}  # fmt: skip
+SCREEN_HOURS = 3.0  # layout, routing and state for each screen
+TESTING_SHARE = 0.25  # of the build hours, for testing and fixing
+ENTITY_HOURS = 6.0  # table, endpoints and validation for each stored entity
+SERVICE_HOURS = {"app": 0.0, "api": 8.0, "database": 4.0, "queue": 6.0, "external": 6.0}
+
+
+def build_plan(doc: SoftwareDoc, hourly_rate: float | None = None) -> dict:
+    """Milestones, screen effort and a cost, all computed from the saved screens and journeys."""
+    screens = {s.id: s for s in doc.screens}
+    hours = {
+        s.id: round(SCREEN_HOURS + sum(HOURS[c.type] for c in s.components), 1)
+        for s in doc.screens
+    }
+    placed: set[str] = set()
+    milestones = []
+    for journey in doc.journeys:
+        ids = [
+            i for i in dict.fromkeys(journey.steps) if i in screens and i not in placed
+        ]
+        if ids:
+            placed.update(ids)
+            milestones.append((f"Build the {journey.name} flow", ids))
+    rest = [s.id for s in doc.screens if s.id not in placed]
+    if rest:
+        milestones.append(("Build the remaining screens", rest))
+    backend = round(
+        ENTITY_HOURS * len(doc.entities)
+        + sum(SERVICE_HOURS[v.kind] for v in doc.services),
+        1,
+    )
+    build = round(sum(hours.values()) + backend, 1)
+    testing = round(build * TESTING_SHARE, 1)
+    rows = [
+        {
+            "title": title,
+            "screens": [screens[i].name for i in ids],
+            "hours": round(sum(hours[i] for i in ids), 1),
+        }
+        for title, ids in milestones
+    ]
+    if backend:
+        rows.append(
+            {
+                "title": "Build the data model and services",
+                "screens": [],
+                "hours": backend,
+            }
+        )
+    if doc.screens or backend:
+        rows.append({"title": "Test and fix", "screens": [], "hours": testing})
+    total = round(build + testing, 1)
+    return {
+        "milestones": rows,
+        "screens": [
+            {
+                "id": s.id,
+                "name": s.name,
+                "components": len(s.components),
+                "hours": hours[s.id],
+            }
+            for s in doc.screens
+        ],
+        "total_hours": total,
+        "hourly_rate": hourly_rate,
+        "cost": round(total * hourly_rate) if hourly_rate else None,
+        "note": "Hours are rule-of-thumb assumptions per screen and component, not a quote. "
+        "Replace them with your team's own figures before relying on them.",
+    }
+
+
+def plan_operations(plan: dict) -> list[dict]:
+    """The execution record changes that put this plan's milestones and tasks on the board."""
+    operations = []
+    for row in plan["milestones"]:
+        operations.append(
+            {
+                "op": "add_item",
+                "collection": "milestones",
+                "item": {"title": row["title"]},
+            }
+        )
+        for name in row["screens"] or [row["title"]]:
+            title = name if not row["screens"] else f"Build {name}"
+            operations.append(
+                {
+                    "op": "add_item",
+                    "collection": "tasks",
+                    "item": {
+                        "title": title[:120],
+                        "detail": f"Part of: {row['title']}. About {row['hours']} h for "
+                        "the milestone (rule of thumb).",
+                    },
+                }
+            )
+    return operations[:40]
+
+
+# ---- a first structure from a short brief -------------------------------------------------
+
+AppKind = Literal["marketplace", "booking", "dashboard", "content", "generic"]
+
+
+class Brief(BaseModel):
+    """What a first structure is built from. The model fills this in; code builds the screens."""
+
+    name: str = Field(default="My app", max_length=80)
+    kind: AppKind = "generic"
+    platform: Literal["web", "mobile", "both"] = "both"
+    # Things people do in the app, one screen each (for example "Track an order").
+    features: list[Annotated[str, Field(max_length=60)]] = Field(
+        default_factory=list, max_length=8
+    )
+    # One sentence on what the app does for a person, from what they wrote.
+    summary: str = Field(default="", max_length=200)
+    # Up to three example rows for the lists, in the app's own subject ("Algebra revision,
+    # 45 min"). They are examples of the content, labelled as such on screen.
+    sample_entries: list[Annotated[str, Field(max_length=60)]] = Field(
+        default_factory=list, max_length=3
+    )
+
+
+def _c(doc, screen, type_, **fields):
+    screen.components.append(Component(id=_next(doc, "c"), type=type_, **fields))
+
+
+def starter(brief: Brief) -> SoftwareDoc:
+    doc = SoftwareDoc(name=brief.name, platform=brief.platform)
+
+    def screen(name: str, route: str = "") -> Screen:
+        s = Screen(id=_next(doc, "screen"), name=name, route=route or _slug(name))
+        doc.screens.append(s)
+        return s
+
+    home = screen("Home", "/")
+    sign_in = screen("Sign in")
+    features = [screen(f) for f in brief.features]
+    detail = screen(
+        {
+            "marketplace": "Item details",
+            "booking": "Booking",
+            "dashboard": "Report",
+            "content": "Article",
+        }.get(brief.kind, "Details")
+    )
+    _c(doc, home, "heading", text=brief.name)
+    _c(
+        doc,
+        home,
+        "text",
+        text=brief.summary or "Add one sentence about what this app does.",
+    )
+    first = features[0] if features else detail
+    _c(doc, home, "button", text=f"Start: {first.name}", target=first.id)
+    _c(doc, home, "button", text="Sign in", target=sign_in.id, style="secondary")
+    _c(doc, sign_in, "heading", text="Sign in")
+    _c(doc, sign_in, "form", text="Account form")
+    _c(
+        doc,
+        sign_in,
+        "input",
+        text="Email",
+        placeholder="you@example.com",
+        required=True,
+    )
+    _c(doc, sign_in, "input", text="Password", required=True)
+    _c(doc, sign_in, "button", text="Continue", target=home.id)
+    list_label = {
+        "marketplace": "Items",
+        "booking": "Available times",
+        "dashboard": "Key figures",
+        "content": "Latest",
+    }.get(brief.kind, "Entries")
+    for f in features:
+        _c(doc, f, "heading", text=f.name)
+        _c(
+            doc,
+            f,
+            "list",
+            text=list_label,
+            items=brief.sample_entries or ["Sample entry 1", "Sample entry 2"],
+            target=detail.id,
+        )
+        _c(doc, f, "button", text="Back to home", target=home.id, style="secondary")
+    _c(doc, detail, "heading", text=detail.name)
+    _c(doc, detail, "image", text="Picture of the item")
+    _c(
+        doc,
+        detail,
+        "text",
+        text=f"Shown here: the {detail.name.lower()} of the chosen item.",
+    )
+    _c(doc, detail, "button", text="Back to home", target=home.id, style="secondary")
+    doc.start = home.id
+    items = [NavItem(label=s.name, screen=s.id) for s in [home, *features][:5]]
+    doc.navigation = Navigation(
+        kind="tabs" if brief.platform == "mobile" else "top", items=items
+    )
+    if features:
+        doc.journeys.append(
+            Journey(
+                id=_next(doc, "journey"),
+                name=f"{features[0].name}",
+                steps=[home.id, features[0].id, detail.id],
+            )
+        )
+    for n, f in enumerate(features, 1):
+        doc.requirements.append(
+            Requirement(
+                id=f"req-{n}",
+                title=f.name,
+                priority="must" if n <= 3 else "should",
+                screens=[f.id],
+            )
+        )
+    # A common starting shape, to be edited: the app, an API it calls and a database.
+    doc.services = [
+        Service(
+            id="service-1",
+            name="App",
+            kind="app",
+            tech="React" if brief.platform != "mobile" else "React Native",
+            uses=["service-2"],
+        ),
+        Service(
+            id="service-2", name="API", kind="api", tech="FastAPI", uses=["service-3"]
+        ),
+        Service(id="service-3", name="Database", kind="database", tech="PostgreSQL"),
+    ]
+    doc.stack = [
+        StackChoice(
+            layer="Frontend",
+            choice=doc.services[0].tech,
+            why="Default suggestion; change it to what your team knows.",
+        ),
+        StackChoice(
+            layer="Backend",
+            choice="FastAPI",
+            why="Default suggestion; change it to what your team knows.",
+        ),
+        StackChoice(
+            layer="Database",
+            choice="PostgreSQL",
+            why="Default suggestion; change it to what your team knows.",
+        ),
+    ]
+    return doc

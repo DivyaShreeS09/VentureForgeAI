@@ -1,0 +1,721 @@
+/* The landing page. Both themes share every rule; only these materials differ. */
+:root {
+  --sky-deep: radial-gradient(ellipse 80% 60% at 78% 0%, #071325 0%, transparent 70%), linear-gradient(180deg, #050609 0%, #040405 100%);
+  --glass: linear-gradient(158deg, rgba(48, 44, 40, 0.5) 0%, rgba(16, 16, 19, 0.66) 42%, rgba(8, 8, 10, 0.78) 100%);
+  --glass-rim: linear-gradient(150deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.07) 34%, rgba(226, 172, 62, 0.16) 66%, rgba(255, 206, 110, 0.85) 100%);
+  --glass-shade: 0 34px 70px -34px #000, 0 18px 60px -30px rgba(242, 176, 70, 0.4);
+  --shine: rgba(255, 226, 164, 0.3);
+  --path-light: 255, 186, 82;
+  --path-core: #fff0cf;
+  --node: radial-gradient(circle at 34% 26%, #4a3a20 0%, #17130d 46%, #070708 100%);
+  --node-text: #ffe9bd;
+  --plate: rgba(242, 199, 92, 0.2);
+  --film-top: 2.8%;
+  --film-glow: 0.6;
+}
+
+[data-theme="light"] {
+  --sky-deep: radial-gradient(ellipse 80% 60% at 78% 0%, #e3e2f1 0%, transparent 72%), linear-gradient(180deg, #fafafe 0%, #f1f0f8 100%);
+  --glass: linear-gradient(158deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.7) 48%, rgba(240, 239, 248, 0.82) 100%);
+  --glass-rim: linear-gradient(150deg, #fff 0%, rgba(188, 184, 210, 0.7) 40%, rgba(255, 255, 255, 0.9) 68%, rgba(219, 168, 70, 0.95) 100%);
+  --glass-shade: 0 34px 64px -34px rgba(84, 76, 120, 0.5), 0 3px 10px -4px rgba(84, 76, 120, 0.16);
+  --shine: rgba(255, 222, 150, 0.6);
+  --path-light: 226, 164, 62;
+  --path-core: #fffaf0;
+  --node: radial-gradient(circle at 34% 26%, #fff 0%, #fbeed0 52%, #edcd8c 100%);
+  --node-text: #5f3f00;
+  --plate: rgba(176, 128, 34, 0.24);
+  --film-top: 9%;
+  --film-glow: 0.4;
+}
+
+/* Scenery may reach past the window's edge without making the page scroll sideways. */
+.landing {
+  overflow-x: clip;
+}
+
+/* Indian scripts reach further above and below the line, and have no true italic. */
+.landing:not([lang="en"]) :is(h1, h2, h3, em) {
+  font-style: normal;
+  line-height: 1.3;
+}
+
+/* Tamil, Telugu and Hindi words are longer: the English sizes cut them off on a phone. */
+.landing:not([lang="en"]) h1 {
+  font-size: min(1.2rem + 2.9vw, 5rem);
+}
+
+.landing:not([lang="en"]) h2.font-forge-display {
+  font-size: min(1.2rem + 2vw, 3.6rem);
+}
+
+.cosmos-sky {
+  background: var(--sky-deep);
+}
+
+/* Scenes come up like light, never as a flash. */
+.scene {
+  opacity: 0;
+  transition: opacity 1.4s ease-out;
+}
+
+.scene[data-painted] {
+  opacity: 1;
+}
+
+/* The film's edges melt into the page instead of ending in a frame, and its corners are round. The
+ * closing words of the dark film begin 3% from its top, so in the middle that edge stays short. */
+.melt {
+  mask-image:
+    radial-gradient(ellipse 62% 78%, #000 68%, rgb(0 0 0 / 0.55) 84%, transparent 100%),
+    linear-gradient(90deg, transparent, rgb(0 0 0 / 0.18) 5%, rgb(0 0 0 / 0.75) 13%, #000 19%, #000 88%, rgb(0 0 0 / 0.5) 95%, transparent),
+    linear-gradient(180deg, transparent, #000 var(--film-top), #000 88%, rgb(0 0 0 / 0.5) 95%, transparent);
+  mask-composite: intersect;
+}
+
+/* The film's light on the sky around it. */
+.film-glow {
+  position: absolute;
+  inset: -16% -10% -20% -4%;
+  width: 114%;
+  height: 136%;
+  pointer-events: none;
+  opacity: var(--film-glow);
+  mask-image: radial-gradient(closest-side, #000 52%, rgb(0 0 0 / 0.4) 76%, transparent);
+}
+
+.film {
+  opacity: 0;
+}
+
+.film[data-ready] {
+  opacity: 1;
+  transition: opacity 600ms ease-out;
+}
+
+/* After a theme change the still waits, so that it does not flash before the film carries on. */
+.film-late {
+  animation: film-in 600ms ease-out 1.2s backwards;
+}
+
+/* A line of metal light where the film meets the page. */
+.hero-film::after {
+  content: "";
+  position: absolute;
+  inset: auto 8% 1% 14%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(var(--path-light), 0.75) 38%, var(--path-core) 50%, rgba(var(--path-light), 0.75) 62%, transparent);
+  box-shadow: 0 0 22px 1px rgba(var(--path-light), 0.35);
+}
+
+.landing .nav-link {
+  background: linear-gradient(var(--forge-gold), var(--forge-gold)) 0 calc(100% - 7px) / 0 1.5px no-repeat;
+  transition: background-size 320ms cubic-bezier(0.16, 1, 0.3, 1), color 200ms;
+}
+
+.landing .nav-link:hover {
+  background-size: 100% 1.5px;
+}
+
+/* Metal answers the pointer: light gathers under it, and a button leans a little towards it. */
+.landing .lit {
+  --mx: 0.5;
+  --my: 0.5;
+}
+
+.landing .lit::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(circle 9rem at calc(var(--mx) * 100%) calc(var(--my) * 100%), var(--shine), transparent 72%);
+  opacity: 0;
+  transition: opacity 320ms;
+}
+
+.landing .metal-gold.lit::before {
+  background: radial-gradient(circle 5rem at calc(var(--mx) * 100%) calc(var(--my) * 100%), rgba(255, 255, 255, 0.75), transparent 72%);
+}
+
+.landing .lit:is(:hover, :focus-visible)::before {
+  opacity: 1;
+}
+
+.landing .feature-tile {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: var(--glass) padding-box, var(--glass-rim) border-box;
+  box-shadow: var(--glass-shade), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: translate 320ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 320ms;
+}
+
+.landing .feature-tile:hover {
+  box-shadow: 0 26px 60px -24px var(--forge-gold-glow), inset 0 -2px 0 -1px var(--forge-gold);
+}
+
+.landing .feature-tile svg {
+  filter: drop-shadow(0 0 10px var(--forge-gold-glow));
+}
+
+/* The path. Strokes of falling width stand in for a blur, which would be slow at this length. */
+.path-haze { stroke: rgba(var(--path-light), 0.07); }
+.path-glow { stroke: rgba(var(--path-light), 0.17); }
+.path-body { stroke: rgba(var(--path-light), 0.6); }
+.path-core { stroke: var(--path-core); }
+
+.path-pulse {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(circle, #fff 0 14%, rgba(var(--path-light), 0.85) 30%, transparent 70%);
+}
+
+/* The journey: one column beside the path on small screens, two around it on wide ones. */
+.journey-grid {
+  display: grid;
+  gap: 0;
+}
+
+.journey-cell {
+  position: relative;
+  scroll-margin-top: 4rem;
+  padding: 0 0 5rem 3.25rem;
+}
+
+.node {
+  position: absolute;
+  left: -0.5rem;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--node-text);
+  background: var(--node);
+  box-shadow: inset 0 0 0 1.5px rgba(var(--path-light), 0.5), 0 0 0 4px color-mix(in srgb, var(--forge-canvas) 60%, transparent);
+  transition: box-shadow 700ms ease-out, scale 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.node[data-on] {
+  box-shadow: inset 0 0 0 2px rgb(var(--path-light)), inset 0 0 14px rgba(var(--path-light), 0.55), 0 0 0 5px rgba(var(--path-light), 0.16), 0 0 38px 4px rgba(var(--path-light), 0.5);
+}
+
+.node-small {
+  width: 1rem;
+  height: 1rem;
+  left: 0.375rem;
+  top: 1.5rem;
+}
+
+@media (min-width: 1024px) {
+  .journey-grid {
+    grid-template-columns: minmax(0, 1fr) clamp(7rem, 15vw, 15rem) minmax(0, 1fr);
+  }
+
+  .journey-cell {
+    padding: 0 0 5.5rem;
+  }
+
+  .node {
+    width: 4rem;
+    height: 4rem;
+    font-size: 20px;
+  }
+
+  .node-small {
+    width: 1.25rem;
+    height: 1.25rem;
+    top: 28%;
+  }
+
+  .journey-right > .node { left: auto; right: calc(100% + 1.5rem); }
+  .journey-left > .node { left: calc(100% + 1.5rem); }
+}
+
+.stage-seat {
+  position: relative;
+  flex-shrink: 0;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  color: var(--forge-gold);
+  border: 1px solid transparent;
+  background: var(--glass) padding-box, var(--glass-rim) border-box;
+  box-shadow: 0 0 44px -8px var(--forge-gold-glow);
+}
+
+/* A screen of the application behind glass. It leans towards the pointer. */
+.landing .preview {
+  position: relative;
+  perspective: 1600px;
+}
+
+.landing .preview-glass {
+  --mx: 0.5;
+  --my: 0.5;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: var(--glass) padding-box, var(--glass-rim) border-box;
+  background-clip: padding-box, border-box;
+  box-shadow: var(--glass-shade);
+  cursor: zoom-in;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 420ms;
+}
+
+.landing .preview-glass:hover {
+  box-shadow: var(--glass-shade), 0 0 0 1px rgba(var(--path-light), 0.55), 0 24px 80px -30px rgba(var(--path-light), 0.7);
+}
+
+/* What pressing does: in words for a pointer or the keyboard, as a sign on touch screens. */
+@media (hover: hover) {
+  .preview-hint {
+    opacity: 0;
+    transition: opacity 240ms;
+  }
+
+  .preview-glass:is(:hover, :focus-visible) .preview-hint {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .preview-hint > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Each stage and studio stands on its own ground, drawn behind its screen. */
+.landing .preview::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.preview-imagine::before {
+  inset: -14% -10%;
+  background: radial-gradient(closest-side, var(--plate), transparent);
+}
+
+.preview-discover::before {
+  inset: -22% -12%;
+  background: repeating-radial-gradient(circle at 60% 50%, transparent 0 44px, var(--plate) 45px 46px);
+  mask-image: radial-gradient(closest-side, #000 40%, transparent);
+}
+
+.preview-validate::before {
+  inset: -9% -7%;
+  background: repeating-linear-gradient(90deg, var(--plate) 0 1px, transparent 1px 12.5%), repeating-linear-gradient(0deg, var(--plate) 0 1px, transparent 1px 20%);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent);
+}
+
+.preview-build::before {
+  inset: 18px -14px 22px 14px;
+  border-radius: 22px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--plate), 14px -14px 0 -1px color-mix(in srgb, var(--plate) 40%, transparent);
+}
+
+.preview-launch::before {
+  inset: -16% -8%;
+  background: conic-gradient(from 210deg at 12% 96%, transparent 0 12%, var(--plate) 18%, transparent 26%);
+  mask-image: radial-gradient(closest-side, #000 60%, transparent);
+}
+
+.studio-space::before {
+  inset: 34% -14% -12%;
+  background: repeating-linear-gradient(90deg, var(--plate) 0 1px, transparent 1px 44px), repeating-linear-gradient(0deg, var(--plate) 0 1px, transparent 1px 44px);
+  transform: perspective(520px) rotateX(58deg);
+  mask-image: radial-gradient(closest-side, #000 50%, transparent);
+}
+
+/* A product stands in a spotlight. */
+.studio-product {
+  max-width: 30rem;
+  margin-inline: auto;
+}
+
+.landing .studio-product .preview-glass {
+  border-radius: 50%;
+}
+
+.landing .studio-product .preview-glass > span {
+  right: 50%;
+  bottom: 8%;
+  translate: 50%;
+}
+
+.landing .studio-product figcaption {
+  margin-top: 2.25rem;
+  text-align: center;
+}
+
+.studio-product::before {
+  inset: -9% -9% 2%;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--plate), inset 0 0 0 26px color-mix(in srgb, var(--plate) 24%, transparent);
+}
+
+/* Software sits in a window. */
+.landing .studio-software .preview-glass {
+  border-top-width: 34px;
+}
+
+.studio-software::after {
+  content: "";
+  position: absolute;
+  left: 20px;
+  top: 13px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: #d0603f;
+  box-shadow: 17px 0 #c4922e, 34px 0 #219b86;
+}
+
+.landing .studio-software .preview-glass {
+  background: var(--glass) padding-box, linear-gradient(180deg, var(--forge-surface-2), var(--forge-surface-1)) border-box;
+}
+
+.lightbox {
+  width: fit-content;
+  max-width: min(98rem, 95vw);
+  max-height: 96dvh;
+  margin: auto;
+  padding: 10px 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 24px;
+  background: var(--metal-panel) padding-box, var(--glass-rim) border-box;
+}
+
+.lightbox::backdrop {
+  background: color-mix(in srgb, var(--forge-canvas) 82%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+/* Where the reader is, on screens with room beside the content. */
+.rail {
+  display: none;
+}
+
+@media (min-width: 1440px) {
+  .rail {
+    position: fixed;
+    right: 0.75rem;
+    top: 50%;
+    z-index: 20;
+    display: grid;
+    translate: 0 -50%;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 400ms, visibility 400ms;
+  }
+
+  .rail[data-shown] {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .rail a {
+    position: relative;
+    display: grid;
+    width: 24px;
+    height: 34px;
+    place-items: center;
+  }
+
+  .rail a::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--forge-text-tertiary);
+    transition: scale 300ms, background-color 300ms, box-shadow 300ms;
+  }
+
+  .rail a[data-done]::before {
+    background: rgb(var(--path-light));
+    box-shadow: none;
+  }
+
+  .rail a[aria-current]::before {
+    scale: 1.5;
+    box-shadow: 0 0 14px 2px rgba(var(--path-light), 0.7);
+  }
+
+  .rail span {
+    position: absolute;
+    right: 30px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--forge-text);
+    background: var(--forge-surface-1);
+    box-shadow: inset 0 0 0 1px var(--forge-surface-border);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms;
+  }
+
+  .rail a:is(:hover, :focus-visible) span {
+    opacity: 1;
+  }
+}
+
+/* The end of the path. */
+.emblem-seat::before {
+  content: "";
+  position: absolute;
+  inset: -34%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(var(--path-light), 0.42), rgba(var(--path-light), 0.1) 52%, transparent);
+}
+
+.emblem-seat::after {
+  content: "";
+  position: absolute;
+  inset: 84% -22% -14%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--path-light), 0.6), rgba(var(--path-light), 0.14) 60%, transparent);
+}
+
+.finale-words {
+  position: relative;
+  border-image: linear-gradient(180deg, transparent, var(--forge-gold) 30% 70%, transparent) 1;
+}
+
+/* Quiet ground for the closing words where the mountains rise behind them. */
+.finale-words::before {
+  content: "";
+  position: absolute;
+  inset: -22% -14% -22% -4%;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--forge-canvas) 78%, transparent) 30%, transparent);
+}
+
+@keyframes word-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+    clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+    clip-path: inset(-10% -10% -30% -10%);
+  }
+}
+
+@keyframes film-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes title-sweep {
+  from {
+    background-position: 160% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes emerge {
+  from {
+    opacity: 0;
+    transform: translateY(70px) scale(0.93);
+  }
+}
+
+@keyframes slide-far {
+  to {
+    transform: translateY(-50vh);
+  }
+}
+
+@keyframes slide-near {
+  to {
+    transform: translateY(-100vh);
+  }
+}
+
+@keyframes float {
+  to {
+    transform: translate3d(1.6%, -1.2%, 0);
+  }
+}
+
+@keyframes hover-glow {
+  50% {
+    opacity: 0.62;
+  }
+}
+
+@keyframes uncover {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes uncover-inner {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes ridge-rise {
+  from {
+    transform: translateY(9%);
+  }
+}
+
+.word-rise {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+
+  .landing .word-rise {
+    animation: word-rise 1s cubic-bezier(0.16, 1, 0.3, 1) 0.25s backwards;
+  }
+
+  .landing .word-rise + .word-rise {
+    animation-delay: 0.42s;
+  }
+
+  .landing .hero-film {
+    animation: film-in 1.6s ease-out 0.2s backwards;
+  }
+
+  .landing .sweep {
+    animation: title-sweep 2.2s cubic-bezier(0.3, 0, 0.2, 1) 0.6s backwards;
+  }
+
+  .landing .logo-reveal .emblem {
+    animation: emblem-arrive 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .landing .hero-words > :not(h1) {
+    animation: panel-in 800ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .landing .hero-words > :nth-child(3) { animation-delay: 0.7s; }
+  .landing .hero-words > :nth-child(4) { animation-delay: 0.85s; }
+  .landing .stagger > * { animation-delay: calc(1s + var(--i, 0) * 80ms); animation-duration: 700ms; }
+
+  .landing .magnetic {
+    transition: translate 260ms ease-out;
+  }
+
+  .landing .float {
+    animation: float 40s ease-in-out infinite alternate;
+  }
+
+  .landing .emblem-seat::before {
+    animation: hover-glow 7s ease-in-out infinite;
+  }
+
+  .landing .node[data-on] {
+    scale: 1.06;
+  }
+
+  @media (hover: hover) {
+    .landing .magnetic:hover {
+      translate: calc((var(--mx) - 0.5) * 12px) calc((var(--my) - 0.5) * 8px);
+    }
+
+    .landing .feature-tile:hover {
+      translate: 0 -5px;
+    }
+
+    .landing .preview-glass:hover {
+      transform: rotateY(calc((var(--mx) - 0.5) * 7deg)) rotateX(calc((0.5 - var(--my)) * 6deg));
+    }
+  }
+
+  /* Browsers without scroll timelines show everything lit and in place. */
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .drift-far {
+      animation: slide-far linear both;
+      animation-timeline: scroll(root);
+    }
+
+    .drift-near {
+      animation: slide-near linear both;
+      animation-timeline: scroll(root);
+    }
+
+    /* A view as thin as a line, two thirds of the way down the window: the path is lit above it. */
+    .path-field {
+      view-timeline: --journey block;
+      view-timeline-inset: 66% 34%;
+    }
+
+    .path-lit {
+      /* The light fades out ahead instead of ending in a line. */
+      mask-image: linear-gradient(180deg, #000 calc(100% - 8rem), transparent);
+      animation: uncover linear both;
+      animation-timeline: --journey;
+      animation-range: cover;
+    }
+
+    .path-lit-inner {
+      animation: uncover-inner linear both;
+      animation-timeline: --journey;
+      animation-range: cover;
+    }
+
+    .emerge {
+      animation: emerge linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+
+    .ridge {
+      animation: ridge-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
+/* The pause button stops every movement that runs by itself. */
+.landing[data-paused] :is(.float, .twinkle, .emblem-seat)::before,
+.landing[data-paused] :is(.float, .twinkle),
+[data-idle] .landing .float {
+  animation-play-state: paused;
+}
+
+@media (forced-colors: active) {
+  .path-body {
+    stroke: CanvasText;
+  }
+
+  .node {
+    border: 1px solid;
+  }
+}

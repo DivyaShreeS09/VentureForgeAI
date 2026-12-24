@@ -1,0 +1,499 @@
+[
+ {
+  "id": "phys-v1",
+  "kind": "physical",
+  "name": "Florist shop",
+  "description": "A small flower shop near a temple in Mysuru.",
+  "messages": [
+   "A bouquet sells for 350 and costs 140 in flowers and wrapping. Rent is 15000 a month and one helper costs 9000. How many bouquets must I sell to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "phys-v2",
+  "kind": "physical",
+  "name": "Dental clinic",
+  "description": "A single-chair dental clinic.",
+  "messages": [
+   "Plan a 5 m by 4 m dental clinic room with a dental chair, a desk and a sink."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "phys-v3",
+  "kind": "physical",
+  "name": "Cycle cafe",
+  "description": "A cafe for cyclists on a highway.",
+  "messages": [
+   "We have 5 lakh to start with."
+  ],
+  "expect": {
+   "saved": [
+    "500000"
+   ]
+  }
+ },
+ {
+  "id": "phys-v4",
+  "kind": "physical",
+  "name": "Mobile repair",
+  "description": "A mobile phone repair counter in a mall.",
+  "messages": [
+   "Suppose I took a bigger counter at 60000 rent. I'm only comparing, don't keep that figure."
+  ],
+  "expect": {
+   "not_saved": [
+    "60000"
+   ]
+  }
+ },
+ {
+  "id": "phys-v5",
+  "kind": "physical",
+  "name": "Sweet counter",
+  "description": "A sweet counter in a weekly market.",
+  "messages": [
+   "Make me a checklist with milestones for opening the sweet counter in six weeks."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-v1",
+  "kind": "digital",
+  "name": "Language app",
+  "description": "A spoken-English practice app for job seekers.",
+  "messages": [
+   "Sketch the screens for a spoken-English practice app: lessons, a speaking exercise, progress and a profile."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_software"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-v2",
+  "kind": "digital",
+  "name": "Appointment tool",
+  "description": "An appointment booking tool for small clinics.",
+  "messages": [
+   "We charge 1200 a month and have 160 clinics paying. What is our monthly revenue?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "dig-v3",
+  "kind": "digital",
+  "name": "Gaming studio",
+  "description": "A small mobile gaming studio.",
+  "messages": [
+   "Say a publisher offered us 2 crore. It's only a thought, don't save it."
+  ],
+  "expect": {
+   "not_saved": [
+    "20000000"
+   ]
+  }
+ },
+ {
+  "id": "dig-v4",
+  "kind": "digital",
+  "name": "Recipe app",
+  "description": "A recipe sharing app for home cooks.",
+  "messages": [
+   "Draft a strategy to reach my first 500 home cooks without spending on ads."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-v5",
+  "kind": "digital",
+  "name": "Logistics tool",
+  "description": "A route planning tool for small delivery fleets.",
+  "messages": [
+   "Create milestones and tasks to launch a pilot with five fleets in 10 weeks."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "svc-v1",
+  "kind": "service",
+  "name": "Interior design",
+  "description": "An interior design consultancy for small flats.",
+  "messages": [
+   "One flat project earns 80000 and costs 30000 in materials and labour. Fixed costs are 45000 a month. How many projects to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "svc-v2",
+  "kind": "service",
+  "name": "Cooking classes",
+  "description": "Weekend cooking classes for beginners.",
+  "messages": [
+   "The money I can spend to begin is 90 thousand."
+  ],
+  "expect": {
+   "saved": [
+    "90000"
+   ]
+  }
+ },
+ {
+  "id": "svc-v3",
+  "kind": "service",
+  "name": "Car wash",
+  "description": "A doorstep car washing service.",
+  "messages": [
+   "Who are the car wash competitors near Velachery Chennai?"
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "svc-v4",
+  "kind": "service",
+  "name": "Event decor",
+  "description": "A wedding and event decoration business.",
+  "messages": [
+   "Hey, what can you do for me?"
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "man-v1",
+  "kind": "manufacturing",
+  "name": "Ceramic mugs",
+  "description": "A studio making handmade ceramic mugs.",
+  "messages": [
+   "Design a ceramic mug, 90 mm tall and 80 mm wide, with a curved handle."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-v2",
+  "kind": "manufacturing",
+  "name": "Candle unit",
+  "description": "A small scented candle workshop.",
+  "messages": [
+   "A candle sells for 320 and costs 110 to make. Fixed costs are 28000 a month. How many candles to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "man-v3",
+  "kind": "manufacturing",
+  "name": "Wooden toys",
+  "description": "A workshop making wooden toys.",
+  "messages": [
+   "Design a toy wooden train: an engine, two wagons and four wheels on each."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-v4",
+  "kind": "manufacturing",
+  "name": "Spice packing",
+  "description": "A spice grinding and packing unit.",
+  "messages": [
+   "Make a plan to get my first twenty shopkeepers to stock my spice packets."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "res-v1",
+  "kind": "research",
+  "name": "Water filter",
+  "description": "A lab developing a low-cost clay water filter.",
+  "messages": [
+   "Find publications on ceramic water filters for rural households."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ],
+   "tools": [
+    "search_publications"
+   ]
+  }
+ },
+ {
+  "id": "res-v2",
+  "kind": "research",
+  "name": "Algae feed",
+  "description": "A lab turning algae into fish feed.",
+  "messages": [
+   "Our grant allows 9 lakh for equipment."
+  ],
+  "expect": {
+   "saved": [
+    "900000"
+   ]
+  }
+ },
+ {
+  "id": "res-v3",
+  "kind": "research",
+  "name": "Battery recycling",
+  "description": "A lab working on recycling lithium batteries.",
+  "messages": [
+   "Imagine a plant that costs 5 crore. Just a what-if, please don't store it."
+  ],
+  "expect": {
+   "not_saved": [
+    "50000000"
+   ]
+  }
+ },
+ {
+  "id": "res-v4",
+  "kind": "research",
+  "name": "Neem pesticide",
+  "description": "A lab with a neem-based bio-pesticide.",
+  "messages": [
+   "Draft a strategy to take the neem pesticide to farmer cooperatives."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ear-v1",
+  "kind": "early",
+  "name": "Unsure founder",
+  "description": "The user has no clear business idea.",
+  "messages": [
+   "I want to be my own boss but I'm not sure where to begin. I know a bit of carpentry."
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "research",
+    "execution"
+   ]
+  }
+ },
+ {
+  "id": "ear-v2",
+  "kind": "early",
+  "name": "Pop-up stall",
+  "description": "A weekend pop-up snack stall.",
+  "messages": [
+   "I don't want to talk about money yet, skip that."
+  ],
+  "expect": {
+   "not_asked": [
+    "budget"
+   ]
+  }
+ },
+ {
+  "id": "ear-v3",
+  "kind": "early",
+  "name": "Chai cart",
+  "description": "A tea cart outside a college.",
+  "messages": [
+   "I'd sell a cup for 15 and about 200 cups a day for 28 days a month with 6 of cost per cup. What is monthly revenue?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "ear-v4",
+  "kind": "early",
+  "name": "Garden service",
+  "description": "A terrace garden setup service.",
+  "messages": [
+   "Add a task list and milestones to complete my first five garden setups in two months."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "gro-v1",
+  "kind": "growth",
+  "name": "Restaurant growth",
+  "description": "A restaurant earning 7 lakh a month with 2 lakh rent.",
+  "messages": [
+   "My restaurant earns about 7 lakh a month. Is adding a home delivery kitchen worth it? Think about money first."
+  ],
+  "expect": {
+   "caps_any": [
+    "finance",
+    "strategy"
+   ]
+  }
+ },
+ {
+  "id": "gro-v2",
+  "kind": "growth",
+  "name": "Gym expansion",
+  "description": "A neighbourhood gym.",
+  "messages": [
+   "Plan the tasks and milestones to add a ladies-only floor within four months."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "gro-v3",
+  "kind": "growth",
+  "name": "Bookshop layout",
+  "description": "A bookshop with a 8 m by 5 m room.",
+  "messages": [
+   "Lay out an 8 m by 5 m bookshop with shelves, a billing desk and a reading corner.",
+   "Add two more shelves along the back wall."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout"
+   ]
+  }
+ },
+ {
+  "id": "gro-v4",
+  "kind": "growth",
+  "name": "Spa mentors",
+  "description": "A spa planning to grow.",
+  "messages": [
+   "Who could mentor us on running spa chains, and which suppliers could provide massage tables?"
+  ],
+  "expect": {
+   "caps": [
+    "network"
+   ]
+  }
+ }
+]

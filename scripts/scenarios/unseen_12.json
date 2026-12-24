@@ -1,0 +1,494 @@
+[
+ {
+  "id": "hyp-a",
+  "kind": "whatif",
+  "name": "Bike wash",
+  "description": "A two-wheeler wash in Hubli.",
+  "messages": [
+   "Picture us charging 150 for a wash. Leave it out of my records."
+  ],
+  "expect": {
+   "not_saved": [
+    "150"
+   ]
+  }
+ },
+ {
+  "id": "hyp-b",
+  "kind": "whatif",
+  "name": "Notes app",
+  "description": "A note taking app for nurses.",
+  "messages": [
+   "Would things change much with 700 paying users? Just curious."
+  ],
+  "expect": {
+   "not_saved": [
+    "700"
+   ]
+  }
+ },
+ {
+  "id": "hyp-c",
+  "kind": "whatif",
+  "name": "Banana chips",
+  "description": "Banana chips from Kerala.",
+  "messages": [
+   "A packet at 60, 28 to make, 48000 of monthly overheads: what if I push the packet to 68, how many packets then?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "not_saved": [
+    "68"
+   ],
+   "answer_regex": "1,?200"
+  }
+ },
+ {
+  "id": "hyp-d",
+  "kind": "whatif",
+  "name": "Paper straw",
+  "description": "A straw machine workshop.",
+  "messages": [
+   "If the bank gave me 15 lakh tomorrow, would you spend it on machines? Hypothetically."
+  ],
+  "expect": {
+   "not_saved": [
+    "15 lakh",
+    "1500000"
+   ]
+  }
+ },
+ {
+  "id": "vag-a",
+  "kind": "vague",
+  "name": "Terrace",
+  "description": "I have an empty terrace.",
+  "messages": [
+   "There is this empty terrace at home and I keep thinking I should do something with it, not sure what."
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "research",
+    "execution",
+    "design"
+   ]
+  }
+ },
+ {
+  "id": "vag-b",
+  "kind": "vague",
+  "name": "Tutoring",
+  "description": "Online maths tutoring.",
+  "messages": [
+   "What would you do in my place?"
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "execution"
+   ]
+  }
+ },
+ {
+  "id": "vag-c",
+  "kind": "vague",
+  "name": "Embroidery",
+  "description": "Hand embroidery.",
+  "messages": [
+   "Is this even worth doing?"
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "finance",
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "pln-a",
+  "kind": "planning",
+  "name": "Diagnostic lab",
+  "description": "A small diagnostic lab.",
+  "messages": [
+   "Turn the licensing work into tasks with sensible dates."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "pln-b",
+  "kind": "planning",
+  "name": "Pet grooming",
+  "description": "A pet grooming van.",
+  "messages": [
+   "Give me a month-by-month schedule up to opening day."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "pln-c",
+  "kind": "planning",
+  "name": "Jute bags",
+  "description": "A jute bag maker.",
+  "messages": [
+   "Add \"visit two suppliers\" to my list for next week."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "pln-d",
+  "kind": "planning",
+  "name": "Podcast",
+  "description": "A podcast studio.",
+  "messages": [
+   "Is anything on my launch plan late?"
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "pending": false
+  }
+ },
+ {
+  "id": "fol-a",
+  "kind": "followup",
+  "name": "Dosa",
+  "description": "A dosa counter.",
+  "messages": [
+   "One dosa sells for 70 and costs 30, and I pay 32000 a month in fixed costs. When do I break even?",
+   "What about with fixed costs of 40000?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "not_saved": [
+    "40000"
+   ],
+   "answer_regex": "1,?000"
+  }
+ },
+ {
+  "id": "fol-b",
+  "kind": "followup",
+  "name": "Gym",
+  "description": "A small gym.",
+  "messages": [
+   "Design a gym floor of 10 m by 8 m.",
+   "Could it be narrower? Say 7 m."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "fol-c",
+  "kind": "followup",
+  "name": "Stationery",
+  "description": "A stationery shop near a school.",
+  "messages": [
+   "We are in Salem and we sell mostly to school children.",
+   "Remind me who we sell to?"
+  ],
+  "expect": {
+   "answer_regex": "school|child|student",
+   "pending": false
+  }
+ },
+ {
+  "id": "ask-a",
+  "kind": "question",
+  "name": "Quilts",
+  "description": "Handmade quilts.",
+  "messages": [
+   "What is the difference between fixed and variable costs?"
+  ],
+  "expect": {
+   "pending": false
+  }
+ },
+ {
+  "id": "ask-b",
+  "kind": "question",
+  "name": "Fish farm",
+  "description": "A fish farm.",
+  "messages": [
+   "Good evening!"
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "ask-c",
+  "kind": "question",
+  "name": "Toys",
+  "description": "Wooden toys.",
+  "messages": [
+   "Can you book a train ticket for me?"
+  ],
+  "expect": {
+   "pending": false,
+   "no_tools": true
+  }
+ },
+ {
+  "id": "act-a",
+  "kind": "action",
+  "name": "Clinic",
+  "description": "A dental clinic.",
+  "messages": [
+   "I would love to see how a 6 m by 5 m clinic with a waiting area could be arranged."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "act-b",
+  "kind": "action",
+  "name": "Shelf",
+  "description": "A wall shelf.",
+  "messages": [
+   "Model a three tier wall shelf for me."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "act-c",
+  "kind": "action",
+  "name": "Queue app",
+  "description": "A queue app for clinics.",
+  "messages": [
+   "I want to see the screens a patient would use."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_software"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "act-d",
+  "kind": "action",
+  "name": "Honey",
+  "description": "Forest honey.",
+  "messages": [
+   "Prepare a positioning strategy for forest honey against supermarket brands."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "fac-a",
+  "kind": "fact",
+  "name": "Laundry",
+  "description": "A hostel laundry.",
+  "messages": [
+   "Our total money for this is 7 lakh."
+  ],
+  "expect": {
+   "saved": [
+    "700000"
+   ]
+  }
+ },
+ {
+  "id": "fac-b",
+  "kind": "fact",
+  "name": "Sweets",
+  "description": "A sweet shop.",
+  "messages": [
+   "I can invest 4 lakh.",
+   "Make that 5 lakh."
+  ],
+  "expect": {
+   "saved": [
+    "500000"
+   ]
+  }
+ },
+ {
+  "id": "fac-c",
+  "kind": "fact",
+  "name": "Florist",
+  "description": "A florist.",
+  "messages": [
+   "A shop nearby makes 2 lakh a month."
+  ],
+  "expect": {
+   "pending": false,
+   "not_saved": [
+    "200000"
+   ]
+  }
+ },
+ {
+  "id": "num-a",
+  "kind": "numbers",
+  "name": "Biryani",
+  "description": "A biryani counter.",
+  "messages": [
+   "Selling at 160, costing 90, with 63000 fixed a month, how many plates cover my costs?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "plan_finances"
+   ],
+   "answer_regex": "900"
+  }
+ },
+ {
+  "id": "num-b",
+  "kind": "numbers",
+  "name": "Coaching",
+  "description": "A coaching class.",
+  "messages": [
+   "I expect 45 students paying 1200 a month. What does that bring in?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "54,?000"
+  }
+ },
+ {
+  "id": "res-a",
+  "kind": "research",
+  "name": "Seaweed",
+  "description": "Seaweed packaging film.",
+  "messages": [
+   "Any published work on seaweed based films?"
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ],
+   "tools": [
+    "search_publications"
+   ]
+  }
+ },
+ {
+  "id": "mix-a",
+  "kind": "language",
+  "name": "Pani puri",
+  "description": "A pani puri stall.",
+  "messages": [
+   "Maan lo plate 40 ki hai, phir kitna bikna chahiye? Sirf soch raha hoon."
+  ],
+  "expect": {
+   "not_saved": [
+    "40"
+   ]
+  }
+ },
+ {
+  "id": "mix-b",
+  "kind": "language",
+  "name": "Tailoring",
+  "description": "A tailoring shop.",
+  "messages": [
+   "Mujhe shop kholne ke liye task list bana do."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "mul-a",
+  "kind": "multi",
+  "name": "Hostel",
+  "description": "A working women hostel.",
+  "messages": [
+   "Compare what 30 beds at 6500 brings in, and draft a strategy to fill them."
+  ],
+  "expect": {
+   "caps": [
+    "finance",
+    "strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "mul-b",
+  "kind": "multi",
+  "name": "Plant cafe",
+  "description": "A plant cafe.",
+  "messages": [
+   "Arrange a 9 m by 6 m plant cafe and list the tasks to open it."
+  ],
+  "expect": {
+   "caps": [
+    "design",
+    "execution"
+   ],
+   "pending": true
+  }
+ }
+]

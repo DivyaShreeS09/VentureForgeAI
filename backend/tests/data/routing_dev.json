@@ -1,0 +1,247 @@
+[
+ {
+  "text": "We sell handloom sarees online and ship across Tamil Nadu.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Our main rival, a big chain, sells a latte for 180.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "I studied mechanical engineering and worked six years at a car parts factory.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "mera shop Pune mein hai aur 4 log kaam karte hain",
+  "capabilities": [],
+  "language": "hinglish"
+ },
+ {
+  "text": "naan Coimbatore la oru bakery open panna poren",
+  "capabilities": [],
+  "language": "tanglish"
+ },
+ {
+  "text": "The app is a mobile tutoring marketplace for class 10 students.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Rent is fixed at 18,000 and the lease is for three years.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "I don't want investors right now, just customers.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "We already talked to two suppliers last week.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Honestly the launch slipped to March.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Actually the loan is 6 lakh not 5.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "My cofounder handles design and I handle sales.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "What would it cost me to equip a 400 sq ft salon?",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "kitna profit hoga agar main roz 80 chai bechun 12 rupaye mein?",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "hinglish"
+ },
+ {
+  "text": "oru nalaikku evlo vittaal break even aagum?",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "tanglish"
+ },
+ {
+  "text": "Which risks should worry me most before launch?",
+  "capabilities": [
+   "strategy"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Should I go for a subscription model or one-time sales?",
+  "capabilities": [
+   "strategy"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Who else is selling filter coffee near Adyar? Also any studies on coffee consumption in India.",
+  "capabilities": [
+   "research"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Sketch a layout for a 12 seat tea bar.",
+  "capabilities": [
+   "design"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Do you know any mentors in agritech I can talk to?",
+  "capabilities": [
+   "network"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Break the launch into milestones with dates.",
+  "capabilities": [
+   "execution"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Is 5 lakh realistic and what do I tackle first?",
+  "capabilities": [
+   "finance",
+   "strategy"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Show me what the market for online tutoring in Kerala looks like.",
+  "capabilities": [
+   "research"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Draft a checklist for opening the clinic.",
+  "capabilities": [
+   "execution"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Can you recompute everything with rent at 30k?",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Introduce me to a packaging supplier in Chennai.",
+  "capabilities": [
+   "network"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Design a label for my pickle jars.",
+  "capabilities": [
+   "design"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "How should I position my gym against the cheap ones?",
+  "capabilities": [
+   "strategy"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Compare buying a second hand oven with renting one.",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "I need a co-founder with backend skills, any leads?",
+  "capabilities": [
+   "network"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Rohit, our rival, charges 150. How low can I go and still profit?",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "भाई मेरा बजट कितना काफी होगा",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "hindi"
+ },
+ {
+  "text": "எனக்கு என்ன செய்ய வேண்டும் முதலில்?",
+  "capabilities": [
+   "strategy"
+  ],
+  "language": "tamil"
+ },
+ {
+  "text": "thanks!",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "ok",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "No, skip that.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "What does the research say about solar dryers for farmers, and what would one cost?",
+  "capabilities": [
+   "research",
+   "finance"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "list the tasks for next week",
+  "capabilities": [
+   "execution"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Don't search the web, just use my numbers to work out margin.",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "en"
+ }
+]

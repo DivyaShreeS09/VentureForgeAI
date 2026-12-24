@@ -1,0 +1,516 @@
+[
+ {
+  "id": "phys-w1",
+  "kind": "physical",
+  "name": "Tailoring boutique",
+  "description": "A ladies tailoring boutique in Coimbatore.",
+  "messages": [
+   "A blouse stitches for 650 and uses 240 of fabric and thread. Rent is 18000 a month and two tailors cost 30000. How many blouses to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "phys-w2",
+  "kind": "physical",
+  "name": "Bicycle repair",
+  "description": "A bicycle repair and rental shop near a metro station.",
+  "messages": [
+   "Lay out a 6 m by 4 m bicycle workshop with a repair bench, a tool wall and a rack for ten bikes."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "phys-w3",
+  "kind": "physical",
+  "name": "Pharmacy corner",
+  "description": "A neighbourhood pharmacy with a small waiting area.",
+  "messages": [
+   "My starting budget is 7 lakh."
+  ],
+  "expect": {
+   "saved": [
+    "700000"
+   ]
+  }
+ },
+ {
+  "id": "phys-w4",
+  "kind": "physical",
+  "name": "Yoga studio",
+  "description": "A small yoga studio for morning batches.",
+  "messages": [
+   "Imagine I rented a second hall for 80000 a month. I'm only thinking aloud, so do not store that."
+  ],
+  "expect": {
+   "not_saved": [
+    "80000"
+   ]
+  }
+ },
+ {
+  "id": "phys-w5",
+  "kind": "physical",
+  "name": "Laundry service",
+  "description": "A pick-up and delivery laundry in Madurai.",
+  "messages": [
+   "Make a launch checklist with milestones for the first eight weeks of the laundry."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-w1",
+  "kind": "digital",
+  "name": "Tutor marketplace",
+  "description": "A marketplace connecting school tutors with parents.",
+  "messages": [
+   "Draw the main screens for a tutor booking app: tutor search, tutor profile, booking and payment."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_software"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-w2",
+  "kind": "digital",
+  "name": "Invoice tool",
+  "description": "A simple invoicing tool for freelancers.",
+  "messages": [
+   "We charge 499 a month and have 850 paying users. What is our monthly revenue?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "dig-w3",
+  "kind": "digital",
+  "name": "Podcast network",
+  "description": "A network of regional-language podcasts.",
+  "messages": [
+   "What if an advertiser paid us 40 lakh? Just curious, nothing to record."
+  ],
+  "expect": {
+   "not_saved": [
+    "4000000"
+   ]
+  }
+ },
+ {
+  "id": "dig-w4",
+  "kind": "digital",
+  "name": "Fitness tracker app",
+  "description": "A habit and fitness tracker for office workers.",
+  "messages": [
+   "Write a plan to win my first 100 users without paying for ads."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-w5",
+  "kind": "digital",
+  "name": "Drone service",
+  "description": "A farm drone spraying booking platform.",
+  "messages": [
+   "Give me a milestone plan to launch a beta with 20 farmers in three months."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "svc-w1",
+  "kind": "service",
+  "name": "Home tutoring",
+  "description": "Maths home tutoring for classes 8 to 10.",
+  "messages": [
+   "One session earns 600 and costs me 150 in travel. Fixed costs are 12000 a month. How many sessions to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "svc-w2",
+  "kind": "service",
+  "name": "Event photography",
+  "description": "Wedding and event photography in Kochi.",
+  "messages": [
+   "I have 2.5 lakh saved for cameras."
+  ],
+  "expect": {
+   "saved": [
+    "250000"
+   ]
+  }
+ },
+ {
+  "id": "svc-w3",
+  "kind": "service",
+  "name": "Tiffin service",
+  "description": "A home-style tiffin service for office workers.",
+  "messages": [
+   "Which tiffin or meal-delivery competitors are near Whitefield Bangalore?"
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "svc-w4",
+  "kind": "service",
+  "name": "Pet grooming",
+  "description": "A mobile pet grooming van.",
+  "messages": [
+   "Hello! What kind of help can you give me?"
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "man-w1",
+  "kind": "manufacturing",
+  "name": "Bamboo toothbrush",
+  "description": "A bamboo toothbrush maker selling online.",
+  "messages": [
+   "Design a bamboo toothbrush, 190 mm long with a curved handle and a bristle head."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-w2",
+  "kind": "manufacturing",
+  "name": "Soap workshop",
+  "description": "A small cold-process soap workshop.",
+  "messages": [
+   "A bar sells for 140 and costs 58 to make. Fixed costs are 35000 a month. Break-even bars?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "man-w3",
+  "kind": "manufacturing",
+  "name": "Leather bags",
+  "description": "Handmade leather laptop bags.",
+  "messages": [
+   "Design a laptop sleeve, 350 mm by 250 mm, with a flap and a front pocket."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-w4",
+  "kind": "manufacturing",
+  "name": "Packaging unit",
+  "description": "A corrugated box packaging unit for local sellers.",
+  "messages": [
+   "Draft a plan to get my first ten regular buyers for the boxes."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "res-w1",
+  "kind": "research",
+  "name": "Soil sensor",
+  "description": "A university lab developing a low-cost soil moisture sensor.",
+  "messages": [
+   "Find publications on low-cost capacitive soil moisture sensors."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ],
+   "tools": [
+    "search_publications"
+   ]
+  }
+ },
+ {
+  "id": "res-w2",
+  "kind": "research",
+  "name": "Bio film",
+  "description": "A lab making biodegradable film from banana stem fibre.",
+  "messages": [
+   "The lab has 14 lakh for scaling up."
+  ],
+  "expect": {
+   "saved": [
+    "1400000"
+   ]
+  }
+ },
+ {
+  "id": "res-w3",
+  "kind": "research",
+  "name": "Crop disease AI",
+  "description": "A research team building an AI that spots rice leaf disease.",
+  "messages": [
+   "Say the pilot needed 3 crore. Just a hypothetical, please don't record it."
+  ],
+  "expect": {
+   "not_saved": [
+    "30000000"
+   ]
+  }
+ },
+ {
+  "id": "res-w4",
+  "kind": "research",
+  "name": "Silica coating",
+  "description": "A lab with a thermal coating made from agricultural waste.",
+  "messages": [
+   "Draft a strategy to commercialise the coating with paint companies."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ear-w1",
+  "kind": "early",
+  "name": "No idea yet",
+  "description": "The user has not decided on a business.",
+  "messages": [
+   "I want to start something but I have no idea what. I like cooking and I have a little money."
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "research",
+    "execution"
+   ]
+  }
+ },
+ {
+  "id": "ear-w2",
+  "kind": "early",
+  "name": "Budget skip",
+  "description": "A tea stall idea near a bus stand.",
+  "messages": [
+   "I'd rather not say my budget. Skip it."
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy"
+   ],
+   "not_asked": [
+    "budget"
+   ]
+  }
+ },
+ {
+  "id": "ear-w3",
+  "kind": "early",
+  "name": "Juice stall",
+  "description": "A fresh juice stall.",
+  "messages": [
+   "I'd sell a glass for 40 and about 120 glasses a day for 26 days a month, with 18 of cost per glass. What is the monthly revenue?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "ear-w4",
+  "kind": "early",
+  "name": "Nursery app",
+  "description": "A plant nursery with an app idea.",
+  "messages": [
+   "Add a task list and milestones to open the first nursery outlet in four months."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "gro-w1",
+  "kind": "growth",
+  "name": "Bakery growth",
+  "description": "A bakery earning 4 lakh a month with 90000 rent.",
+  "messages": [
+   "My bakery earns about 4 lakh a month. Should I add online delivery or a second counter? Think about the money."
+  ],
+  "expect": {
+   "caps_any": [
+    "finance",
+    "strategy"
+   ]
+  }
+ },
+ {
+  "id": "gro-w2",
+  "kind": "growth",
+  "name": "Garage expansion",
+  "description": "A two-bay car garage.",
+  "messages": [
+   "Plan the tasks and milestones to add a third bay within six months."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "gro-w3",
+  "kind": "growth",
+  "name": "Cafe resize",
+  "description": "A cafe with a 6 m by 5 m room.",
+  "messages": [
+   "Lay out a 6 m by 5 m cafe with a counter, six tables and an espresso machine.",
+   "Move the counter to the left wall."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout"
+   ]
+  }
+ },
+ {
+  "id": "gro-w4",
+  "kind": "growth",
+  "name": "Clinic mentors",
+  "description": "A two-doctor clinic planning to grow.",
+  "messages": [
+   "Who could mentor us on running a multi-branch clinic, and which suppliers could provide dental chairs?"
+  ],
+  "expect": {
+   "caps": [
+    "network"
+   ]
+  }
+ },
+ {
+  "id": "gro-w5",
+  "kind": "growth",
+  "name": "Salon pricing",
+  "description": "A salon that charges 400 per haircut.",
+  "messages": [
+   "A competitor charges 300. Can I stay at 400 and still cover costs? Rent is 40000 and variable cost is 120."
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ]
+  }
+ }
+]

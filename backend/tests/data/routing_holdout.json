@@ -1,0 +1,240 @@
+[
+ {
+  "text": "The clinic will focus on physiotherapy for office workers in Gurgaon.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Two nearby shops already sell similar cakes, around 450 a kg.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "I have a degree in food technology and no startup experience.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "hamare paas Jaipur mein ek chhoti dukaan hai, kiraya 22 hazaar.",
+  "capabilities": [],
+  "language": "hinglish"
+ },
+ {
+  "text": "enga appa oru tailoring shop nadathraanga, naan athai online-ku kondu varapporen",
+  "capabilities": [],
+  "language": "tanglish"
+ },
+ {
+  "text": "Our SaaS charges per seat, currently 8 dollars.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "The investor meeting got moved to the 14th.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "We have a verbal agreement with a dairy supplier.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "I changed my mind, the target city is Mysuru.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "The prototype is a drone that sprays pesticide on small farms.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "How much working capital do I keep aside for the first 3 months of a tiffin service?",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Tell me the biggest threats to a delivery startup like mine.",
+  "capabilities": [
+   "strategy"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Is a franchise better than going solo?",
+  "capabilities": [
+   "strategy"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Could you find clinics near Velachery that offer similar services?",
+  "capabilities": [
+   "research"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Please search for recent papers on millet-based baby food.",
+  "capabilities": [
+   "research"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Lay out the shop floor for a 300 sq ft boutique with a trial room.",
+  "capabilities": [
+   "design"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Mock up the onboarding screens for my budgeting app.",
+  "capabilities": [
+   "design"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Who could advise me on export licensing?",
+  "capabilities": [
+   "network"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "I'm hunting for an angel investor in edtech.",
+  "capabilities": [
+   "network"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Make a 30 day launch plan with owners for each task.",
+  "capabilities": [
+   "execution"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Where do I stand against the schedule I set?",
+  "capabilities": [
+   "execution"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Work out the margin if flour goes up 10 percent.",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Will 2 lakh cover a mobile repair stall, and which licences do I need first?",
+  "capabilities": [
+   "finance",
+   "strategy"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "ye business chalega ya nahi, kya lagta hai?",
+  "capabilities": [
+   "strategy"
+  ],
+  "language": "hinglish"
+ },
+ {
+  "text": "seat layout pannunga, 25 per irukkanum",
+  "capabilities": [
+   "design"
+  ],
+  "language": "tanglish"
+ },
+ {
+  "text": "इस दुकान का ब्रेक-ईवन कब आएगा",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "hindi"
+ },
+ {
+  "text": "நம்ம போட்டியாளர்களை தேடி சொல்லுங்க",
+  "capabilities": [
+   "research"
+  ],
+  "language": "tamil"
+ },
+ {
+  "text": "Hi",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Hmm, let me think about it.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Nothing to add.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Reduce my startup spend by about 20 percent.",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Compare Anna Nagar and T Nagar for a bookstore, and add a checklist to open there.",
+  "capabilities": [
+   "research",
+   "execution"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "If I raise prices by 5 rupees what happens to profit?",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Our rival's cafe has great reviews but they charge 220 for a sandwich.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "The web store gets 300 visits a day and 2 percent buy.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "can u check if 1.5 lakh is enough for a laundry",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "need ideas for what to sell first",
+  "capabilities": [
+   "strategy"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "So what now?",
+  "capabilities": [
+   "strategy"
+  ],
+  "language": "en"
+ }
+]

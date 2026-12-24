@@ -1,0 +1,187 @@
+[
+ {
+  "text": "We repair laptops and phones from a kiosk inside a mall in Indore.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Customers keep asking for home delivery but we don't offer it.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "The loan officer said they need three years of statements.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Our app has 400 signups and about 30 weekly actives.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "mere paas 2 employees hain aur ek van",
+  "capabilities": [],
+  "language": "hinglish"
+ },
+ {
+  "text": "naanga hostel mess ku fresh vegetables supply panrom",
+  "capabilities": [],
+  "language": "tanglish"
+ },
+ {
+  "text": "My co-founder quit last month so I'm running it alone now.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Three of the five clinics nearby close at 6 pm.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "It rained all week and footfall dropped badly.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "How many months of salary should I have saved before quitting my job?",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "What are the weak spots in my go-to-market?",
+  "capabilities": [
+   "strategy"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Look up recent clinical trials on turmeric for joint pain.",
+  "capabilities": [
+   "research"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Show me a 3D arrangement for a 200 sq ft juice bar.",
+  "capabilities": [
+   "design"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Put me in touch with an accountant who knows startups.",
+  "capabilities": [
+   "network"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Turn this into a month-by-month schedule with deadlines.",
+  "capabilities": [
+   "execution"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "rent 40k aana evlo sales venum?",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "tanglish"
+ },
+ {
+  "text": "pehle mujhe kya karna chahiye, batao",
+  "capabilities": [
+   "strategy"
+  ],
+  "language": "hinglish"
+ },
+ {
+  "text": "மாதம் எவ்வளவு லாபம் வரும் என்று கணக்கிடுங்கள்",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "tamil"
+ },
+ {
+  "text": "मेरे प्रतिस्पर्धियों के बारे में जानकारी खोजो",
+  "capabilities": [
+   "research"
+  ],
+  "language": "hindi"
+ },
+ {
+  "text": "Would a loan of 3 lakh be safe, and what should I prepare before applying?",
+  "capabilities": [
+   "finance",
+   "strategy"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "go through my numbers again, price changed to 95",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "anything I should worry about",
+  "capabilities": [
+   "strategy"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Cool, that's all for today.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "I'll get back to you tomorrow.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Prices at the wholesale market doubled in two weeks.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Design a poster for the opening day.",
+  "capabilities": [
+   "design"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Which two tasks are overdue?",
+  "capabilities": [
+   "execution"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Is there a mentor in my city who has run a school?",
+  "capabilities": [
+   "network"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Don't worry about research, just give me a break-even.",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Dropping the franchise idea, I'll go independent.",
+  "capabilities": [],
+  "language": "en"
+ }
+]

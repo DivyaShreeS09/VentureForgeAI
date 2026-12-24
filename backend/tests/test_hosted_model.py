@@ -1,0 +1,128 @@
+"""The hosted model used where Ollama cannot run: chosen explicitly, same behaviour, no billing."""
+
+import asyncio
+import json
+
+import httpx
+import pytest
+from app.ai import factory, hosted
+from app.ai.base import LLMUnavailable
+from app.assistant import llm
+from app.core.config import Settings, settings
+
+
+@pytest.fixture(autouse=True)
+def _hosted(monkeypatch):
+    for name, value in {
+        "ai_provider": "hosted",
+        "hosted_ai_base_url": "https://model.test/v1",
+        "hosted_ai_api_key": "key",
+        "ai_reasoning_mode": "hybrid",
+        "disable_external_ai": False,
+    }.items():
+        monkeypatch.setattr(settings, name, value)
+    monkeypatch.setattr(hosted, "_used_up_until", None)
+    factory.get_llm_provider.cache_clear()
+    yield
+    factory.get_llm_provider.cache_clear()
+
+
+def _chat(monkeypatch, handler) -> llm.HostedChat:
+    model = llm.get_chat_model()
+    assert isinstance(model, llm.HostedChat)
+    monkeypatch.setattr(
+        model,
+        "_client",
+        lambda: httpx.AsyncClient(
+            transport=httpx.MockTransport(handler), headers=hosted.headers()
+        ),
+        raising=False,
+    )
+    return model
+
+
+async def _all(stream):
+    return [event async for event in stream]
+
+
+def test_local_ollama_stays_the_default():
+    fresh = Settings(_env_file=None)
+    assert fresh.ai_provider == "ollama" and fresh.ai_model == "qwen3:8b"
+    assert "secret" not in repr(Settings(_env_file=None, hosted_ai_api_key="secret"))
+
+
+def test_without_a_key_nothing_is_sent(monkeypatch):
+    monkeypatch.setattr(settings, "hosted_ai_api_key", "")
+    assert factory.get_llm_provider() is None
+    assert asyncio.run(llm.model_available()) is False
+
+
+def test_stream_joins_text_and_split_tool_calls(monkeypatch):
+    seen = {}
+    deltas = [
+        {"content": "Hel"},
+        {"content": "lo"},
+        {
+            "tool_calls": [
+                {"index": 0, "function": {"name": "break_even", "arguments": '{"a"'}}
+            ]
+        },
+        {"tool_calls": [{"index": 0, "function": {"arguments": ": 1}"}}]},
+    ]
+
+    def handler(request):
+        seen.update(json.loads(request.content), auth=request.headers["authorization"])
+        lines = [f"data: {json.dumps({'choices': [{'delta': d}]})}\n\n" for d in deltas]
+        return httpx.Response(200, text="".join(lines) + "data: [DONE]\n\n")
+
+    history = [
+        {"role": "user", "content": "hi"},
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [{"function": {"name": "f", "arguments": {"x": 1}}}],
+        },
+        {"role": "tool", "tool_name": "f", "content": "done"},
+    ]
+    events = asyncio.run(_all(_chat(monkeypatch, handler).stream(history, [{}])))
+    assert "".join(e.text for e in events) == "Hello"
+    assert events[-2].tool_calls == [llm.ToolCall("break_even", {"a": 1})]
+    assert events[-1].kind == "done"
+    call, answer = seen["messages"][1]["tool_calls"][0], seen["messages"][2]
+    assert call["function"]["arguments"] == '{"x": 1}'
+    assert answer["tool_call_id"] == call["id"] and seen["auth"] == "Bearer key"
+
+
+def test_a_spent_allowance_is_said_plainly_and_not_asked_again(monkeypatch):
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(429, text="used up your daily free allocation")
+
+    model = _chat(monkeypatch, handler)
+    for _ in range(2):
+        with pytest.raises(llm.ModelUnavailable, match="00:00 UTC"):
+            asyncio.run(model.complete_json([{"role": "user", "content": "x"}], {}))
+    assert len(calls) == 1
+    assert asyncio.run(llm.model_available()) is False
+    with pytest.raises(LLMUnavailable, match="00:00 UTC"):
+        factory.get_llm_provider()._inner._call("x")
+
+
+def test_an_ordinary_429_is_temporary(monkeypatch):
+    model = _chat(monkeypatch, lambda _: httpx.Response(429, text="slow down"))
+    with pytest.raises(llm.ModelUnavailable, match="busy"):
+        asyncio.run(model.complete_json([{"role": "user", "content": "x"}], {}))
+    assert asyncio.run(llm.model_available()) is True
+
+
+def test_report_additions_use_the_hosted_model(monkeypatch):
+    def post(url, **sent):
+        assert url == "https://model.test/v1/chat/completions"
+        body = {"choices": [{"message": {"content": '{"ok": true}'}}]}
+        return httpx.Response(200, json=body, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr("app.ai.hosted.httpx.post", post)
+    assert factory.get_llm_provider()._inner._call("x") == {"ok": True}
+    assert factory.get_provider_status()["active_provider"] == "hosted"

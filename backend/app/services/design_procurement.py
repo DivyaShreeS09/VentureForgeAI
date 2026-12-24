@@ -1,0 +1,246 @@
+"""A proposed procurement update derived from a saved layout or a saved product design.
+
+Layout objects and product parts are grouped into purchasable items by name (an object
+linked to a procurement item counts toward that item, so nothing is counted twice). The
+proposal is compared with the saved procurement document and lists what would be added or
+changed. Nothing is written until a person applies it, and applying adds a new version:
+prices and options already in the document are never replaced."""
+
+import uuid
+from dataclasses import dataclass, field
+from typing import Literal
+
+from sqlalchemy.orm import Session
+
+from app.analysis import design_product, execution, procurement
+from app.analysis.design_scene import Scene
+from app.models.user import User
+from app.schemas.venture_plans import ProcurementDocument
+from app.services import design, documents, planning
+from app.services.auth_service import audit
+
+Source = Literal["space", "product"]
+
+
+@dataclass
+class Line:
+    """One thing to buy: how many, and each distinct price the design gives it."""
+
+    name: str
+    size: str
+    quantity: int = 0
+    prices: set[tuple[float, str]] = field(default_factory=set)
+
+    def price(self) -> tuple[float, str] | None:
+        """The one unit price all priced entries agree on, or None (none or conflicting)."""
+        return next(iter(self.prices)) if len(self.prices) == 1 else None
+
+
+def _sorted(lines: dict[str, Line]) -> list[Line]:
+    return sorted(lines.values(), key=lambda line: line.name.casefold())
+
+
+def scene_lines(scene: Scene) -> list[Line]:
+    found: dict[str, Line] = {}
+    for o in scene.objects:
+        name = (o.procurement_item or o.label or o.asset).strip()
+        size = f"{o.w:g} x {o.d:g} x {o.h:g} m"
+        line = found.setdefault(name.casefold(), Line(name, size))
+        line.quantity += 1
+        if o.cost:
+            line.prices.add((o.cost.amount, o.cost.source))
+    return _sorted(found)
+
+
+def product_lines(product: design_product.Product) -> list[Line]:
+    found: dict[str, Line] = {}
+    for part in product.parts:
+        name = part.name.strip()
+        w, d, h = design_product.sizes(product, part)
+        size = f"{w:g} x {d:g} x {h:g} mm, {part.material}"
+        line = found.setdefault(name.casefold(), Line(name, size))
+        line.quantity += part.quantity
+        if part.unit_cost is not None:
+            source = "quote" if part.cost_source == "quote" else "estimate"
+            line.prices.add((part.unit_cost, source))
+    return _sorted(found)
+
+
+def proposal(lines: list[Line], saved: ProcurementDocument | None) -> dict:
+    """What the design would change in the procurement document (as a document and a list)."""
+    document = (saved or ProcurementDocument()).model_copy(deep=True)
+    index = {item.name.strip().casefold(): item for item in document.items}
+    changes = []
+    for g in lines:
+        count = g.quantity
+        price = g.price()
+        existing = index.get(g.name.casefold())
+        row = {
+            "item": g.name,
+            "scene_quantity": count,
+            "unit_price": price[0] if price else None,
+            "price_source": price[1] if price else None,
+            "missing_price": price is None,
+            "conflicting_prices": len(g.prices) > 1,
+        }
+        if existing is None:
+            option = (
+                [procurement.Option(kind="new", unit_price=price[0], source=price[1])]
+                if price
+                else []
+            )
+            document.items.append(
+                procurement.Item(
+                    name=g.name,
+                    quantity=count,
+                    specification=f"{g.size}, from the design",
+                    options=option,
+                )
+            )
+            changes.append({**row, "action": "add", "saved_quantity": None})
+        elif existing.quantity != count:
+            changes.append(
+                {**row, "action": "update", "saved_quantity": existing.quantity}
+            )
+            existing.quantity = count
+        else:
+            changes.append(
+                {**row, "action": "unchanged", "saved_quantity": existing.quantity}
+            )
+    return {"changes": changes, "document": document}
+
+
+def _version(db: Session, startup_id: uuid.UUID) -> int:
+    saved = documents.current(db, startup_id, "procurement")
+    return saved.version if saved else 0
+
+
+def _lines(db: Session, startup_id: uuid.UUID, source: Source) -> list[Line]:
+    if source == "space":
+        found = design.current_scene(db, startup_id)
+        if found is not None:
+            return scene_lines(found[0])
+    else:
+        saved = documents.current(db, startup_id, "design_product")
+        if saved is not None:
+            return product_lines(design_product.Product.model_validate(saved.data))
+    raise ValueError("There is no saved design yet.")
+
+
+def view(db: Session, startup_id: uuid.UUID, source: Source = "space") -> dict:
+    lines = _lines(db, startup_id, source)
+    made = proposal(lines, planning.load_procurement(db, startup_id))
+    return {
+        "procurement_version": _version(db, startup_id),
+        "changes": made["changes"],
+        "note": (
+            "Quantities come from the saved design. A price appears only where you "
+            "entered one in the design; existing items keep their prices and options. "
+            "Nothing changes until you apply it."
+        ),
+    }
+
+
+class StaleProcurement(Exception):
+    pass
+
+
+def add_purchase_tasks(
+    db: Session,
+    startup_id: uuid.UUID,
+    user: User,
+    names: list[str] | None = None,
+) -> list[str]:
+    """Add a "Buy {item}" task for each saved procurement item the launch plan lacks.
+
+    Tasks already in the plan are never changed or repeated; returns the items added."""
+    saved = planning.load_procurement(db, startup_id)
+    current = documents.current(db, startup_id, "execution")
+    plan = (
+        execution.Execution.model_validate(current.data)
+        if current
+        else execution.Execution()
+    )
+    wanted = {n.casefold() for n in names} if names else None
+    have = {t.title for t in plan.tasks}
+    added = []
+    for item in saved.items if saved else []:
+        name = item.name.strip()
+        title = f"Buy {name}"[:120]
+        if not name or title in have or (wanted and name.casefold() not in wanted):
+            continue
+        plan.tasks.append(
+            execution.Task(
+                id=execution.new_id(plan, "tasks"),
+                title=title,
+                detail=f"Quantity {item.quantity:g}"
+                + ("" if item.essential else " (optional)")
+                + ". From the procurement plan.",
+                priority="high" if item.essential else "medium",
+            )
+        )
+        have.add(title)
+        added.append(name)
+    if added:
+        documents.save(
+            db,
+            startup_id,
+            "execution",
+            plan.model_dump(mode="json"),
+            "Purchase tasks from procurement",
+            user.id,
+        )
+        audit(db, "procurement.purchase_tasks", user.id, "startup", startup_id)
+    return added
+
+
+def apply(
+    db: Session,
+    startup_id: uuid.UUID,
+    user: User,
+    procurement_version: int,
+    names: list[str] | None,
+    source: Source = "space",
+    purchase_tasks: bool = False,
+) -> dict:
+    """Save the chosen changes as a new procurement version (all of them if none chosen)."""
+    if procurement_version != _version(db, startup_id):
+        raise StaleProcurement(
+            "The procurement plan changed after this proposal; review it again."
+        )
+    saved = planning.load_procurement(db, startup_id)
+    made = proposal(_lines(db, startup_id, source), saved)
+    wanted = {n.casefold() for n in names} if names else None
+    chosen = [
+        c
+        for c in made["changes"]
+        if c["action"] != "unchanged"
+        and (wanted is None or c["item"].casefold() in wanted)
+    ]
+    if not chosen:
+        raise ValueError("There is nothing to apply.")
+    applied = {c["item"].casefold() for c in chosen}
+    base = (saved or ProcurementDocument()).model_copy(deep=True)
+    index = {i.name.strip().casefold(): i for i in base.items}
+    for item in made["document"].items:
+        key = item.name.strip().casefold()
+        if key in applied:
+            if key in index:
+                index[key].quantity = item.quantity
+            else:
+                base.items.append(item)
+    documents.save(
+        db,
+        startup_id,
+        "procurement",
+        base.model_dump(mode="json"),
+        procurement.summarize(planning.procurement_result(base)),
+        user.id,
+    )
+    audit(db, "procurement.from_design", user.id, "startup", startup_id)
+    added = (
+        add_purchase_tasks(db, startup_id, user, list(applied))
+        if purchase_tasks
+        else []
+    )
+    return {**view(db, startup_id, source), "tasks_added": added}

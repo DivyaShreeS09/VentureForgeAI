@@ -1,0 +1,499 @@
+[
+ {
+  "id": "phys-u1",
+  "kind": "physical",
+  "name": "Stationery shop",
+  "description": "A stationery and photocopy shop near a school.",
+  "messages": [
+   "A notebook sells for 60 and costs 38 to buy. Rent is 9000 a month and a helper costs 7000. How many notebooks do I need to sell monthly to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "phys-u2",
+  "kind": "physical",
+  "name": "Juice bar",
+  "description": "A fresh juice bar in a food court.",
+  "messages": [
+   "Lay out a 4 m by 3 m juice bar with a counter, two blenders and a fridge."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "phys-u3",
+  "kind": "physical",
+  "name": "Cloud kitchen",
+  "description": "A cloud kitchen for biryani.",
+  "messages": [
+   "I have 6 lakh to begin with."
+  ],
+  "expect": {
+   "saved": [
+    "600000"
+   ]
+  }
+ },
+ {
+  "id": "phys-u4",
+  "kind": "physical",
+  "name": "Opticals",
+  "description": "A small optical store.",
+  "messages": [
+   "What if I rented a shop twice the size at 75000? Not real yet, so please don't write that down."
+  ],
+  "expect": {
+   "not_saved": [
+    "75000"
+   ]
+  }
+ },
+ {
+  "id": "phys-u5",
+  "kind": "physical",
+  "name": "Tuition centre",
+  "description": "A tuition centre for class 10 boards.",
+  "messages": [
+   "Prepare a task list and milestones for opening the tuition centre in five weeks."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-u1",
+  "kind": "digital",
+  "name": "Budget app",
+  "description": "A personal expense tracker for students.",
+  "messages": [
+   "Sketch the screens for an expense tracker: dashboard, add expense, monthly report and settings."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_software"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-u2",
+  "kind": "digital",
+  "name": "Learning portal",
+  "description": "A paid skill-course portal.",
+  "messages": [
+   "We charge 299 a month and have 2100 subscribers. What is the monthly revenue?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "dig-u3",
+  "kind": "digital",
+  "name": "Travel planner",
+  "description": "A group trip planning app.",
+  "messages": [
+   "Let's say an investor offered 3 crore. Just brainstorming, don't store it."
+  ],
+  "expect": {
+   "not_saved": [
+    "30000000"
+   ]
+  }
+ },
+ {
+  "id": "dig-u4",
+  "kind": "digital",
+  "name": "Pet marketplace",
+  "description": "A marketplace for pet adoption.",
+  "messages": [
+   "Draft a strategy to get my first 200 adopters and 20 shelters."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-u5",
+  "kind": "digital",
+  "name": "Clinic software",
+  "description": "Practice management software for small clinics.",
+  "messages": [
+   "Make milestones and tasks to ship the first version in 12 weeks."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "svc-u1",
+  "kind": "service",
+  "name": "Cleaning service",
+  "description": "A home deep-cleaning service.",
+  "messages": [
+   "One job earns 2500 and costs 900 in staff and supplies. Fixed costs are 30000 a month. How many jobs do I need to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "svc-u2",
+  "kind": "service",
+  "name": "Dance classes",
+  "description": "Weekend dance classes for kids.",
+  "messages": [
+   "The money I can put in is 1.2 lakh."
+  ],
+  "expect": {
+   "saved": [
+    "120000"
+   ]
+  }
+ },
+ {
+  "id": "svc-u3",
+  "kind": "service",
+  "name": "Courier agency",
+  "description": "A local courier agency.",
+  "messages": [
+   "Which courier agencies are near Adyar in Chennai?"
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "svc-u4",
+  "kind": "service",
+  "name": "Gardening",
+  "description": "A balcony gardening service.",
+  "messages": [
+   "Hello, what are you able to do?"
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "man-u1",
+  "kind": "manufacturing",
+  "name": "Water bottles",
+  "description": "A company making steel water bottles.",
+  "messages": [
+   "Design a steel water bottle, 220 mm tall and 70 mm wide, with a screw cap."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-u2",
+  "kind": "manufacturing",
+  "name": "Pickle unit",
+  "description": "A small pickle manufacturing unit.",
+  "messages": [
+   "A jar sells for 190 and costs 85 to make. Fixed costs are 22000 a month. How many jars to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "man-u3",
+  "kind": "manufacturing",
+  "name": "Cane furniture",
+  "description": "A workshop making cane chairs.",
+  "messages": [
+   "Design a cane chair with four legs, a seat and a back rest."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-u4",
+  "kind": "manufacturing",
+  "name": "Pottery",
+  "description": "A pottery studio selling planters.",
+  "messages": [
+   "Draft a plan to win my first fifteen nurseries as buyers."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "res-u1",
+  "kind": "research",
+  "name": "Solar dryer",
+  "description": "A lab building a solar dryer for fruit.",
+  "messages": [
+   "Find publications on solar drying of fruits for small farmers."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ],
+   "tools": [
+    "search_publications"
+   ]
+  }
+ },
+ {
+  "id": "res-u2",
+  "kind": "research",
+  "name": "Coir composite",
+  "description": "A lab making composites from coconut coir.",
+  "messages": [
+   "The lab has been given 7 lakh for a prototype."
+  ],
+  "expect": {
+   "saved": [
+    "700000"
+   ]
+  }
+ },
+ {
+  "id": "res-u3",
+  "kind": "research",
+  "name": "Wastewater",
+  "description": "A lab on low-cost wastewater treatment.",
+  "messages": [
+   "Imagine a pilot plant that costs 4 crore. Only a hypothetical, don't save it."
+  ],
+  "expect": {
+   "not_saved": [
+    "40000000"
+   ]
+  }
+ },
+ {
+  "id": "res-u4",
+  "kind": "research",
+  "name": "Millet mix",
+  "description": "A lab with a millet-based snack mix.",
+  "messages": [
+   "Draft a strategy to bring the millet mix to school canteens."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ear-u1",
+  "kind": "early",
+  "name": "Fresh graduate",
+  "description": "No idea yet.",
+  "messages": [
+   "I just graduated and want to start something small, but I'm not sure what. I enjoy photography."
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "research",
+    "execution"
+   ]
+  }
+ },
+ {
+  "id": "ear-u2",
+  "kind": "early",
+  "name": "Bakery dream",
+  "description": "A home bakery idea.",
+  "messages": [
+   "I'd prefer to skip the budget question for now."
+  ],
+  "expect": {
+   "not_asked": [
+    "budget"
+   ]
+  }
+ },
+ {
+  "id": "ear-u3",
+  "kind": "early",
+  "name": "Lemonade stand",
+  "description": "A lemonade cart in a park.",
+  "messages": [
+   "I'd sell a glass for 30 and about 100 glasses a day for 25 days a month with 9 of cost per glass. What is the monthly revenue?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "ear-u4",
+  "kind": "early",
+  "name": "Handmade cards",
+  "description": "A handmade greeting card business.",
+  "messages": [
+   "Add a task list and milestones to sell my first 100 cards in six weeks."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "gro-u1",
+  "kind": "growth",
+  "name": "Cafe growth",
+  "description": "A cafe earning 3 lakh a month with 80000 rent.",
+  "messages": [
+   "My cafe earns about 3 lakh a month. Is a catering side business worth it? Think about money first."
+  ],
+  "expect": {
+   "caps_any": [
+    "finance",
+    "strategy"
+   ]
+  }
+ },
+ {
+  "id": "gro-u2",
+  "kind": "growth",
+  "name": "Salon expansion",
+  "description": "A one-room salon.",
+  "messages": [
+   "Plan the tasks and milestones to add a bridal makeup room within three months."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "gro-u3",
+  "kind": "growth",
+  "name": "Boutique layout",
+  "description": "A boutique with a 7 m by 5 m room.",
+  "messages": [
+   "Lay out a 7 m by 5 m boutique with clothing racks, a billing counter and a trial room.",
+   "Add two more racks along the left wall."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout"
+   ]
+  }
+ },
+ {
+  "id": "gro-u4",
+  "kind": "growth",
+  "name": "Hotel mentors",
+  "description": "A small hotel planning to expand.",
+  "messages": [
+   "Who could mentor us on running a hotel chain, and which suppliers could provide bedding?"
+  ],
+  "expect": {
+   "caps": [
+    "network"
+   ]
+  }
+ }
+]

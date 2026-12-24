@@ -1,0 +1,14 @@
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+extend-exclude = [".tools", "ml/models"]
+
+[tool.ruff.lint]
+select = ["F", "I"]
+
+[tool.coverage.run]
+source = ["backend/app", "ml/src"]
+omit = ["*/__init__.py"]
+
+[tool.coverage.report]
+show_missing = true

@@ -1,0 +1,759 @@
+"""A physical product as a tree of parts: shapes with sizes, materials, positions, an assembly
+order and costs that say where they came from.
+
+A part either sits at a typed offset from its parent or is mated to one of the parent's faces.
+A mated part stays in contact when either part is resized or turned. This is concept geometry
+built from simple shapes, not manufacturing-ready CAD.
+
+Sizes are millimetres. A size may be a number or a short expression over the product's named
+parameters ("width - 2 * wall"), so changing one parameter resizes everything that uses it.
+Checks name geometric and bookkeeping problems; they say nothing about strength, safety or
+whether the product can be manufactured.
+"""
+
+import ast
+import math
+import operator
+import re
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+from app.analysis.design_scene import Issue
+
+Shape = Literal["box", "cylinder", "sphere", "cone"]
+Source = Literal["quote", "estimate", "unknown"]
+Side = Literal["top", "bottom", "left", "right", "front", "back", "inside"]
+Joint = Literal[
+    "unspecified",
+    "fixed",
+    "screwed",
+    "glued",
+    "welded",
+    "hinged",
+    "sliding",
+    "press_fit",
+]
+# The direction a cylinder's or cone's height runs; a wheel on an axle lies left_right.
+Axis = Literal["upright", "left_right", "front_back"]
+Vector = Annotated[list[float], Field(min_length=3, max_length=3)]
+# A position across a parent's face: -1 and 1 are its edges.
+Slide = Annotated[
+    list[Annotated[float, Field(ge=-1, le=1)]], Field(min_length=2, max_length=2)
+]
+MATERIALS = {
+    "plastic": "#c9ced6",
+    "aluminium": "#b8bcc2",
+    "steel": "#8d939b",
+    "wood": "#a9794c",
+    "rubber": "#2b2b2b",
+    "glass": "#bfe3ee",
+    "fabric": "#7a8fb5",
+    "ceramic": "#ece7df",
+}
+Material = Literal[
+    "plastic", "aluminium", "steel", "wood", "rubber", "glass", "fabric", "ceramic"
+]
+
+_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+}
+
+
+def evaluate(expr: str | float | int, params: dict[str, float]) -> float:
+    """A number, or arithmetic over named parameters. Nothing else is allowed."""
+    if isinstance(expr, (int, float)):
+        return float(expr)
+
+    def walk(node) -> float:
+        if isinstance(node, ast.Expression):
+            return walk(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+            return float(node.value)
+        if isinstance(node, ast.Name) and node.id in params:
+            return params[node.id]
+        if isinstance(node, ast.BinOp) and type(node.op) in _OPS:
+            return _OPS[type(node.op)](walk(node.left), walk(node.right))
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+            return -walk(node.operand)
+        raise ValueError(f"'{expr}' is not a size I can work out.")
+
+    try:
+        return walk(ast.parse(str(expr).strip(), mode="eval"))
+    except (SyntaxError, ZeroDivisionError, RecursionError) as exc:
+        raise ValueError(f"'{expr}' is not a size I can work out.") from exc
+
+
+class Part(BaseModel):
+    id: str = Field(min_length=1, max_length=40)
+    name: str = Field(min_length=1, max_length=80)
+    parent: str | None = Field(default=None, max_length=40)
+    shape: Shape = "box"
+    # Width, depth, height in mm. A cylinder's are top diameter, bottom diameter, height (so
+    # it can taper); a cone uses the first as its base and a sphere as its diameter.
+    size: list[Annotated[str | float, Field(union_mode="left_to_right")]] = Field(
+        default_factory=lambda: [50.0, 50.0, 50.0], min_length=3, max_length=3
+    )
+    axis: Axis = "upright"
+    # The parent's face this part is mated to; None places it by `at` alone.
+    side: Side | None = None
+    slide: Slide = Field(default_factory=lambda: [0.0, 0.0])
+    joint: Joint = "unspecified"
+    # Degrees about x, then y, then z. Parts mated to this one follow its faces but keep
+    # their own angle.
+    rotate: Vector = Field(default_factory=lambda: [0.0, 0.0, 0.0])
+    # mm from the parent's centre, or from the mated position (x right, y up, z to viewer).
+    at: list[float] = Field(
+        default_factory=lambda: [0.0, 0.0, 0.0], min_length=3, max_length=3
+    )
+    material: Material = "plastic"
+    quantity: int = Field(default=1, ge=1, le=1000)
+    step: int = Field(default=1, ge=1, le=99)
+    # How far the part moves away in the exploded view, mm.
+    explode: list[float] = Field(
+        default_factory=lambda: [0.0, 0.0, 0.0], min_length=3, max_length=3
+    )
+    unit_cost: float | None = Field(default=None, ge=0, le=100_000_000)
+    cost_source: Source = "unknown"
+    cost_note: str = Field(default="", max_length=200)
+    # True when the suggestion named no valid parent and code mated this part to the main body.
+    placement_assumed: bool = False
+
+
+class Product(BaseModel):
+    name: str = Field(default="Untitled product", max_length=80)
+    parameters: dict[str, float] = Field(default_factory=dict)
+    parts: list[Part] = Field(default_factory=list, max_length=200)
+
+
+def sizes(product: Product, part: Part) -> tuple[float, float, float]:
+    a, b, c = (evaluate(s, product.parameters) for s in part.size)
+    return a, b, c
+
+
+# ---- checks and bill of materials ---------------------------------------------------------
+
+
+def check(product: Product) -> list[Issue]:
+    issues: list[Issue] = []
+
+    def add(severity, code, message, ids=()):
+        issues.append(
+            Issue(severity=severity, code=code, message=message, ids=list(ids))
+        )
+
+    by_id = {p.id: p for p in product.parts}
+    if len(by_id) != len(product.parts):
+        add("error", "duplicate_id", "Two parts share an id.")
+    for p in product.parts:
+        if p.parent is not None and p.parent not in by_id:
+            add(
+                "error",
+                "missing_parent",
+                f"{p.name} belongs to a part that does not exist.",
+                [p.id],
+            )
+        try:
+            dims = sizes(product, p)
+        except ValueError as exc:
+            add("error", "bad_size", f"{p.name}: {exc}", [p.id])
+            continue
+        if any(d <= 0 for d in dims):
+            add("error", "bad_size", f"{p.name} has a size of zero or less.", [p.id])
+        elif any(d > 10_000 for d in dims):
+            add(
+                "warning",
+                "very_large",
+                f"{p.name} is over 10 m in one direction.",
+                [p.id],
+            )
+        if p.unit_cost is None:
+            add("warning", "no_cost", f"{p.name} has no cost yet.", [p.id])
+        elif p.cost_source == "unknown":
+            add(
+                "warning",
+                "cost_source",
+                f"{p.name} has a cost but no stated source.",
+                [p.id],
+            )
+    for p in product.parts:  # loops would make the tree impossible to place
+        seen, cursor = {p.id}, p.parent
+        while cursor in by_id:
+            if cursor in seen:
+                add("error", "cycle", f"{p.name} is its own ancestor.", [p.id])
+                break
+            seen.add(cursor)
+            cursor = by_id[cursor].parent
+    for p in product.parts:
+        if p.placement_assumed and p.parent in by_id:
+            add(
+                "warning",
+                "placement_assumed",
+                f"{p.name} was attached to {by_id[p.parent].name} because the suggestion "
+                "did not say where it belongs. Check it, or choose its parent.",
+                [p.id],
+            )
+    steps = sorted({p.step for p in product.parts})
+    if steps and steps != list(range(1, steps[-1] + 1)):
+        add("warning", "step_gap", "Assembly steps skip a number.")
+    if not any(i.severity == "error" for i in issues):
+        for p in _loose(product):
+            add("warning", "loose", f"{p.name} does not touch any other part.", [p.id])
+    return issues
+
+
+def _turn(v, degrees) -> list[float]:
+    """Rotate a vector the way Three.js applies XYZ Euler angles: z first, then y, then x."""
+    x, y, z = v
+    a, b, c = (math.radians(d) for d in degrees)
+    x, y = x * math.cos(c) - y * math.sin(c), x * math.sin(c) + y * math.cos(c)
+    x, z = x * math.cos(b) + z * math.sin(b), -x * math.sin(b) + z * math.cos(b)
+    y, z = y * math.cos(a) - z * math.sin(a), y * math.sin(a) + z * math.cos(a)
+    return [x, y, z]
+
+
+# side -> (axis it faces, direction, the two axes `slide` moves along)
+_FACES = {
+    "top": (1, 1, (0, 2)), "bottom": (1, -1, (0, 2)),
+    "left": (0, -1, (2, 1)), "right": (0, 1, (2, 1)),
+    "front": (2, 1, (0, 1)), "back": (2, -1, (0, 1)),
+    "inside": (2, 0, (0, 1)),
+}  # fmt: skip
+
+
+def _half(product: Product, part: Part) -> list[float]:
+    """Half the part's extent along its own x, y (height) and z (depth)."""
+    w, d, h = sizes(product, part)
+    if part.shape == "cylinder":
+        w = d = max(w, d)
+    elif part.shape == "cone":
+        d = w
+    elif part.shape == "sphere":
+        d = h = w
+    if part.shape in ("cylinder", "cone"):
+        if part.axis == "left_right":
+            w, h = h, w
+        elif part.axis == "front_back":
+            d, h = h, d
+    return [w / 2, h / 2, d / 2]
+
+
+def mated_offset(product: Product, parent: Part, part: Part) -> list[float]:
+    """From the parent's centre to the part's, for a part mated to one of its faces."""
+    axis, direction, across = _FACES[part.side]
+    outer, inner = _half(product, parent), _half(product, part)
+    # Round parents have no corners: keep a diagonal slide inside the rim.
+    upright = parent.shape != "box" and parent.axis == "upright"
+    rounded = upright and axis == 1 and all(part.slide)
+    anchor = [0.0, 0.0, 0.0]
+    anchor[axis] = direction * outer[axis]
+    for k, along in zip(across, part.slide):
+        anchor[k] = along * max(0.0, outer[k] - inner[k]) * (0.7071 if rounded else 1)
+    contact = [0.0, 0.0, 0.0]
+    contact[axis] = direction * inner[axis]
+    face, centre = _turn(anchor, parent.rotate), _turn(contact, part.rotate)
+    return [f + c for f, c in zip(face, centre)]
+
+
+def absolute_positions(product: Product) -> dict[str, list[float]]:
+    by_id = {p.id: p for p in product.parts}
+    out: dict[str, list[float]] = {}
+
+    def at(part: Part, depth=0) -> list[float]:
+        if part.id in out:
+            return out[part.id]
+        place = list(part.at)
+        parent = by_id.get(part.parent)
+        if parent is not None and depth < 50:
+            base = at(parent, depth + 1)
+            mate = mated_offset(product, parent, part) if part.side else [0.0] * 3
+            place = [b + m + a for b, m, a in zip(base, mate, part.at)]
+        out[part.id] = place
+        return place
+
+    for p in product.parts:
+        at(p)
+    return out
+
+
+def bounds(product: Product) -> dict[str, list[tuple[float, float]]]:
+    """Each part's (low, high) along x, y and z, with its rotation taken into account."""
+    out = {}
+    for part_id, centre in absolute_positions(product).items():
+        part = _part(product, part_id)
+        half = _half(product, part)
+        reach = [0.0, 0.0, 0.0]
+        for k in range(3):
+            edge = _turn([half[k] if i == k else 0.0 for i in range(3)], part.rotate)
+            reach = [r + abs(e) for r, e in zip(reach, edge)]
+        out[part_id] = [(c - r, c + r) for c, r in zip(centre, reach)]
+    return out
+
+
+_CONTACT_MM = 2.0
+
+
+def _loose(product: Product) -> list[Part]:
+    """Parts that touch nothing else, judged by their bounding boxes."""
+    boxes = bounds(product)
+
+    def touch(a, b) -> bool:
+        return all(
+            lo <= high + _CONTACT_MM and low <= hi + _CONTACT_MM
+            for (lo, hi), (low, high) in zip(a, b)
+        )
+
+    return [
+        p
+        for p in product.parts
+        if len(product.parts) > 1
+        and not any(
+            touch(boxes[p.id], box) for other, box in boxes.items() if other != p.id
+        )
+    ]
+
+
+def bill(product: Product) -> dict:
+    """Parts grouped by name, material and unit cost, with totals that never guess a price."""
+    rows: dict[tuple, dict] = {}
+    for p in product.parts:
+        key = (p.name.casefold(), p.material, p.unit_cost, p.cost_source)
+        row = rows.setdefault(
+            key,
+            {"name": p.name, "material": p.material, "quantity": 0, "unit_cost": p.unit_cost,
+             "source": p.cost_source, "note": p.cost_note, "ids": []},
+        )  # fmt: skip
+        row["quantity"] += p.quantity
+        row["ids"].append(p.id)
+    lines = list(rows.values())
+    for row in lines:
+        row["total"] = (
+            None
+            if row["unit_cost"] is None
+            else round(row["unit_cost"] * row["quantity"], 2)
+        )
+    priced = [r["total"] for r in lines if r["total"] is not None]
+    return {
+        "lines": lines,
+        "total": round(sum(priced), 2),
+        "missing": sum(1 for r in lines if r["total"] is None),
+        "estimated": sum(
+            1 for r in lines if r["total"] is not None and r["source"] != "quote"
+        ),
+    }
+
+
+# ---- operations ---------------------------------------------------------------------------
+
+
+class AddPart(BaseModel):
+    op: Literal["add_part"]
+    name: str = Field(min_length=1, max_length=80)
+    parent: str | None = None
+    shape: Shape = "box"
+    size: list[Annotated[str | float, Field(union_mode="left_to_right")]] | None = (
+        Field(default=None, min_length=3, max_length=3)
+    )
+    at: list[float] | None = Field(default=None, min_length=3, max_length=3)
+    side: Side | None = None
+    slide: Slide | None = None
+    rotate: Vector | None = None
+    joint: Joint = "unspecified"
+    axis: Axis = "upright"
+    material: Material = "plastic"
+    quantity: int = Field(default=1, ge=1, le=1000)
+    step: int = Field(default=1, ge=1, le=99)
+
+
+class UpdatePart(BaseModel):
+    op: Literal["update_part"]
+    id: str
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    shape: Shape | None = None
+    size: list[Annotated[str | float, Field(union_mode="left_to_right")]] | None = (
+        Field(default=None, min_length=3, max_length=3)
+    )
+    at: list[float] | None = Field(default=None, min_length=3, max_length=3)
+    side: Side | None = None
+    slide: Slide | None = None
+    rotate: Vector | None = None
+    joint: Joint | None = None
+    axis: Axis | None = None
+    material: Material | None = None
+    quantity: int | None = Field(default=None, ge=1, le=1000)
+    step: int | None = Field(default=None, ge=1, le=99)
+    explode: list[float] | None = Field(default=None, min_length=3, max_length=3)
+
+
+class RemovePart(BaseModel):
+    op: Literal["remove_part"]
+    id: str
+
+
+class SetCost(BaseModel):
+    op: Literal["set_cost"]
+    id: str
+    unit_cost: float = Field(ge=0, le=100_000_000)
+    source: Literal["quote", "estimate"]
+    note: str = Field(default="", max_length=200)
+
+
+class SetParameter(BaseModel):
+    op: Literal["set_parameter"]
+    name: str = Field(pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,23}$")
+    value: float = Field(gt=0, le=100_000)
+
+
+class Reparent(BaseModel):
+    op: Literal["reparent"]
+    id: str
+    parent: str | None = None
+
+
+Operation = Annotated[
+    AddPart | UpdatePart | RemovePart | SetCost | SetParameter | Reparent,
+    Field(discriminator="op"),
+]
+
+
+class OperationList(BaseModel):
+    operations: list[Operation] = Field(max_length=40)
+
+
+def _part(product: Product, ident: str) -> Part:
+    for p in product.parts:
+        if p.id == ident:
+            return p
+    raise KeyError(f"There is no part '{ident}'.")
+
+
+def _new_id(product: Product) -> str:
+    taken = {p.id for p in product.parts}
+    n = 1
+    while f"part-{n}" in taken:
+        n += 1
+    return f"part-{n}"
+
+
+def _apply(product: Product, op) -> str:
+    if isinstance(op, AddPart):
+        if len(product.parts) >= 200:
+            raise ValueError("The product has reached its part limit.")
+        if op.parent is not None:
+            _part(product, op.parent)
+        fields = op.model_dump(exclude={"op"}, exclude_none=True)
+        made = Part(id=_new_id(product), **fields)
+        product.parts.append(made)
+        return f"Added {made.name}."
+    if isinstance(op, UpdatePart):
+        part = _part(product, op.id)
+        for key, value in op.model_dump(
+            exclude={"op", "id"}, exclude_none=True
+        ).items():
+            setattr(part, key, value)
+        return f"Changed {part.name}."
+    if isinstance(op, RemovePart):
+        part = _part(product, op.id)
+        product.parts = [p for p in product.parts if p.id != part.id]
+        for p in product.parts:
+            if p.parent == part.id:
+                p.parent = part.parent
+        return f"Removed {part.name}; its children moved up a level."
+    if isinstance(op, SetCost):
+        part = _part(product, op.id)
+        part.unit_cost, part.cost_source, part.cost_note = (
+            op.unit_cost,
+            op.source,
+            op.note,
+        )
+        return f"Set the cost of {part.name}."
+    if isinstance(op, SetParameter):
+        product.parameters[op.name] = op.value
+        return f"Set {op.name} to {op.value:g}."
+    if isinstance(op, Reparent):
+        part = _part(product, op.id)
+        if op.parent is not None:
+            _part(product, op.parent)
+        part.parent = op.parent
+        part.placement_assumed = False
+        return f"Moved {part.name} in the hierarchy."
+    raise ValueError("Unknown operation.")
+
+
+class Outcome(BaseModel):
+    document: Product
+    applied: list[str] = Field(default_factory=list)
+    refused: list[dict] = Field(default_factory=list)
+
+
+def apply_operations(product: Product, raw: list) -> Outcome:
+    """Apply what is valid, in order, to a copy. A change that would leave an error
+    (a size that cannot be worked out, a loop) is refused with its reason."""
+    work = product.model_copy(deep=True)
+    applied, refused = [], []
+    for item in raw:
+        try:
+            op = OperationList.model_validate({"operations": [item]}).operations[0]
+        except ValidationError as exc:
+            first = exc.errors()[0]
+            refused.append(
+                {
+                    "operation": item if isinstance(item, dict) else {},
+                    "reason": f"{'.'.join(str(p) for p in first['loc'][2:])}: {first['msg']}",
+                }
+            )
+            continue
+        trial = work.model_copy(deep=True)
+        try:
+            done = _apply(trial, op)
+            Product.model_validate(trial.model_dump())
+            blocking = [i for i in check(trial) if i.severity == "error"]
+            if blocking and not [i for i in check(work) if i.severity == "error"]:
+                raise ValueError(blocking[0].message)
+        except (KeyError, ValueError, ValidationError) as exc:
+            reason = (
+                exc.args[0] if isinstance(exc, KeyError) else str(exc).split("\n")[0]
+            )
+            refused.append({"operation": op.model_dump(), "reason": str(reason)})
+            continue
+        applied.append(done)
+        work = trial
+    return Outcome(document=work, applied=applied, refused=refused)
+
+
+def describe(product: Product) -> str:
+    lines = [f"Product: {product.name}. Parameters: {product.parameters or 'none'}."]
+    for p in product.parts:
+        lines.append(
+            f"{p.id}: {p.name} ({p.shape}, {p.material}) parent={p.parent} side={p.side} size={p.size} at={p.at} rotate={p.rotate} step={p.step} x{p.quantity}"
+        )
+    return "\n".join(lines)
+
+
+# ---- a first structure, proposed as an assembly -------------------------------------------
+
+Placement = Literal[
+    "center", "corners", "left_and_right", "left", "right", "front", "back",
+    "upper", "lower", "row", "stack",
+]  # fmt: skip
+_SLIDES = {
+    "center": [(0, 0)],
+    "corners": [(-1, 1), (1, 1), (-1, -1), (1, -1)],
+    "left_and_right": [(-1, 0), (1, 0)],
+    "left": [(-1, 0)], "right": [(1, 0)],
+    "front": [(0, 1)], "back": [(0, -1)],
+    "upper": [(0, 1)], "lower": [(0, -1)],
+}  # fmt: skip
+Millimetres = Annotated[float, Field(ge=1, le=10_000)]
+
+
+class AssemblyPart(BaseModel):
+    """One kind of part as the model proposes it: what it is mated to, not where it is.
+    Fields have no defaults so that the model must decide each of them."""
+
+    name: str = Field(min_length=1, max_length=60)
+    shape: Shape
+    width: Millimetres
+    depth: Millimetres
+    height: Millimetres
+    # Only for a cylinder that tapers, such as a lampshade or a cup.
+    bottom_diameter: Annotated[float | None, Field(ge=1, le=10_000)]
+    axis: Axis
+    material: Material
+    attached_to: str | None = Field(max_length=60)
+    side: Side
+    placement: Placement
+    count: int = Field(ge=1, le=12)
+    tilt_forward: float = Field(ge=-90, le=90)
+    tilt_sideways: float = Field(ge=-90, le=90)
+    joint: Joint
+
+    @field_validator("attached_to")
+    @classmethod
+    def _no_parent(cls, value: str | None) -> str | None:
+        """The small model writes "none" for the main body; that is no parent, not a part."""
+        none = {"", "none", "null", "n/a", "na", "-", "nothing", "no parent", "root"}
+        return None if value is None or value.strip().casefold() in none else value
+
+
+Stated = Annotated[float | None, Field(ge=1, le=10_000)]
+
+
+class Brief(BaseModel):
+    """A proposed assembly, or a question when the request cannot be built from shapes."""
+
+    names_a_physical_object: bool
+    name: str = Field(min_length=1, max_length=80)
+    # Overall sizes in mm, only where the person gave them.
+    stated_width: Stated
+    stated_depth: Stated
+    stated_height: Stated
+    parts: list[AssemblyPart] = Field(max_length=10)
+    # What to ask when there are no parts.
+    question: str = Field(max_length=300)
+
+
+def keep_stated_sizes(brief: Brief, text: str) -> Brief:
+    """Drop overall sizes the person did not write (in mm, cm, m, inches or feet)."""
+    written = [float(n) for n in re.findall(r"\d+(?:\.\d+)?", text.replace(",", ""))]
+
+    def stated(size: float | None) -> float | None:
+        found = size is not None and any(
+            abs(n * unit - size) <= 0.01 * size
+            for n in written
+            for unit in (1, 10, 1000, 25.4, 304.8)
+        )
+        return size if found else None
+
+    names = ("stated_width", "stated_depth", "stated_height")
+    return brief.model_copy(update={n: stated(getattr(brief, n)) for n in names})
+
+
+def _slides(spec: AssemblyPart) -> list[tuple[float, float]]:
+    if spec.placement in _SLIDES and (spec.placement, spec.count > 1) != (
+        "center",
+        True,
+    ):
+        return _SLIDES[spec.placement]
+    n = spec.count
+    if spec.placement != "stack":
+        return [(0, 0)] if n == 1 else [(-1 + 2 * i / (n - 1), 0) for i in range(n)]
+    return [(0, -1 + 2 * (i + 1) / (n + 1)) for i in range(n)]
+
+
+def _outward(side: str, step: int) -> list[float]:
+    axis, direction, _ = _FACES[side]
+    away = [0.0, 0.0, 0.0]
+    away[axis] = (direction or 1) * 40.0 * step
+    return away
+
+
+def starter(brief: Brief) -> Product:
+    """Turn a proposed assembly into editable, mated parts. Raises ValueError, with words for
+    the person, when the request was not understood or the assembly does not hold together."""
+    if not brief.names_a_physical_object or not brief.parts:
+        raise ValueError(
+            brief.question.strip()
+            or "This does not describe a physical product I can build from simple shapes. "
+            "Say what the product is, its main parts and rough sizes."
+        )
+    product = Product(name=brief.name)
+    made: dict[str, list[Part]] = {}  # proposed name -> every copy built from it
+    waiting = list(brief.parts)
+    assumed: set[str] = set()  # parts whose parent code had to choose
+    step = 0
+    while waiting:
+        step += 1
+        ready = [s for s in waiting if (s.attached_to or "").casefold() in made]
+        if not made:
+            ready = [s for s in waiting if not s.attached_to][:1]
+            if not ready:
+                # Every part names a parent. The first one whose parent is not a part of the
+                # product rests on something outside it ("table", "ground", "track"): it is
+                # the base, not an unconnected part.
+                names = {p.name.casefold() for p in waiting}
+                base = [
+                    s for s in waiting if (s.attached_to or "").casefold() not in names
+                ]
+                if base:
+                    at = waiting.index(base[0])
+                    waiting[at] = base[0].model_copy(update={"attached_to": None})
+                    ready = [waiting[at]]
+        if not ready and made:
+            # The small model often names a parent that does not exist or points two parts at
+            # each other. A part that cannot be placed is mated to the first part (the main
+            # body), where the person can see it and move it.
+            assumed.add(waiting[0].name.casefold())
+            waiting[0] = waiting[0].model_copy(update={"attached_to": next(iter(made))})
+            continue
+        if not ready:
+            raise ValueError(
+                f"The suggestion leaves {waiting[0].name} unconnected. Ask again, or say "
+                "what it is attached to."
+            )
+        for spec in ready:
+            waiting.remove(spec)
+            copies = _copies(product, spec, made, step)
+            for copy in copies:
+                copy.placement_assumed = spec.name.casefold() in assumed
+            made.setdefault(spec.name.casefold(), copies)
+    _fit_stated_sizes(product, brief)
+    _name_overall_sizes(product)
+    errors = [i.message for i in check(product) if i.severity == "error"]
+    if errors:
+        raise ValueError(errors[0])
+    return product
+
+
+def _is_open_vessel(name: str) -> bool:
+    return any(word in name.casefold() for word in ("shade", "cup", "bowl", "funnel"))
+
+
+def _copies(product: Product, spec: AssemblyPart, made: dict, step: int) -> list[Part]:
+    """Add the parts one proposed kind stands for: its pattern, on every copy of its parent."""
+    added = []
+    shape, width = spec.shape, spec.width
+    depth = spec.depth if shape == "box" else width
+    if shape == "cylinder" and spec.bottom_diameter:
+        depth = spec.bottom_diameter
+    elif shape == "cone" and _is_open_vessel(spec.name):
+        # The model often draws a shade or cup as a pointed cone; these are truncated.
+        shape, width, depth = "cylinder", spec.width * 0.4, spec.width
+    for parent in made.get((spec.attached_to or "").casefold(), [None]):
+        for slide in _slides(spec) if parent else [(0, 0)]:
+            if len(product.parts) >= 200:
+                raise ValueError("The suggestion has too many parts. Ask for fewer.")
+            part = Part(
+                id=_new_id(product),
+                name=spec.name,
+                shape=shape,
+                size=[width, depth, spec.height],
+                axis=spec.axis,
+                material=spec.material,
+                step=step,
+            )
+            if parent is not None:
+                part.rotate = [spec.tilt_forward, 0, -spec.tilt_sideways]
+                part.parent, part.side = parent.id, spec.side
+                part.slide, part.joint = list(slide), spec.joint
+                part.explode = _outward(spec.side, step - 1)
+            product.parts.append(part)
+            added.append(part)
+    return added
+
+
+def overall(product: Product) -> list[float]:
+    """The assembled product's extent along width, depth and height, mm."""
+    boxes = list(bounds(product).values())
+    span = [max(b[k][1] for b in boxes) - min(b[k][0] for b in boxes) for k in range(3)]
+    return [span[0], span[2], span[1]]
+
+
+def _fit_stated_sizes(product: Product, brief: Brief) -> None:
+    """Scale part sizes until the whole matches the overall sizes the person gave. Mated
+    parts stay in contact, so only sizes change. A few passes settle tilted parts."""
+    wanted = (brief.stated_width, brief.stated_depth, brief.stated_height)
+    for _ in range(4):
+        for axis, target in enumerate(wanted):
+            if target is None:
+                continue
+            ratio = target / overall(product)[axis]
+            for part in product.parts:
+                # Round parts stay round: width and depth are both diameters.
+                round_part = part.shape != "box" and axis < 2
+                for k in (0, 1) if round_part else (axis,):
+                    part.size[k] = round(part.size[k] * ratio, 1)
+
+
+def _name_overall_sizes(product: Product) -> None:
+    """Make the largest width, depth and height named parameters, and use each name wherever
+    a part has exactly that size, so one number resizes the matching parts together."""
+    for axis, name in enumerate(("width", "depth", "height")):
+        largest = max(part.size[axis] for part in product.parts)
+        product.parameters[name] = largest
+        for part in product.parts:
+            if part.size[axis] == largest:
+                part.size[axis] = name

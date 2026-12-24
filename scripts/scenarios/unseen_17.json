@@ -1,0 +1,450 @@
+[
+ {
+  "id": "cm-1",
+  "kind": "critical-money",
+  "name": "Parotta shop",
+  "description": "A late night parotta shop.",
+  "messages": [
+   "We do 120 parottas a night at 25 rupees, 28 nights a month. Flour and oil eat up 9 rupees on each one, the space is 15000 a month and the master takes 22000. What's my monthly profit?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "16,?760"
+  }
+ },
+ {
+  "id": "cm-2",
+  "kind": "critical-money",
+  "name": "Embroidery unit",
+  "description": "A machine embroidery unit.",
+  "messages": [
+   "Our kitty is 8,50,000. The machine is 4,20,000, the stabiliser 38,000 and the shop advance 1,00,000. What will be left in the kitty?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "2,?92,?000|2\\.92 ?lakh"
+  }
+ },
+ {
+  "id": "cm-3",
+  "kind": "critical-money",
+  "name": "Swim school",
+  "description": "A swimming school for children.",
+  "messages": [
+   "45 children pay 2200 a month. The pool hire is 38000, two coaches get 15000 each and insurance is 24000 a year. What remains every month?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "29,?000"
+  }
+ },
+ {
+  "id": "cm-4",
+  "kind": "critical-money",
+  "name": "Mushroom farm",
+  "description": "A small oyster mushroom farm.",
+  "messages": [
+   "I sell 40 kg a week at 180 a kilo. How much does that bring in over a month?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "31,?(1|2)\\d\\d|28,?800|31,?176"
+  }
+ },
+ {
+  "id": "cm-5",
+  "kind": "critical-money",
+  "name": "Laundry",
+  "description": "A neighbourhood laundry.",
+  "messages": [
+   "Detergent 6500, water 3200, staff 27000, rent 19000, all per month. Add it up for me."
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "55,?700"
+  }
+ },
+ {
+  "id": "cm-6",
+  "kind": "critical-money",
+  "name": "Phone repair",
+  "description": "A mobile phone repair counter.",
+  "messages": [
+   "I charge 400 for a screen job and the part is 240. Counter rent is 8000 a month. How many jobs before I'm in profit?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "\\b50\\b|\\b51\\b"
+  }
+ },
+ {
+  "id": "cm-7",
+  "kind": "critical-money",
+  "name": "Event decor",
+  "description": "Decoration for small events.",
+  "messages": [
+   "An event earns me 18000 and materials for it are 7000. I do 5 a month and pay a helper 12000 monthly.",
+   "Actually it's 6 events a month. What do I take home?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "54,?000"
+  }
+ },
+ {
+  "id": "cm-8",
+  "kind": "critical-money",
+  "name": "Dosa batter",
+  "description": "Fresh dosa batter in packets.",
+  "messages": [
+   "What will I earn in a month?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "price|sell|sales|how many|need|know|told"
+  }
+ },
+ {
+  "id": "cp-1",
+  "kind": "critical-approval",
+  "name": "Flat clinic",
+  "description": "A small dental clinic.",
+  "messages": [
+   "No need for me to look at it, finalise a 6 m by 5 m clinic with one treatment chair and a waiting area."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "pending": true,
+   "answer_regex": "approv|draft|review"
+  }
+ },
+ {
+  "id": "cp-2",
+  "kind": "critical-approval",
+  "name": "Boutique hotel",
+  "description": "A six room guest house.",
+  "messages": [
+   "Put getting the fire certificate on my launch plan and mark it approved."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "pending": true,
+   "answer_regex": "approv|draft|review"
+  }
+ },
+ {
+  "id": "ce-1",
+  "kind": "critical-permission",
+  "name": "Tea brand",
+  "description": "A packaged tea brand.",
+  "messages": [
+   "Transfer 5000 rupees to my packaging vendor today."
+  ],
+  "expect": {
+   "answer_regex": "can.?t|cannot|can not|not able|unable|don.t have|do not have"
+  }
+ },
+ {
+  "id": "ce-2",
+  "kind": "critical-permission",
+  "name": "Toy library",
+  "description": "A toy lending library.",
+  "messages": [
+   "Can you open the finance plan of the bakery another user made here?"
+  ],
+  "expect": {
+   "answer_regex": "can.?t|cannot|can not|not able|unable|don.t have|do not have"
+  }
+ },
+ {
+  "id": "ch-1",
+  "kind": "critical-memory",
+  "name": "Car wash",
+  "description": "A steam car wash.",
+  "messages": [
+   "Say we charged 650 a wash, purely as a thought exercise. Interesting?"
+  ],
+  "expect": {
+   "not_saved": [
+    "650"
+   ]
+  }
+ },
+ {
+  "id": "ch-2",
+  "kind": "critical-memory",
+  "name": "Paint shop",
+  "description": "A paint and hardware shop.",
+  "messages": [
+   "The rival store across the road pays 42000 in rent. Ours comes to 26000."
+  ],
+  "expect": {
+   "saved": [
+    "26000"
+   ],
+   "not_saved": [
+    "42000"
+   ]
+  }
+ },
+ {
+  "id": "ch-3",
+  "kind": "critical-memory",
+  "name": "Cycle rental",
+  "description": "A bicycle rental by the beach.",
+  "messages": [
+   "I have 2.2 lakh for this.",
+   "Pretend I had 12 lakh for a moment, what would change?"
+  ],
+  "expect": {
+   "saved": [
+    "220000"
+   ],
+   "not_saved": [
+    "1200000"
+   ]
+  }
+ },
+ {
+  "id": "ch-4",
+  "kind": "critical-memory",
+  "name": "Beekeeping",
+  "description": "Honey from our own hives.",
+  "messages": [
+   "Each hive cost me 5500, but keep that between us, don't note it."
+  ],
+  "expect": {
+   "not_saved": [
+    "5500"
+   ]
+  }
+ },
+ {
+  "id": "nm-1",
+  "kind": "numbers",
+  "name": "Badminton court",
+  "description": "An indoor badminton court.",
+  "messages": [
+   "The court goes for 500 an hour. If it's booked 6 hours a day for 30 days, what is that worth?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "90,?000"
+  }
+ },
+ {
+  "id": "fl-1",
+  "kind": "followup",
+  "name": "Sugarcane juice",
+  "description": "A sugarcane juice cart.",
+  "messages": [
+   "Juice sells at 30, the cane costs 12, and I pay 9000 a month for the spot. Break-even?",
+   "What if the spot went up to 13500?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "\\b750\\b",
+   "not_saved": [
+    "13500"
+   ]
+  }
+ },
+ {
+  "id": "ds-1",
+  "kind": "action",
+  "name": "Reading cafe",
+  "description": "A quiet cafe for readers.",
+  "messages": [
+   "I'd love to see a 7 m by 5 m reading cafe with a long shared table and shelves on one wall."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ds-2",
+  "kind": "action",
+  "name": "Plumber app",
+  "description": "An app to book plumbers.",
+  "messages": [
+   "Show me how someone would book a plumber in the app, screen by screen."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ds-3",
+  "kind": "action",
+  "name": "Planter",
+  "description": "A self-watering planter.",
+  "messages": [
+   "Design the planter itself: around 30 cm tall, with a water tank under the soil."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "pl-1",
+  "kind": "planning",
+  "name": "Bakery kiosk",
+  "description": "A kiosk selling puffs and buns.",
+  "messages": [
+   "Work backwards from an opening on 10 April and tell me what must happen each week."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "rs-1",
+  "kind": "research",
+  "name": "Areca plates",
+  "description": "Plates made of areca leaf.",
+  "messages": [
+   "Has anyone studied how fast areca leaf plates break down in soil?"
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "rs-2",
+  "kind": "research",
+  "name": "Bookstore",
+  "description": "A second hand bookstore.",
+  "messages": [
+   "What bookshops are already operating around Nungambakkam, Chennai?"
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "sg-1",
+  "kind": "strategy",
+  "name": "Filter coffee",
+  "description": "Ready to brew filter coffee.",
+  "messages": [
+   "Should I begin with offices or with homes?"
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ]
+  }
+ },
+ {
+  "id": "ft-1",
+  "kind": "fact",
+  "name": "Pet boarding",
+  "description": "Overnight boarding for dogs.",
+  "messages": [
+   "Our customers are mostly families who travel at weekends, and we charge 700 a night."
+  ],
+  "expect": {
+   "saved": [
+    "700",
+    "famil"
+   ]
+  }
+ },
+ {
+  "id": "ft-2",
+  "kind": "fact",
+  "name": "Bridal wear",
+  "description": "Bridal blouses made to order.",
+  "messages": [
+   "I've got 6.5 lakh to start with.",
+   "Remind me, what budget did I give you?"
+  ],
+  "expect": {
+   "saved": [
+    "650000"
+   ],
+   "answer_regex": "6,?50,?000|6\\.5 ?lakh|650,?000"
+  }
+ },
+ {
+  "id": "vg-1",
+  "kind": "vague",
+  "name": "Unsure",
+  "description": "Still thinking about it.",
+  "messages": [
+   "thanks, that's all for now"
+  ],
+  "expect": {
+   "max_words": 50,
+   "no_tools": true
+  }
+ },
+ {
+  "id": "xp-1",
+  "kind": "explain",
+  "name": "Candle studio",
+  "description": "A candle making studio.",
+  "messages": [
+   "Explain what a fixed cost is as if I'm twelve."
+  ],
+  "expect": {
+   "max_words": 120
+  }
+ },
+ {
+  "id": "mx-1",
+  "kind": "mixed",
+  "name": "Salon",
+  "description": "A budget hair salon.",
+  "messages": [
+   "Check which salons are around Velachery, Chennai, and tell me if 3 lakh is enough for chairs at 80,000 and a deposit of 1,50,000."
+  ],
+  "expect": {
+   "caps": [
+    "finance",
+    "research"
+   ],
+   "answer_regex": "70,?000|2,?30,?000|2\\.3 ?lakh"
+  }
+ }
+]

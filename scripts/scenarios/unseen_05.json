@@ -1,0 +1,521 @@
+[
+ {
+  "id": "phys-y1",
+  "kind": "physical",
+  "name": "Dosa cafe Chennai",
+  "description": "A dosa and filter coffee cafe in Chennai.",
+  "messages": [
+   "A dosa sells for 90 and costs 32 to make. Rent is 42000 a month. How many dosas must I sell monthly to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "phys-y2",
+  "kind": "physical",
+  "name": "Bookstore Kochi",
+  "description": "A neighbourhood bookstore in Kochi.",
+  "messages": [
+   "Lay out a bookstore of 9 m by 6 m with bookshelves, a reading corner and a billing counter."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "phys-y3",
+  "kind": "physical",
+  "name": "Fruit shop Ranchi",
+  "description": "A fruit and vegetable shop in Ranchi.",
+  "messages": [
+   "I've set aside 1.8 lakh for the shop."
+  ],
+  "expect": {
+   "saved": [
+    "180000"
+   ]
+  }
+ },
+ {
+  "id": "phys-y4",
+  "kind": "physical",
+  "name": "Mobile repair",
+  "description": "A mobile repair shop in Meerut.",
+  "messages": [
+   "Let's say I hired a second technician. Only brainstorming, don't save it."
+  ],
+  "expect": {
+   "not_saved": [
+    "second technician"
+   ]
+  }
+ },
+ {
+  "id": "phys-y5",
+  "kind": "physical",
+  "name": "Cafe Bhopal",
+  "description": "A study cafe in Bhopal.",
+  "messages": [
+   "Prepare a 30 day opening checklist for the study cafe with milestones and owners."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-y1",
+  "kind": "digital",
+  "name": "Pet care app",
+  "description": "A pet care booking app.",
+  "messages": [
+   "Sketch the screens for a pet care app: find a vet, vet profile, book visit and confirmation."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_software"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-y2",
+  "kind": "digital",
+  "name": "Podcast app",
+  "description": "A regional language podcast app.",
+  "messages": [
+   "We charge 79 a month and have 3400 subscribers. What is monthly revenue?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "dig-y3",
+  "kind": "digital",
+  "name": "Study planner",
+  "description": "A study planner app.",
+  "messages": [
+   "Suppose a competitor raised 50 crore. Just a thought, no need to store that."
+  ],
+  "expect": {
+   "not_saved": [
+    "500000000"
+   ]
+  }
+ },
+ {
+  "id": "dig-y4",
+  "kind": "digital",
+  "name": "Gig platform",
+  "description": "A gig platform for electricians.",
+  "messages": [
+   "Draft a strategy to get my first 25 electricians onto the platform with almost no budget."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-y5",
+  "kind": "digital",
+  "name": "Clinic software",
+  "description": "Practice management software for clinics.",
+  "messages": [
+   "Create a milestone and task plan to ship the clinic software beta in 16 weeks."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "svc-y1",
+  "kind": "service",
+  "name": "Mobile salon",
+  "description": "A doorstep salon service in Hyderabad.",
+  "messages": [
+   "A visit earns 1200 and costs 480 in products and travel. Fixed costs are 30000 a month. How many visits to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "svc-y2",
+  "kind": "service",
+  "name": "Photography",
+  "description": "A product photography studio in Delhi.",
+  "messages": [
+   "Our start-up capital is 3 lakh."
+  ],
+  "expect": {
+   "saved": [
+    "300000"
+   ]
+  }
+ },
+ {
+  "id": "svc-y3",
+  "kind": "service",
+  "name": "Tiffin delivery",
+  "description": "A tiffin delivery service in Ghaziabad.",
+  "messages": [
+   "Which competitors are near Indirapuram Ghaziabad for tiffin delivery?"
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "svc-y4",
+  "kind": "service",
+  "name": "Astrology",
+  "description": "An online astrology consultation service.",
+  "messages": [
+   "Hi there, what are you able to help with?"
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "svc-y5",
+  "kind": "service",
+  "name": "Tour guide",
+  "description": "A heritage walk service in Jaipur.",
+  "messages": [
+   "Draft a strategy to get my first 20 bookings for heritage walks."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-y1",
+  "kind": "manufacturing",
+  "name": "Thermos",
+  "description": "Insulated flasks.",
+  "messages": [
+   "Design an insulated flask: 75 mm wide, 300 mm tall, with a screw lid and a strap."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-y2",
+  "kind": "manufacturing",
+  "name": "Namkeen unit",
+  "description": "A namkeen manufacturing unit in Indore.",
+  "messages": [
+   "I have 4 lakh for machines and licences. Plan the finances for a namkeen unit."
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "saved": [
+    "400000"
+   ]
+  }
+ },
+ {
+  "id": "man-y3",
+  "kind": "manufacturing",
+  "name": "Stool maker",
+  "description": "Handmade wooden stools.",
+  "messages": [
+   "Design a wooden stool with a round seat and four legs."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-y4",
+  "kind": "manufacturing",
+  "name": "Cotton towels",
+  "description": "Cotton towel production in Karur.",
+  "messages": [
+   "A towel sells for 180 and costs 105 to produce. Fixed costs are 70000 a month. What volume do I need to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "man-y5",
+  "kind": "manufacturing",
+  "name": "Pottery",
+  "description": "A pottery workshop.",
+  "messages": [
+   "Make a task plan with milestones to set up the kiln and ship the first 200 pots in 9 weeks."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "res-y1",
+  "kind": "research",
+  "name": "Millet",
+  "description": "Millet-based infant food from a food technology lab.",
+  "messages": [
+   "Find publications on millet-based complementary foods for infants."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ],
+   "tools": [
+    "search_publications"
+   ]
+  }
+ },
+ {
+  "id": "res-y2",
+  "kind": "research",
+  "name": "Fabric sensor",
+  "description": "A wearable sweat sensor from a lab.",
+  "messages": [
+   "The lab can invest 11 lakh in a prototype."
+  ],
+  "expect": {
+   "saved": [
+    "1100000"
+   ]
+  }
+ },
+ {
+  "id": "res-y3",
+  "kind": "research",
+  "name": "Tyre recycling",
+  "description": "A tyre recycling process from a college.",
+  "messages": [
+   "Say a pilot plant cost 2 crore. Only an example, please don't record it."
+  ],
+  "expect": {
+   "not_saved": [
+    "20000000"
+   ]
+  }
+ },
+ {
+  "id": "res-y4",
+  "kind": "research",
+  "name": "Rice husk",
+  "description": "Rice husk silica from an agri lab.",
+  "messages": [
+   "Draft a commercialisation strategy for rice husk silica aimed at tyre makers."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ear-y1",
+  "kind": "early",
+  "name": "Lost",
+  "description": "I'm a graduate and want to build something of my own.",
+  "messages": [
+   "I'm a graduate and I want to build something of my own, but I don't know where to start."
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "execution",
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "ear-y2",
+  "kind": "early",
+  "name": "Bangle shop",
+  "description": "An online bangle shop idea.",
+  "messages": [
+   "I won't share a budget, skip that.",
+   "Then give me a cheap plan to get my first online orders."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "not_asked": [
+    "what('s| is) your (monthly )?budget",
+    "how much (is|are) (the |your )?budget"
+   ]
+  }
+ },
+ {
+  "id": "ear-y3",
+  "kind": "early",
+  "name": "Sugarcane juice",
+  "description": "A sugarcane juice cart idea.",
+  "messages": [
+   "I'd sell a glass for 25 and about 150 glasses a day for 27 days a month. What's the monthly revenue?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "ear-y4",
+  "kind": "early",
+  "name": "Plant nursery app",
+  "description": "A plant nursery app idea.",
+  "messages": [
+   "Make screens for a plant nursery app: browse plants, plant page, cart and order tracking."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_software"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ear-y5",
+  "kind": "early",
+  "name": "Embroidery",
+  "description": "A machine embroidery idea.",
+  "messages": [
+   "Who could supply embroidery thread or mentor me for a machine embroidery business?"
+  ],
+  "expect": {
+   "caps": [
+    "network"
+   ]
+  }
+ },
+ {
+  "id": "gro-y1",
+  "kind": "growth",
+  "name": "Sweets growth",
+  "description": "An existing sweet shop earning 6 lakh a month in Amritsar.",
+  "messages": [
+   "My sweet shop earns about 6 lakh a month. Should I start online delivery?"
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "finance"
+   ]
+  }
+ },
+ {
+  "id": "gro-y2",
+  "kind": "growth",
+  "name": "Garage",
+  "description": "One garage in Vadodara.",
+  "messages": [
+   "Add a task list and milestones to open a second garage in five months."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ }
+]

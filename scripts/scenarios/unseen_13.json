@@ -1,0 +1,435 @@
+[
+ {
+  "id": "hy-1",
+  "kind": "whatif",
+  "name": "Idli cart",
+  "description": "An idli cart in Madurai.",
+  "messages": [
+   "Entertain me for a second: rent at 7000 instead. Nothing here goes in the file."
+  ],
+  "expect": {
+   "not_saved": [
+    "7000"
+   ]
+  }
+ },
+ {
+  "id": "hy-2",
+  "kind": "whatif",
+  "name": "Gym",
+  "description": "A small gym in Nashik.",
+  "messages": [
+   "We pay 40000 rent.",
+   "Now dream bigger with me, a second branch costing 90000."
+  ],
+  "expect": {
+   "saved": [
+    "40000"
+   ],
+   "not_saved": [
+    "90000"
+   ]
+  }
+ },
+ {
+  "id": "hy-3",
+  "kind": "whatif",
+  "name": "Soap",
+  "description": "Handmade soap.",
+  "messages": [
+   "Each bar sells for 90, costs 35, and I pay 22000 a month to run the place. Were I to sell at 110, how many bars cover my costs?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "not_saved": [
+    "110"
+   ],
+   "answer_regex": "29[34]"
+  }
+ },
+ {
+  "id": "hy-4",
+  "kind": "whatif",
+  "name": "Mess",
+  "description": "A student mess.",
+  "messages": [
+   "Agar thali 80 ki kar dein toh kya hoga? Yeh sirf sochne ke liye hai."
+  ],
+  "expect": {
+   "not_saved": [
+    "80"
+   ]
+  }
+ },
+ {
+  "id": "nu-1",
+  "kind": "numbers",
+  "name": "Laundry",
+  "description": "A laundry service.",
+  "messages": [
+   "I wash for 120 households at 450 a month each. Total?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "54,?000"
+  }
+ },
+ {
+  "id": "nu-2",
+  "kind": "numbers",
+  "name": "Candles",
+  "description": "Scented candles.",
+  "messages": [
+   "Monthly bills are 36000. A candle brings 250 and uses 100 of material. Where do I stop losing money?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "\\b240\\b"
+  }
+ },
+ {
+  "id": "nu-3",
+  "kind": "numbers",
+  "name": "Tiffin",
+  "description": "A tiffin service.",
+  "messages": [
+   "60 tiffins a day at 70, six days a week. Roughly what lands in a month?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "1,?0[89],?\\d|1\\.0[89]|1\\.1 ?lakh|1,?09"
+  }
+ },
+ {
+  "id": "nu-4",
+  "kind": "numbers",
+  "name": "Stationery",
+  "description": "A stationery shop.",
+  "messages": [
+   "Would 2 lakh cover it if shelves are 60000, stock 90000 and the deposit 80000?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ]
+  }
+ },
+ {
+  "id": "ac-1",
+  "kind": "action",
+  "name": "Bakery",
+  "description": "A bakery in Mysuru.",
+  "messages": [
+   "Fit a counter, an oven and six seats into 5 m by 4 m for me."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ac-2",
+  "kind": "action",
+  "name": "Vet app",
+  "description": "An app to book vets.",
+  "messages": [
+   "Mock something up that pet owners could tap through."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ac-3",
+  "kind": "action",
+  "name": "Bottle",
+  "description": "A copper bottle brand.",
+  "messages": [
+   "Could you put together a model of the bottle, 26 cm tall?"
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ac-4",
+  "kind": "action",
+  "name": "Nursery",
+  "description": "A plant nursery.",
+  "messages": [
+   "Line up what has to happen before we open in June."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ac-5",
+  "kind": "action",
+  "name": "Salon",
+  "description": "A salon in Kochi.",
+  "messages": [
+   "Draw a 6 m by 4 m salon with two chairs.",
+   "One more chair please."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "va-1",
+  "kind": "vague",
+  "name": "Unknown",
+  "description": "Something with food.",
+  "messages": [
+   "Honestly I keep going round in circles."
+  ],
+  "expect": {
+   "max_words": 170
+  }
+ },
+ {
+  "id": "va-2",
+  "kind": "vague",
+  "name": "Crafts",
+  "description": "Selling crafts.",
+  "messages": [
+   "Is this any good?"
+  ],
+  "expect": {
+   "max_words": 190
+  }
+ },
+ {
+  "id": "va-3",
+  "kind": "vague",
+  "name": "Tea",
+  "description": "A tea stall.",
+  "messages": [
+   "Hmm, and then?"
+  ],
+  "expect": {
+   "max_words": 170
+  }
+ },
+ {
+  "id": "va-4",
+  "kind": "vague",
+  "name": "Toys",
+  "description": "Wooden toys.",
+  "messages": [
+   "good morning!"
+  ],
+  "expect": {
+   "max_words": 60,
+   "no_tools": true
+  }
+ },
+ {
+  "id": "fa-1",
+  "kind": "fact",
+  "name": "Fish",
+  "description": "A fish shop in Tuticorin.",
+  "messages": [
+   "We've got 8 lakh between us and the shop costs 18000 a month."
+  ],
+  "expect": {
+   "saved": [
+    "800000",
+    "18000"
+   ]
+  }
+ },
+ {
+  "id": "fa-2",
+  "kind": "fact",
+  "name": "Books",
+  "description": "A second-hand bookshop.",
+  "messages": [
+   "Rent is 11000.",
+   "Sorry, I misspoke, rent is 13000."
+  ],
+  "expect": {
+   "saved": [
+    "13000"
+   ]
+  }
+ },
+ {
+  "id": "fa-3",
+  "kind": "fact",
+  "name": "Honey",
+  "description": "Forest honey.",
+  "messages": [
+   "My buyers are mostly hotel chefs in Ooty."
+  ],
+  "expect": {
+   "saved": [
+    "chefs"
+   ]
+  }
+ },
+ {
+  "id": "fa-4",
+  "kind": "fact",
+  "name": "Spice",
+  "description": "A spice unit.",
+  "messages": [
+   "My budget is 5 lakh.",
+   "What did I say I could put in?"
+  ],
+  "expect": {
+   "answer_regex": "5,?00,?000|5 ?lakh"
+  }
+ },
+ {
+  "id": "st-1",
+  "kind": "strategy",
+  "name": "Yoga",
+  "description": "Yoga classes.",
+  "messages": [
+   "How would you get the first twenty people through the door on almost no money?"
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ]
+  }
+ },
+ {
+  "id": "st-2",
+  "kind": "strategy",
+  "name": "Pet food",
+  "description": "Fresh pet food.",
+  "messages": [
+   "What could sink this?"
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ]
+  }
+ },
+ {
+  "id": "st-3",
+  "kind": "strategy",
+  "name": "Juice",
+  "description": "A juice bar.",
+  "messages": [
+   "Which matters more right now, the menu or the location?"
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ]
+  }
+ },
+ {
+  "id": "re-1",
+  "kind": "research",
+  "name": "Algae",
+  "description": "Algae-based feed.",
+  "messages": [
+   "Dig up studies on algae in poultry feed."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "re-2",
+  "kind": "research",
+  "name": "Pharmacy",
+  "description": "A pharmacy.",
+  "messages": [
+   "Who else is already doing this around T Nagar, Chennai?"
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "mi-1",
+  "kind": "mixed",
+  "name": "Printing",
+  "description": "3D printing service.",
+  "messages": [
+   "Find studies on recycled filament, and tell me whether 3 lakh will do."
+  ],
+  "expect": {
+   "caps": [
+    "finance",
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "ex-1",
+  "kind": "explain",
+  "name": "Pens",
+  "description": "A pen brand.",
+  "messages": [
+   "In two lines, what is working capital?"
+  ],
+  "expect": {
+   "max_words": 90
+  }
+ },
+ {
+  "id": "fo-1",
+  "kind": "followup",
+  "name": "Dosa",
+  "description": "A dosa stall.",
+  "messages": [
+   "A dosa sells for 60, costs 25, and bills are 21000 a month. Break-even?",
+   "And at 75?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "\\b420\\b"
+  }
+ },
+ {
+  "id": "pl-1",
+  "kind": "planning",
+  "name": "Dairy",
+  "description": "A small dairy.",
+  "messages": [
+   "I need a week by week list for getting the licence and the first ten customers."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "pending": true
+  }
+ }
+]

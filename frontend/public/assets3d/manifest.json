@@ -1,0 +1,206 @@
+{
+ "source": "Poly Haven",
+ "licence": "CC0 1.0",
+ "files": [
+  {
+   "kind": "model",
+   "id": "chair",
+   "asset": "painted_wooden_chair_01",
+   "page": "https://polyhaven.com/a/painted_wooden_chair_01",
+   "file": "models/chair.glb",
+   "bytes": 77404
+  },
+  {
+   "kind": "model",
+   "id": "school_chair",
+   "asset": "SchoolChair_01",
+   "page": "https://polyhaven.com/a/SchoolChair_01",
+   "file": "models/school_chair.glb",
+   "bytes": 72564
+  },
+  {
+   "kind": "model",
+   "id": "school_desk",
+   "asset": "SchoolDesk_01",
+   "page": "https://polyhaven.com/a/SchoolDesk_01",
+   "file": "models/school_desk.glb",
+   "bytes": 58352
+  },
+  {
+   "kind": "model",
+   "id": "armchair",
+   "asset": "modern_arm_chair_01",
+   "page": "https://polyhaven.com/a/modern_arm_chair_01",
+   "file": "models/armchair.glb",
+   "bytes": 101044
+  },
+  {
+   "kind": "model",
+   "id": "stool",
+   "asset": "metal_stool_01",
+   "page": "https://polyhaven.com/a/metal_stool_01",
+   "file": "models/stool.glb",
+   "bytes": 108412
+  },
+  {
+   "kind": "model",
+   "id": "sofa",
+   "asset": "sofa_02",
+   "page": "https://polyhaven.com/a/sofa_02",
+   "file": "models/sofa.glb",
+   "bytes": 72748
+  },
+  {
+   "kind": "model",
+   "id": "bench",
+   "asset": "painted_wooden_bench",
+   "page": "https://polyhaven.com/a/painted_wooden_bench",
+   "file": "models/bench.glb",
+   "bytes": 63612
+  },
+  {
+   "kind": "model",
+   "id": "table_round",
+   "asset": "round_wooden_table_02",
+   "page": "https://polyhaven.com/a/round_wooden_table_02",
+   "file": "models/table_round.glb",
+   "bytes": 87800
+  },
+  {
+   "kind": "model",
+   "id": "meeting_table",
+   "asset": "painted_wooden_table",
+   "page": "https://polyhaven.com/a/painted_wooden_table",
+   "file": "models/meeting_table.glb",
+   "bytes": 48788
+  },
+  {
+   "kind": "model",
+   "id": "coffee_table",
+   "asset": "modern_coffee_table_01",
+   "page": "https://polyhaven.com/a/modern_coffee_table_01",
+   "file": "models/coffee_table.glb",
+   "bytes": 49188
+  },
+  {
+   "kind": "model",
+   "id": "desk",
+   "asset": "metal_office_desk",
+   "page": "https://polyhaven.com/a/metal_office_desk",
+   "file": "models/desk.glb",
+   "bytes": 68528
+  },
+  {
+   "kind": "model",
+   "id": "shelf_wall",
+   "asset": "wooden_bookshelf_worn",
+   "page": "https://polyhaven.com/a/wooden_bookshelf_worn",
+   "file": "models/shelf_wall.glb",
+   "bytes": 132284
+  },
+  {
+   "kind": "model",
+   "id": "gondola",
+   "asset": "wooden_display_shelves_01",
+   "page": "https://polyhaven.com/a/wooden_display_shelves_01",
+   "file": "models/gondola.glb",
+   "bytes": 58420
+  },
+  {
+   "kind": "model",
+   "id": "rack",
+   "asset": "steel_frame_shelves_01",
+   "page": "https://polyhaven.com/a/steel_frame_shelves_01",
+   "file": "models/rack.glb",
+   "bytes": 58568
+  },
+  {
+   "kind": "model",
+   "id": "cabinet",
+   "asset": "drawer_cabinet",
+   "page": "https://polyhaven.com/a/drawer_cabinet",
+   "file": "models/cabinet.glb",
+   "bytes": 100484
+  },
+  {
+   "kind": "model",
+   "id": "plant",
+   "asset": "potted_plant_02",
+   "page": "https://polyhaven.com/a/potted_plant_02",
+   "file": "models/plant.glb",
+   "bytes": 442864
+  },
+  {
+   "kind": "model",
+   "id": "pendant_light",
+   "asset": "modern_ceiling_lamp_01",
+   "page": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+   "file": "models/pendant_light.glb",
+   "bytes": 67648
+  },
+  {
+   "kind": "model",
+   "id": "pos_terminal",
+   "asset": "CashRegister_01",
+   "page": "https://polyhaven.com/a/CashRegister_01",
+   "file": "models/pos_terminal.glb",
+   "bytes": 172160
+  },
+  {
+   "kind": "model",
+   "id": "drill_press",
+   "asset": "old_drill_press",
+   "page": "https://polyhaven.com/a/old_drill_press",
+   "file": "models/drill_press.glb",
+   "bytes": 143280
+  },
+  {
+   "kind": "model",
+   "id": "tool_cart",
+   "asset": "tool_cart",
+   "page": "https://polyhaven.com/a/tool_cart",
+   "file": "models/tool_cart.glb",
+   "bytes": 161684
+  },
+  {
+   "kind": "model",
+   "id": "crate",
+   "asset": "wooden_crate_01",
+   "page": "https://polyhaven.com/a/wooden_crate_01",
+   "file": "models/crate.glb",
+   "bytes": 113468
+  },
+  {
+   "kind": "model",
+   "id": "fire_extinguisher",
+   "asset": "korean_fire_extinguisher_01",
+   "page": "https://polyhaven.com/a/korean_fire_extinguisher_01",
+   "file": "models/fire_extinguisher.glb",
+   "bytes": 205532
+  },
+  {
+   "kind": "model",
+   "id": "oven",
+   "asset": "electric_stove",
+   "page": "https://polyhaven.com/a/electric_stove",
+   "file": "models/oven.glb",
+   "bytes": 120768
+  },
+  {
+   "kind": "model",
+   "id": "range",
+   "asset": "electric_stove",
+   "page": "https://polyhaven.com/a/electric_stove",
+   "file": "models/range.glb",
+   "bytes": 120768
+  },
+  {
+   "kind": "model",
+   "id": "workbench",
+   "asset": "WoodenTable_03",
+   "page": "https://polyhaven.com/a/WoodenTable_03",
+   "file": "models/workbench.glb",
+   "bytes": 101444
+  }
+ ]
+}

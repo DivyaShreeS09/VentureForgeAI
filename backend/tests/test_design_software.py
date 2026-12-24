@@ -1,0 +1,168 @@
+from app.analysis import design_software as ds
+
+
+def doc():
+    return ds.starter(
+        ds.Brief(
+            name="Foodly", kind="marketplace", features=["Browse menu", "Track order"]
+        )
+    )
+
+
+def codes(d):
+    return {i.code for i in ds.check(d)}
+
+
+def test_starter_is_connected_and_has_no_errors():
+    d = doc()
+    assert [i for i in ds.check(d) if i.severity == "error"] == []
+    assert ds.reachable(d) == {s.id for s in d.screens}
+    assert d.start == d.screens[0].id and d.journeys
+
+
+def test_operations_edit_and_link_screens():
+    d = doc()
+    out = ds.apply_operations(
+        d,
+        [
+            {"op": "add_screen", "name": "Offers"},
+            {
+                "op": "add_component",
+                "screen": "screen-1",
+                "type": "button",
+                "text": "Offers",
+                "target": "screen-6",
+            },
+        ],
+    )
+    assert not out.refused and len(out.applied) == 2
+    assert "screen-6" in ds.reachable(out.document)
+    assert len(d.screens) == 5  # the original is untouched
+
+
+def test_bad_operations_are_refused_and_good_ones_still_apply():
+    out = ds.apply_operations(
+        doc(),
+        [
+            {
+                "op": "link_component",
+                "screen": "screen-1",
+                "id": "c-1",
+                "target": "nowhere",
+            },
+            {"op": "run_code", "code": "import os"},
+            {"op": "rename_screen", "id": "screen-1", "name": "Start"},
+        ],
+    )
+    assert len(out.refused) == 2 and out.applied == ["Renamed the screen to Start."]
+    assert out.document.screens[0].name == "Start"
+
+
+def test_removing_a_screen_clears_links_navigation_and_journeys():
+    d = doc()
+    target = d.journeys[0].steps[1]
+    out = ds.apply_operations(d, [{"op": "remove_screen", "id": target}]).document
+    assert target not in {c.target for s in out.screens for c in s.components}
+    assert target not in {i.screen for i in out.navigation.items}
+    assert out.journeys == []
+    assert "broken_link" not in codes(out)
+
+
+def test_checks_name_real_problems():
+    d = doc()
+    d.screens[0].components[2].target = "ghost"
+    d.screens.append(ds.Screen(id="lonely", name="Lonely"))
+    d.screens[1].components.append(ds.Component(id="x1", type="input"))
+    found = codes(d)
+    assert {"broken_link", "unreachable", "empty_screen", "unlabelled"} <= found
+
+
+def test_journey_gap_is_reported():
+    d = doc()
+    d.navigation = ds.Navigation(kind="none")
+    d.journeys.append(
+        ds.Journey(
+            id="j",
+            name="Odd",
+            steps=[d.screens[1].id, d.screens[0].id][::-1] + [d.screens[2].id],
+        )
+    )
+    assert "journey_gap" in codes(d)
+
+
+def test_starter_uses_the_briefs_own_wording_instead_of_filler():
+    d = ds.starter(
+        ds.Brief(
+            name="Study Planner",
+            features=["Plan a week"],
+            summary="Plan study sessions around exams.",
+            sample_entries=["Algebra revision, 45 min", "Essay outline, 30 min"],
+        )
+    )
+    texts = [c.text for s in d.screens for c in s.components]
+    assert "Plan study sessions around exams." in texts
+    lists = [c for s in d.screens for c in s.components if c.type == "list"]
+    assert lists[0].items == ["Algebra revision, 45 min", "Essay outline, 30 min"]
+    assert "Describe what this app does" not in " ".join(texts)
+
+
+def test_starter_plans_requirements_and_a_default_architecture():
+    d = doc()
+    assert [r.title for r in d.requirements] == ["Browse menu", "Track order"]
+    assert all(r.screens for r in d.requirements)
+    assert [v.kind for v in d.services] == ["app", "api", "database"]
+    assert "unplaced" not in "".join(codes(d))
+
+
+def test_data_model_and_services_are_edited_with_checked_operations():
+    d = doc()
+    out = ds.apply_operations(
+        d,
+        [
+            {"op": "add_entity", "name": "Customer", "fields": ["email: text"]},
+            {
+                "op": "add_entity",
+                "name": "Order",
+                "fields": ["total: number"],
+                "links": [{"to": "entity-1", "kind": "has_one"}],
+            },
+            {"op": "add_service", "name": "Payments", "kind": "external", "uses": []},
+            {
+                "op": "set_stack",
+                "layer": "Frontend",
+                "choice": "Vue",
+                "why": "team skill",
+            },
+            {"op": "add_entity", "name": "Bad", "links": [{"to": "entity-99"}]},
+        ],
+    )
+    d = out.document
+    assert [e.name for e in d.entities] == ["Customer", "Order"]
+    assert [c.choice for c in d.stack if c.layer == "Frontend"] == ["Vue"]
+    assert out.refused and "already exist" in out.refused[0]["reason"]
+
+
+def test_removing_an_item_removes_what_pointed_at_it_and_checks_find_gaps():
+    d = ds.apply_operations(
+        doc(),
+        [
+            {"op": "add_entity", "name": "Customer", "fields": ["email: text"]},
+            {"op": "add_requirement", "title": "Reorder", "screens": []},
+            {"op": "remove_plan_item", "kind": "service", "id": "service-3"},
+        ],
+    ).document
+    assert all("service-3" not in v.uses for v in d.services)
+    assert {"requirement_unplaced", "no_database"} <= codes(d)
+
+
+def test_the_build_plan_counts_the_data_model_and_services_as_assumptions():
+    d = doc()
+    before = ds.build_plan(d)["total_hours"]
+    d = ds.apply_operations(
+        d, [{"op": "add_entity", "name": "Customer", "fields": ["a: text"]}]
+    ).document
+    plan = ds.build_plan(d)
+    assert plan["total_hours"] > before
+    assert any(
+        m["title"] == "Build the data model and services" for m in plan["milestones"]
+    )

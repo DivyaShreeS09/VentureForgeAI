@@ -1,0 +1,42 @@
+# Deployment
+
+The full application runs on one computer (see the README). The hosted version uses only free plans and has the limits listed below.
+
+| Part | Service | Free plan limit |
+|---|---|---|
+| Website | Vercel Hobby | Non-commercial use |
+| API | Render Free, 512 MB | Sleeps after 15 idle minutes; about a minute to wake |
+| Database | Neon Free, PostgreSQL 17 | 1 GB of storage |
+| Assistant | Cloudflare Workers AI, `@cf/qwen/qwen3-30b-a3b-fp8` | 10,000 neurons a day; stops until 00:00 UTC, never bills |
+
+```mermaid
+flowchart LR
+    B[Browser] --> V[Vercel: website and films]
+    V -->|/api| R[Render: FastAPI]
+    R --> N[(Neon PostgreSQL)]
+    R --> C[Cloudflare Workers AI]
+```
+
+The browser only talks to the website's own address; Vercel passes `/api` on to Render, so the session cookie stays same-site.
+
+## Setting it up
+
+1. **Neon:** create a project and copy its direct (not pooled) connection string.
+2. **Cloudflare:** create an API token that can only use Workers AI, and copy the account ID.
+3. **Render:** create a Blueprint from `render.yaml` and enter `DATABASE_URL`, `HOSTED_AI_API_KEY` and `HOSTED_AI_BASE_URL` (`https://api.cloudflare.com/client/v4/accounts/<account id>/ai/v1`). Migrations run at each start.
+4. **Vercel:** import the repository with `frontend` as the root directory. `frontend/vercel.json` holds the build settings, the `/api` rewrite and the security headers. If either address differs, change it there, in `frontend/index.html` and in `BACKEND_CORS_ORIGINS`.
+5. **Place index:** import it locally, then copy the three tables. This only reads the local database.
+
+```bash
+pg_dump "$LOCAL_DATABASE_URL" --data-only --no-owner -t geo_datasets -t geo_places -t geo_names | psql "$DATABASE_URL"
+```
+
+`APP_ENV=production` refuses to start without secure cookies and a real database password, and hides the API documentation.
+
+## Differences from the local version
+
+- Assistant messages go to Cloudflare instead of staying on the computer. The page says so.
+- The hosted model is not the one the local results in the README were measured with.
+- Voice typing needs the local speech worker and is unavailable online.
+- Evidence files are limited to 2 MB each and 10 MB per venture.
+- Analyses run inside the API process, so a restart ends one in progress.

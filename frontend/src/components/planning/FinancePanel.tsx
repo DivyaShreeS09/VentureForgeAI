@@ -1,0 +1,354 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import * as api from "../../services/api";
+import { Button } from "../../primitives/Button";
+import { useLanguage } from "../../context/LanguageContext";
+import { budgetWords } from "../../discovery/questions";
+import { useGuide } from "../../hooks/useGuide";
+import type { CostLine, FinanceDocument, FinanceInputs, FinanceResult, VersionInfo } from "../../types/planning";
+import { CashChart } from "./CashChart";
+import { Loading, Figure, Meter, Panel } from "../../primitives/Workspace";
+import { Field, Notice, NumberInput, describeError, downloadText, inputClass, inr, toCsv } from "./ui";
+
+const EMPTY: FinanceInputs = {
+  one_time_costs: [],
+  monthly_fixed_costs: [],
+  price_per_unit: null,
+  variable_cost_per_unit: 0,
+  units_per_month: null,
+  opening_cash: 0,
+  working_capital_months: 2,
+  emergency_reserve_months: 1,
+  tax_rate: 0,
+  horizon_months: 12,
+  ramp_months: 3,
+  start_fraction: 0.4,
+  monthly_growth: 0,
+  other_variable_share: 0,
+};
+
+const SCENARIOS = ["conservative", "expected", "optimistic"] as const;
+
+function LineEditor({
+  title,
+  lines,
+  onChange,
+  disabled,
+}: {
+  title: string;
+  lines: CostLine[];
+  onChange: (lines: CostLine[]) => void;
+  disabled: boolean;
+}) {
+  const { t } = useLanguage();
+  const set = (i: number, patch: Partial<CostLine>) => onChange(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-forge-2 text-forge-text">{title}</legend>
+      {lines.map((line, i) => (
+        <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 border-t border-forge-text/[.08] pt-2 first:border-t-0 first:pt-0">
+          <Field label={t("Item")} className="col-span-3">
+            <input className={inputClass} disabled={disabled} value={line.name} onChange={(e) => set(i, { name: e.target.value })} />
+          </Field>
+          <Field label={t("Amount (₹)")}>
+            <input
+              type="number"
+              min={0}
+              className={inputClass}
+              disabled={disabled}
+              value={line.amount}
+              onChange={(e) => set(i, { amount: Number(e.target.value) })}
+            />
+          </Field>
+          <Field label={t("Source")}>
+            <select className={inputClass} disabled={disabled} value={line.source} onChange={(e) => set(i, { source: e.target.value as CostLine["source"] })}>
+              <option value="user_entered">{t("My figure")}</option>
+              <option value="estimate">{t("My estimate")}</option>
+              <option value="quote">{t("Supplier quote")}</option>
+            </select>
+          </Field>
+          <Button variant="ghost" type="button" disabled={disabled} onClick={() => onChange(lines.filter((_, j) => j !== i))} aria-label={`${t("Remove")} ${line.name || t("item")}`}>
+            ✕
+          </Button>
+        </div>
+      ))}
+      <Button variant="secondary" type="button" disabled={disabled} onClick={() => onChange([...lines, { name: "", amount: 0, essential: true, source: "user_entered" }])}>
+        {t("Add a line")}
+      </Button>
+    </fieldset>
+  );
+}
+
+/** The four figures a founder asks for first. */
+function KeyFigures({ result }: { result: FinanceResult }) {
+  const { t } = useLanguage();
+  const c = result.capital;
+  const short = c.surplus_or_shortfall < 0;
+  return (
+    <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <Figure label={t("Capital needed")} value={inr(c.total)} note={`${inr(c.one_time_costs)} ${t("up front")}`} />
+      <Figure label={t("Funds available")} value={inr(c.available)} note={c.total > 0 ? `${Math.round((c.available / c.total) * 100)}% ${t("covered")}` : undefined} />
+      <Figure label={short ? t("Shortfall") : t("Left over")} value={inr(Math.abs(c.surplus_or_shortfall))} tone={short ? "text-forge-risk" : "text-forge-confirmed"} />
+      <Figure
+        label={t("Break-even")}
+        value={result.break_even?.available ? (result.break_even.units_per_month ?? 0).toLocaleString("en-IN") : "—"}
+        note={result.break_even?.available ? `${t("sales a month")} (≈ ${inr(result.break_even.revenue_per_month ?? 0)})` : result.break_even?.reason}
+      />
+    </dl>
+  );
+}
+
+function Results({ result }: { result: FinanceResult }) {
+  const { t } = useLanguage();
+  const c = result.capital;
+  const flow = result.cash_flow;
+  const monthEnds = (s: (typeof SCENARIOS)[number]) => flow![s].months.map((m) => m.cash_at_end);
+  return (
+    <div className="space-y-4" aria-live="polite">
+      {result.missing_inputs.length > 0 && (
+        <Notice tone="warn">{t("Still needed for a full picture")}: {result.missing_inputs.join(", ")}.</Notice>
+      )}
+      {flow && (
+        <Panel title={t("Cash at the end of each month, in three planning scenarios")}>
+          <CashChart series={Object.fromEntries(SCENARIOS.map((s) => [s, monthEnds(s)]))} />
+          <dl className="mt-4 grid gap-px overflow-hidden rounded-forge-md bg-forge-text/[.1] sm:grid-cols-3">
+            {SCENARIOS.map((s) => {
+              const cash = monthEnds(s);
+              const end = cash[cash.length - 1];
+              return (
+                <div key={s} className="bg-forge-surface-1 px-4 py-3">
+                  <dt className="text-forge-1 capitalize text-forge-text-tertiary">{t(s)}</dt>
+                  <dd className={`text-forge-4 font-semibold tabular-nums ${end < 0 ? "text-forge-risk" : "text-forge-text"}`}>{inr(end)}</dd>
+                  <dd className="text-forge-1 text-forge-text-tertiary">{t("Month")} {cash.length} · {t("lowest")} {inr(Math.min(...cash))}</dd>
+                  {flow[s].cash_runs_out_in_month && (
+                    <dd className="text-forge-1 text-forge-risk">{t("cash runs out in month")} {flow[s].cash_runs_out_in_month}</dd>
+                  )}
+                </div>
+              );
+            })}
+          </dl>
+          <details className="mt-3">
+            <summary className="min-h-[44px] cursor-pointer py-2 text-forge-2 text-forge-text">{t("Month-by-month table")}</summary>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-forge-1 tabular-nums">
+                <caption className="sr-only">{t("Cash at the end of each month, in three planning scenarios")}</caption>
+                <thead>
+                  <tr className="text-forge-text-tertiary">
+                    <th scope="col" className="py-1 pr-3">{t("Month")}</th>
+                    {SCENARIOS.map((s) => <th key={s} scope="col" className="py-1 pr-3 capitalize">{t(s)}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {flow.expected.months.map((m, i) => (
+                    <tr key={m.month} className="border-t border-forge-text/[.08]">
+                      <th scope="row" className="py-1 pr-3 font-normal">{m.month}</th>
+                      {SCENARIOS.map((s) => {
+                        const cash = flow[s].months[i].cash_at_end;
+                        return <td key={s} className={`py-1 pr-3 ${cash < 0 ? "text-forge-risk" : ""}`}>{inr(cash)}</td>;
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </Panel>
+      )}
+      <Panel title={t("What the capital is for")}>
+        <Meter
+          label={t("Capital needed")}
+          parts={[
+            { label: t("Setup (one-time)"), value: c.one_time_costs, display: inr(c.one_time_costs) },
+            { label: t("Working capital"), value: c.working_capital, display: inr(c.working_capital) },
+            { label: t("Emergency reserve"), value: c.emergency_reserve, display: inr(c.emergency_reserve) },
+          ]}
+        />
+        {result.procurement_included && (
+          <p className="mt-3 text-forge-1 text-forge-text-secondary">
+            {t("Includes your chosen procurement options")}: {inr(result.procurement_included.one_time)} {t("up front")}, {inr(result.procurement_included.monthly)} {t("a month")}.
+            {result.procurement_included.needs_a_quote.length > 0 && ` ${t("Still needs a price")}: ${result.procurement_included.needs_a_quote.join(", ")}.`}
+          </p>
+        )}
+      </Panel>
+      {result.fit_to_budget && !result.fit_to_budget.fits && result.fit_to_budget.steps.length > 0 && (
+        <Panel title={t("Ways to fit your budget")}>
+          <ul className="divide-y divide-forge-text/[.08] text-forge-2 text-forge-text-secondary">
+            {result.fit_to_budget.steps.map((s) => (
+              <li key={s.action} className="flex flex-wrap justify-between gap-x-4 py-2">
+                <span>{s.action}{s.reduces_safety_margin ? ` (${t("reduces your safety margin")})` : ""}</span>
+                <span className="tabular-nums text-forge-text">{t("saves")} {inr(s.saves)}</span>
+              </li>
+            ))}
+          </ul>
+          {result.fit_to_budget.still_short_by > 0 && (
+            <p className="mt-2 text-forge-1 text-forge-risk">{t("Still short by")} {inr(result.fit_to_budget.still_short_by)}.</p>
+          )}
+        </Panel>
+      )}
+      <p className="text-forge-1 text-forge-text-tertiary">{result.cost_sources.note} {t("These are planning ranges from your figures, not forecasts.")}</p>
+    </div>
+  );
+}
+
+/** The calculated figures as a spreadsheet: the same numbers the page shows, nothing added. */
+function exportFigures(r: FinanceResult) {
+  const rows: (string | number | null | undefined)[][] = [
+    ["Figure", "Amount (INR)"],
+    ["Startup costs", r.capital.one_time_costs],
+    ["Working capital", r.capital.working_capital],
+    ["Emergency reserve", r.capital.emergency_reserve],
+    ["Capital needed", r.capital.total],
+    ["Money available", r.capital.available],
+    ["Surplus or shortfall", r.capital.surplus_or_shortfall],
+    ["Break-even units per month", r.break_even?.units_per_month],
+    ["Break-even revenue per month", r.break_even?.revenue_per_month],
+  ];
+  for (const [name, flow] of Object.entries(r.cash_flow ?? {})) {
+    rows.push([], [`Cash at the end of each month: ${name} scenario`], ["Month", "Cash (INR)"]);
+    flow.months.forEach((m, i) => rows.push([i + 1, m.cash_at_end]));
+  }
+  downloadText("finance-figures.csv", toCsv(rows), "text/csv");
+}
+
+export function FinancePanel({ startupId, canWrite: mayWrite }: { startupId: string; canWrite: boolean }) {
+  const { t } = useLanguage();
+  const [doc, setDoc] = useState<FinanceDocument>({ inputs: EMPTY, include_procurement: true });
+  const [result, setResult] = useState<FinanceResult | null>(null);
+  const said = useGuide(startupId)?.discovery?.budget ?? null;
+  const budget = budgetWords(said) ? said : null;
+  // Editing before the saved plan arrives would be overwritten by it.
+  const canWrite = mayWrite && result !== null;
+  const [versions, setVersions] = useState<VersionInfo[]>([]);
+  const [saved, setSaved] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Only the newest load may write, so a slow earlier reply cannot overwrite what was typed since.
+  const newest = useRef(0);
+  const load = useCallback(async () => {
+    const mine = ++newest.current;
+    try {
+      const view = await api.getFinance(startupId);
+      if (mine !== newest.current) return;
+      setDoc({ ...view.document, inputs: { ...EMPTY, ...view.document.inputs } });
+      setResult(view.result);
+      setVersions(view.versions);
+      setSaved(view.saved?.version ?? null);
+    } catch (e) {
+      setError(describeError(e));
+    }
+  }, [startupId]);
+  useEffect(() => void load(), [load]);
+
+  const set = (patch: Partial<FinanceInputs>) => {
+    setDoc((d) => ({ ...d, inputs: { ...d.inputs, ...patch } }));
+    setEdits((n) => n + 1);
+  };
+  // The figures follow what is typed: a short pause after the last edit, then the same calculation
+  // the Recalculate button runs. Nothing is saved until Save.
+  const [edits, setEdits] = useState(0);
+  const latest = useRef(doc);
+  latest.current = doc;
+  useEffect(() => {
+    if (edits === 0) return;
+    const timer = window.setTimeout(() => {
+      api.calculateFinance(startupId, latest.current).then((r) => setResult(r.result), (e) => setError(describeError(e)));
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [edits, startupId]);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (e) {
+      setError(describeError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const calculate = () => run(async () => setResult((await api.calculateFinance(startupId, doc)).result));
+  const save = () =>
+    run(async () => {
+      const view = await api.saveFinance(startupId, doc);
+      setResult(view.result);
+      setVersions(view.versions);
+      setSaved(view.saved?.version ?? null);
+    });
+  const restore = (version: number) =>
+    run(async () => {
+      const view = await api.restoreFinance(startupId, version);
+      setDoc({ ...view.document, inputs: { ...EMPTY, ...view.document.inputs } });
+      setResult(view.result);
+      setVersions(view.versions);
+      setSaved(view.saved?.version ?? null);
+    });
+
+  const i = doc.inputs;
+  return (
+    <section aria-labelledby="finance-heading" className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="max-w-2xl">
+          <h2 id="finance-heading" className="text-forge-4 font-semibold tracking-tight text-forge-text lg:sr-only">{t("Finance")}</h2>
+          <p className="text-forge-1 text-forge-text-tertiary">
+            {t("Every number here is calculated from the figures you enter, by fixed arithmetic. Nothing is looked up or guessed, and nothing here is a forecast or a promise of profit.")}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {saved && <span className="text-forge-1 text-forge-text-tertiary">{t("Saved version")} {saved}</span>}
+          <Button variant="secondary" type="button" disabled={!result} onClick={() => result && exportFigures(result)}>{t("Export figures (CSV)")}</Button>
+          <Button variant="secondary" type="button" onClick={calculate} disabled={busy}>{t("Recalculate")}</Button>
+          {canWrite && <Button type="button" onClick={save} disabled={busy}>{t("Save this version")}</Button>}
+        </div>
+      </div>
+      {error && <Notice tone="error">{error}</Notice>}
+      {result && <KeyFigures result={result} />}
+      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+        <div className="space-y-4">
+          <Panel title={t("Pricing and volume")}>
+            <div className="space-y-3">
+              <NumberInput label={t("Price per sale (₹)")} value={i.price_per_unit} onChange={(v) => set({ price_per_unit: v })} disabled={!canWrite} />
+              <NumberInput label={t("Cost to make one sale (₹)")} value={i.variable_cost_per_unit} onChange={(v) => set({ variable_cost_per_unit: v ?? 0 })} disabled={!canWrite} />
+              <NumberInput label={t("Sales per month once running")} value={i.units_per_month} onChange={(v) => set({ units_per_month: v })} disabled={!canWrite} />
+            </div>
+          </Panel>
+          <Panel title={t("Funding and reserves")}>
+            <div className="space-y-3">
+              <NumberInput label={t("Money you have (₹)")} value={i.opening_cash} onChange={(v) => set({ opening_cash: v ?? 0 })} disabled={!canWrite} />
+              {budget && (
+                <p className="text-forge-1 text-forge-text-secondary">
+                  {t("Startup budget you gave")}: {t(budgetWords(budget))}. {t("This is a limit, not money you have confirmed.")}
+                  {budget.kind === "amount" && budget.currency === "INR" && canWrite && i.opening_cash === 0 && <button type="button" className="ml-1 min-h-[44px] text-forge-accent underline underline-offset-4" onClick={() => set({ opening_cash: budget.minimum ?? 0 })}>{t("I have this money")}</button>}
+                </p>
+              )}
+              <div className="grid grid-cols-2 items-end gap-3">
+                <NumberInput label={t("Months of working capital")} value={i.working_capital_months} onChange={(v) => set({ working_capital_months: v ?? 0 })} disabled={!canWrite} />
+                <NumberInput label={t("Months of emergency reserve")} value={i.emergency_reserve_months} onChange={(v) => set({ emergency_reserve_months: v ?? 0 })} disabled={!canWrite} />
+              </div>
+            </div>
+          </Panel>
+          <Panel><LineEditor title={t("One-time costs")} lines={i.one_time_costs} onChange={(l) => set({ one_time_costs: l })} disabled={!canWrite} /></Panel>
+          <Panel><LineEditor title={t("Fixed monthly costs")} lines={i.monthly_fixed_costs} onChange={(l) => set({ monthly_fixed_costs: l })} disabled={!canWrite} /></Panel>
+          <label className="flex min-h-[44px] items-center gap-2 text-forge-2 text-forge-text">
+            <input type="checkbox" checked={doc.include_procurement} onChange={(e) => { setDoc({ ...doc, include_procurement: e.target.checked }); setEdits((n) => n + 1); }} disabled={!canWrite} />
+            {t("Add my chosen procurement options")}
+          </label>
+          {versions.length > 1 && canWrite && (
+            <details>
+              <summary className="min-h-[44px] cursor-pointer py-2 text-forge-2 text-forge-text">{t("Earlier versions")}</summary>
+              <ul className="space-y-1 text-forge-1 text-forge-text-secondary">
+                {versions.slice(1).map((v) => (
+                  <li key={v.version} className="flex items-center justify-between gap-2">
+                    <span>v{v.version} · {new Date(v.created_at).toLocaleDateString()} · {v.summary.slice(0, 70)}</span>
+                    <Button variant="ghost" type="button" onClick={() => restore(v.version)} disabled={busy}>{t("Restore")}</Button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+        <div className="min-w-0">{result ? <Results result={result} /> : <Loading />}</div>
+      </div>
+    </section>
+  );
+}

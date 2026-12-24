@@ -1,0 +1,105 @@
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import type { Mesh } from "three";
+import { Canvas } from "@react-three/fiber";
+import { ContactShadows, Environment, Lightformer, OrbitControls, TransformControls } from "@react-three/drei";
+import { useStageColour } from "../../theme/ThemeProvider";
+import type { Part, Product } from "../../types/product";
+import { LOOK, radians, shapeOf } from "./productGeometry";
+import { bounds, positions, sizeOf } from "./productMath";
+
+function PartMesh({ part, size, at, selected, seeThrough, onSelect, onMesh }: { onMesh?: (mesh: Mesh | null) => void; part: Part; size: [number, number, number]; at: [number, number, number]; selected: boolean; seeThrough: boolean; onSelect: () => void }) {
+  const [w, d, h] = size;
+  const geometry = useMemo(() => shapeOf({ shape: part.shape, axis: part.axis } as Part, [w, d, h]), [part.shape, part.axis, w, d, h]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const look = LOOK[part.material];
+  const opacity = seeThrough ? 0.35 : look.opacity ?? 1;
+  return (
+    <mesh ref={onMesh} castShadow={!seeThrough} receiveShadow geometry={geometry} position={at} rotation={radians(part)} onClick={(e) => { e.stopPropagation(); onSelect(); }}>
+      <meshStandardMaterial color={look.color} metalness={look.metalness} roughness={look.roughness} transparent={opacity < 1} depthWrite={opacity === 1} opacity={opacity} emissive={selected ? "#e0a31e" : "#000000"} emissiveIntensity={selected ? 0.35 : 0} />
+    </mesh>
+  );
+}
+
+export type Tool = "translate" | "rotate" | "scale";
+
+interface Props {
+  /** Null hides the handles (previews and view-only). */
+  tool: Tool | null;
+  /** Called once, when a handle is let go. */
+  onEdit: (id: string, change: Partial<Part>) => void;
+  product: Product;
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  /** 0 = assembled, 1 = fully exploded. */
+  explode: number;
+  /** Only parts up to this assembly step are drawn. */
+  upToStep: number;
+}
+
+/** The product at 1 unit = 1 mm, scaled so a typical product fills the view. */
+export default function ProductViewport({ product, selectedId, onSelect, explode, upToStep, tool, onEdit }: Props) {
+  const stage = useStageColour();
+  const pos = useMemo(() => positions(product), [product]);
+  const [mesh, setMesh] = useState<Mesh | null>(null);
+  const gizmo = useRef<ComponentRef<typeof TransformControls>>(null);
+  const picked = product.parts.find((p) => p.id === selectedId);
+  const letGo = () => {
+    if (!mesh || !picked) return;
+    const places = (v: number, digits: number) => Number(v.toFixed(digits));
+    if (tool === "translate") {
+      const from = pos[picked.id].map((v, k) => v + picked.explode[k] * explode);
+      onEdit(picked.id, { at: mesh.position.toArray().map((v, k) => places(picked.at[k] + v - from[k], 1)) as Part["at"] });
+    } else if (tool === "rotate") {
+      onEdit(picked.id, { rotate: [mesh.rotation.x, mesh.rotation.y, mesh.rotation.z].map((r) => Math.round((r * 180) / Math.PI)) as Part["rotate"] });
+    } else {
+      // Sizes are kept as width, depth, height; the drawing's axes are x, height, z. Only a size
+      // that changed becomes a plain number, so the others keep their formulas.
+      const grown = [mesh.scale.x, mesh.scale.z, mesh.scale.y].map(Math.abs);
+      const now = sizeOf(product, picked);
+      mesh.scale.set(1, 1, 1);
+      onEdit(picked.id, { size: picked.size.map((s, k) => (Math.abs(grown[k] - 1) < 0.005 ? s : Math.max(1, places(now[k] * grown[k], 1)))) as Part["size"] });
+    }
+  };
+  // Centre and scale on the fully exploded product so the view does not jump as the slider moves,
+  // and only when parts come or go, so it does not jump under the hand that is moving one.
+  const contents = product.parts.map((p) => p.id).join();
+  const { centre, scale } = useMemo(() => {
+    const lo = [Infinity, Infinity, Infinity];
+    const hi = [-Infinity, -Infinity, -Infinity];
+    const boxes = bounds(product);
+    for (const p of product.parts) {
+      const [low, high] = boxes[p.id];
+      for (let k = 0; k < 3; k++) {
+        lo[k] = Math.min(lo[k], low[k] + Math.min(0, p.explode[k]));
+        hi[k] = Math.max(hi[k], high[k] + Math.max(0, p.explode[k]));
+      }
+    }
+    if (!product.parts.length) return { centre: [0, 0, 0], scale: 0.01 };
+    return { centre: lo.map((l, k) => (l + hi[k]) / 2), scale: 2.2 / Math.max(50, ...hi.map((h, k) => h - lo[k])) };
+  }, [contents]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A part with something inside it is drawn see-through, or its contents would be hidden.
+  const filled = useMemo(() => new Set(product.parts.filter((p) => p.side === "inside").map((p) => p.parent)), [product]);
+  const visible = product.parts.filter((p) => p.step <= upToStep);
+  return (
+    <Canvas shadows dpr={[1, 2]} camera={{ position: [2.95, 2.15, 2.95], fov: 40 }} gl={{ antialias: true, powerPreference: "high-performance" }} aria-label="3D view of the product" onPointerMissed={() => !(gizmo.current as { axis?: string | null } | null)?.axis && onSelect(null)}>
+      <color attach="background" args={[stage]} />
+      <Environment resolution={128}>
+        <Lightformer form="rect" intensity={2} position={[0, 4, 2]} scale={[8, 4, 1]} />
+        <Lightformer form="rect" intensity={1} position={[-4, 1, -2]} scale={[4, 4, 1]} />
+      </Environment>
+      <directionalLight position={[3, 5, 2]} intensity={1.2} castShadow shadow-mapSize={[1024, 1024]} />
+      <group scale={scale} position={[-centre[0] * scale, -centre[1] * scale, -centre[2] * scale]}>
+        {visible.map((p) => (
+          <PartMesh key={p.id} onMesh={p.id === selectedId ? setMesh : undefined} part={p} size={sizeOf(product, p)} selected={p.id === selectedId} seeThrough={filled.has(p.id)} onSelect={() => onSelect(p.id)}
+            at={pos[p.id].map((v, k) => v + p.explode[k] * explode) as [number, number, number]} />
+        ))}
+      </group>
+      {tool && mesh && picked && visible.includes(picked) && (
+        <TransformControls ref={gizmo} object={mesh} mode={tool} size={0.8} space={tool === "translate" ? "world" : "local"} rotationSnap={Math.PI / 36} onMouseUp={letGo} />
+      )}
+      <ContactShadows position={[0, -1.15, 0]} opacity={0.35} scale={6} blur={2.5} far={3} />
+      <gridHelper args={[6, 24, "#8d877a", "#6f6a60"]} position={[0, -1.15, 0]} />
+      <OrbitControls makeDefault enableDamping target={[0, 0.12, 0]} />
+    </Canvas>
+  );
+}

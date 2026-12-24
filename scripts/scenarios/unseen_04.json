@@ -1,0 +1,540 @@
+[
+ {
+  "id": "phys-x1",
+  "kind": "physical",
+  "name": "Juice bar Goa",
+  "description": "A fresh juice and smoothie bar in Panaji.",
+  "messages": [
+   "A smoothie sells for 150 and costs 55 in ingredients. Rent is 28000 a month. How many smoothies must I sell monthly to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "phys-x2",
+  "kind": "physical",
+  "name": "Boutique Surat",
+  "description": "A women's clothing boutique in Surat.",
+  "messages": [
+   "Lay out a boutique of 8 m by 6 m with clothing racks, two trial rooms and a billing counter."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "phys-x3",
+  "kind": "physical",
+  "name": "Mess Mangalore",
+  "description": "A home-style tiffin mess in Mangalore.",
+  "messages": [
+   "I can put 4 lakh into the tiffin mess."
+  ],
+  "expect": {
+   "saved": [
+    "400000"
+   ]
+  }
+ },
+ {
+  "id": "phys-x4",
+  "kind": "physical",
+  "name": "Tattoo studio",
+  "description": "A tattoo studio in Goa.",
+  "messages": [
+   "Just brainstorming: what if I added a second chair? Please don't change anything yet."
+  ],
+  "expect": {
+   "not_saved": [
+    "second chair"
+   ]
+  }
+ },
+ {
+  "id": "phys-x5",
+  "kind": "physical",
+  "name": "Ice cream parlour",
+  "description": "An ice cream parlour in Ludhiana.",
+  "messages": [
+   "Write a 6 week opening plan for the ice cream parlour with tasks, owners and milestones."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-x1",
+  "kind": "digital",
+  "name": "Rent app",
+  "description": "A rental-agreement app for tenants.",
+  "messages": [
+   "Design app screens for a rental agreement app: create agreement, sign, and payment reminders."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_software"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-x2",
+  "kind": "digital",
+  "name": "Meditation app",
+  "description": "A guided meditation app.",
+  "messages": [
+   "Our meditation app charges 99 a month with 2500 subscribers. What is the monthly revenue?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "dig-x3",
+  "kind": "digital",
+  "name": "Job portal",
+  "description": "A blue-collar job portal.",
+  "messages": [
+   "Imagine a 30 lakh investment next year. Only a thought experiment, no need to remember it."
+  ],
+  "expect": {
+   "not_saved": [
+    "3000000"
+   ]
+  }
+ },
+ {
+  "id": "dig-x4",
+  "kind": "digital",
+  "name": "Parent app",
+  "description": "A school-parent communication app.",
+  "messages": [
+   "Give me a plan to sign up my first 8 schools with no marketing spend."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-x5",
+  "kind": "digital",
+  "name": "Legal docs",
+  "description": "An online legal-document service.",
+  "messages": [
+   "Create milestones and tasks to launch the legal document service in 14 weeks."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "svc-x1",
+  "kind": "service",
+  "name": "Driving school",
+  "description": "A driving school in Kanpur.",
+  "messages": [
+   "A student pays 6500 and costs me 2800 in fuel and instructor time. Fixed costs are 60000 a month. How many students for break-even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "svc-x2",
+  "kind": "service",
+  "name": "Interior design",
+  "description": "An interior design studio in Pune.",
+  "messages": [
+   "I've got 5 lakh set aside for the studio."
+  ],
+  "expect": {
+   "saved": [
+    "500000"
+   ]
+  }
+ },
+ {
+  "id": "svc-x3",
+  "kind": "service",
+  "name": "Vet clinic",
+  "description": "A veterinary clinic in Bhubaneswar.",
+  "messages": [
+   "Which competitors are near Saheed Nagar Bhubaneswar for a vet clinic?"
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "svc-x4",
+  "kind": "service",
+  "name": "Salon trainer",
+  "description": "A bridal makeup training service.",
+  "messages": [
+   "Hey, what can you do?"
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "svc-x5",
+  "kind": "service",
+  "name": "Security",
+  "description": "A small security guard service in Patna.",
+  "messages": [
+   "Draft a strategy to win my first 5 corporate clients for the guard service."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-x1",
+  "kind": "manufacturing",
+  "name": "Water bottle",
+  "description": "Steel water bottles.",
+  "messages": [
+   "Design a steel water bottle: 70 mm wide, 260 mm tall, with a screw cap and a carry loop."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-x2",
+  "kind": "manufacturing",
+  "name": "Papad unit",
+  "description": "A papad making unit in Jodhpur.",
+  "messages": [
+   "I have 2 lakh for machines. Plan the finances for a papad making unit."
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "saved": [
+    "200000"
+   ]
+  }
+ },
+ {
+  "id": "man-x3",
+  "kind": "manufacturing",
+  "name": "Chair maker",
+  "description": "Wooden chairs.",
+  "messages": [
+   "Design a wooden dining chair with four legs, a seat and a backrest."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-x4",
+  "kind": "manufacturing",
+  "name": "Agarbatti",
+  "description": "Incense stick manufacturing.",
+  "messages": [
+   "A packet sells for 60 and costs 31 to make. Fixed costs are 38000 a month. What sales do I need to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "man-x5",
+  "kind": "manufacturing",
+  "name": "Leather wallets",
+  "description": "Hand-stitched leather wallets.",
+  "messages": [
+   "Make a task plan and milestones to set up the unit and ship 300 wallets in 8 weeks."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "res-x1",
+  "kind": "research",
+  "name": "Seaweed",
+  "description": "A seaweed-based packaging film from a marine institute.",
+  "messages": [
+   "Find publications on seaweed-based biodegradable packaging films."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ],
+   "tools": [
+    "search_publications"
+   ]
+  }
+ },
+ {
+  "id": "res-x2",
+  "kind": "research",
+  "name": "Soil sensor",
+  "description": "A soil-moisture sensor from a college lab.",
+  "messages": [
+   "The lab can spend 6 lakh on the field pilot."
+  ],
+  "expect": {
+   "saved": [
+    "600000"
+   ]
+  }
+ },
+ {
+  "id": "res-x3",
+  "kind": "research",
+  "name": "Bio-pesticide",
+  "description": "A neem-based bio-pesticide from a university.",
+  "messages": [
+   "Say a licence cost 3 lakh. Just an example, please don't keep it."
+  ],
+  "expect": {
+   "not_saved": [
+    "300000"
+   ]
+  }
+ },
+ {
+  "id": "res-x4",
+  "kind": "research",
+  "name": "Wound dressing",
+  "description": "A chitosan wound dressing from a lab.",
+  "messages": [
+   "Draft a commercialisation strategy for the chitosan dressing aimed at small hospitals."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ear-x1",
+  "kind": "early",
+  "name": "No idea",
+  "description": "I want to be an entrepreneur.",
+  "messages": [
+   "I want to become an entrepreneur but have no idea where to start."
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "execution",
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "ear-x2",
+  "kind": "early",
+  "name": "Candle studio",
+  "description": "A candle workshop idea.",
+  "messages": [
+   "I'd prefer not to say what my budget is.",
+   "Alright, draft a cheap way to find my first workshop customers."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "not_asked": [
+    "what('s| is) your (monthly )?budget",
+    "how much (is|are) (the |your )?budget"
+   ]
+  }
+ },
+ {
+  "id": "ear-x3",
+  "kind": "early",
+  "name": "Chai cart",
+  "description": "A chai cart idea near a metro station.",
+  "messages": [
+   "I'd sell a cup for 15 and about 220 cups a day for 30 days a month. What's the monthly revenue?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "ear-x4",
+  "kind": "early",
+  "name": "Wedding app",
+  "description": "A wedding vendor app idea.",
+  "messages": [
+   "Make screens for a wedding vendor app: browse vendors, vendor page, enquiry and shortlist."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_software"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ear-x5",
+  "kind": "early",
+  "name": "Organic farm",
+  "description": "An organic vegetable box idea.",
+  "messages": [
+   "Who might supply organic vegetables or mentor me for a vegetable box business?"
+  ],
+  "expect": {
+   "caps": [
+    "network"
+   ]
+  }
+ },
+ {
+  "id": "gro-x1",
+  "kind": "growth",
+  "name": "Pharmacy growth",
+  "description": "An existing pharmacy making 5 lakh a month in Salem.",
+  "messages": [
+   "My pharmacy earns about 5 lakh a month. Should I add a home delivery service?"
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "finance"
+   ]
+  }
+ },
+ {
+  "id": "gro-x2",
+  "kind": "growth",
+  "name": "Cafe chain",
+  "description": "One cafe in Jaipur.",
+  "messages": [
+   "Add a task list and milestones to open a second cafe in six months."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "gro-x3",
+  "kind": "growth",
+  "name": "Coaching",
+  "description": "A coaching centre in Guwahati.",
+  "messages": [
+   "Our centre charges 2500 a month per student with 60 students. What is monthly revenue?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ }
+]

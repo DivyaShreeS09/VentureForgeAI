@@ -1,0 +1,637 @@
+@import "./components/landing/landing.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Two themes share one set of names, and tailwind.config.js maps them to utilities, so
+   components never hold a colour of their own. Obsidian Gold (dark) is the default; Celestial
+   Platinum (light) overrides it below. */
+:root {
+  color-scheme: dark;
+
+  --forge-canvas: #050506;
+  --forge-surface-1: #111113;
+  --forge-surface-2: #1c1b1d;
+  --forge-surface-border: rgba(226, 190, 110, 0.24);
+
+  /* Metallic gold: the main action and the current place. */
+  --forge-accent: #f2c75c;
+  --forge-accent-secondary: #d6a339;
+  --forge-accent-pressed: #b58428;
+  /* Champagne: structure, focus and selection. */
+  --forge-accent-2: #e8cf98;
+  --forge-accent-2-tint: #f4e6c4;
+  --forge-accent-2-deep: #9a7a3a;
+  /* Bronze: a quiet third metal. */
+  --forge-accent-3: #d79a66;
+  --forge-magenta-decorative: #c07f4c;
+  --forge-magenta-tint: #e9c3a0;
+
+  --forge-text: #f5f3ee;
+  --forge-text-secondary: #d5d1c8;
+  --forge-text-tertiary: #aea99d;
+  --forge-text-disabled: #726e65;
+  --forge-heading: #ffffff;
+  --forge-warm: #f7f3e9;
+  --forge-label: #f4e6c4;
+  --forge-desc: #d8d4ca;
+  --forge-desc-strong: #eae6dc;
+  --forge-helper: #b1ac9f;
+
+  --forge-confirmed: #7fd3a2;
+  --forge-notsure: #f0bd62;
+  --forge-risk: #ff9a8f;
+  --forge-info: #a9c8dc;
+
+  --forge-gold: #f2c75c;
+  --forge-gold-bright: #ffdf8f;
+  --forge-gold-light: #ffedc2;
+  --forge-gold-glow: rgba(242, 199, 92, 0.38);
+  --forge-emerald: #7fd3a2;
+  --forge-emerald-bright: #a4e6bf;
+  --forge-emerald-glow: rgba(127, 211, 162, 0.28);
+  --forge-rose: #ff9a8f;
+  --forge-rose-bright: #ffb9b0;
+  --forge-rose-glow: rgba(255, 154, 143, 0.28);
+  --forge-cyan: #cdd3d6;
+  --forge-cyan-bright: #e6eaec;
+  --forge-cyan-glow: rgba(205, 211, 214, 0.24);
+  --forge-violet: #e8cf98;
+  --forge-violet-bright: #f4e6c4;
+  --forge-violet-glow: rgba(214, 163, 57, 0.34);
+  --forge-ember: #e9a56b;
+  --forge-ember-bright: #f5c49a;
+  --forge-ember-glow: rgba(233, 165, 107, 0.28);
+  --forge-blue-bright: #c8dce8;
+
+  /* Metals. A panel is graphite with one lit edge, never a glow. */
+  --metal-panel: linear-gradient(158deg, #1b1a1b 0%, #100f11 38%, #0b0b0c 72%, #15120d 100%);
+  --metal-rim: linear-gradient(135deg, rgba(255, 226, 154, 1) 0%, rgba(226, 172, 62, 0.62) 12%, rgba(255, 255, 255, 0.09) 38%, rgba(255, 255, 255, 0.06) 64%, rgba(212, 146, 48, 0.62) 87%, rgba(255, 220, 134, 1) 100%);
+  --metal-glass: linear-gradient(158deg, #211e19 0%, #121113 45%, #0c0c0d 100%);
+  --metal-bar: linear-gradient(180deg, rgba(16, 15, 16, 0.94), rgba(6, 6, 7, 0.94));
+  --metal-gold: linear-gradient(172deg, #fff3cd 0%, #ffdf8c 18%, #f0bd4d 44%, #c98a22 62%, #e9b44a 82%, #ffe39b 100%);
+  --metal-silver: linear-gradient(172deg, #3a393c 0%, #252427 42%, #161517 60%, #2b2a2d 100%);
+  --metal-title: linear-gradient(98deg, #ffe9b0 0%, #f7c860 26%, #c98a22 48%, #ffdf8c 66%, #f0b843 84%, #fff0c4 100%);
+  --forge-elevation-1: 0 24px 48px -28px rgba(0, 0, 0, 0.95), 0 0 34px -22px rgba(242, 199, 92, 0.5);
+
+  --sky: 
+    radial-gradient(ellipse 60% 44% at 92% -8%, rgba(214, 150, 40, 0.2), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 2% 106%, rgba(190, 120, 36, 0.17), transparent 70%),
+    linear-gradient(180deg, #0a090a 0%, #050506 50%, #080706 100%);
+  --orb-light: #fff6dc;
+  --orb-mid: #8a6a3a;
+  --orb-deep: #14110e;
+  --orb-rim: #f3c258;
+  --sky-star: rgba(255, 233, 184, 0.85);
+  --sky-ring: rgba(242, 199, 92, 0.34);
+
+  --bar: linear-gradient(180deg, #ffe5a0 0%, #eab040 42%, #a4671a 100%);
+  --chart-1: #c4922e;
+  --chart-2: #219b86;
+  --chart-3: #d0603f;
+  --chart-4: #5f86d8;
+  --chart-axis: #aea99d;
+  --chart-node: #232327;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --forge-canvas: #f3f3fa;
+  --forge-surface-1: #ffffff;
+  --forge-surface-2: #f1f0f8;
+  --forge-surface-border: rgba(120, 108, 150, 0.24);
+
+  --forge-accent: #7f5600;
+  --forge-accent-secondary: #9a6a08;
+  --forge-accent-pressed: #634300;
+  --forge-accent-2: #7a5c1e;
+  --forge-accent-2-tint: #644a14;
+  --forge-accent-2-deep: #4f3a0e;
+  --forge-accent-3: #8f4f1c;
+  --forge-magenta-decorative: #9a5a28;
+  --forge-magenta-tint: #7c4418;
+
+  --forge-text: #1c1a16;
+  --forge-text-secondary: #3f3b33;
+  --forge-text-tertiary: #5f5a4e;
+  --forge-text-disabled: #969080;
+  --forge-heading: #12110e;
+  --forge-warm: #1c1a16;
+  --forge-label: #644a14;
+  --forge-desc: #3f3b33;
+  --forge-desc-strong: #28251f;
+  --forge-helper: #5f5a4e;
+
+  --forge-confirmed: #136b41;
+  --forge-notsure: #855500;
+  --forge-risk: #ab2a1c;
+  --forge-info: #2b5f7d;
+
+  --forge-gold: #7f5600;
+  --forge-gold-bright: #6c4900;
+  --forge-gold-light: #9a6a08;
+  --forge-gold-glow: rgba(190, 142, 40, 0.38);
+  --forge-emerald: #136b41;
+  --forge-emerald-bright: #0f5a36;
+  --forge-emerald-glow: rgba(19, 107, 65, 0.2);
+  --forge-rose: #ab2a1c;
+  --forge-rose-bright: #912114;
+  --forge-rose-glow: rgba(171, 42, 28, 0.2);
+  --forge-cyan: #55595c;
+  --forge-cyan-bright: #42464a;
+  --forge-cyan-glow: rgba(85, 89, 92, 0.2);
+  --forge-violet: #7a5c1e;
+  --forge-violet-bright: #644a14;
+  --forge-violet-glow: rgba(154, 106, 8, 0.24);
+  --forge-ember: #98480f;
+  --forge-ember-bright: #803b0a;
+  --forge-ember-glow: rgba(152, 72, 15, 0.2);
+  --forge-blue-bright: #2b5f7d;
+
+  --metal-panel: linear-gradient(158deg, #ffffff 0%, #fdfcff 46%, #f5f4fc 78%, #fdf9ef 100%);
+  --metal-rim: linear-gradient(135deg, rgba(222, 170, 66, 0.9) 0%, rgba(255, 255, 255, 0.95) 18%, rgba(190, 182, 222, 0.6) 46%, rgba(214, 210, 232, 0.7) 70%, rgba(222, 170, 66, 0.75) 100%);
+  --metal-glass: linear-gradient(158deg, #ffffff 0%, #f6f4fe 60%, #ecebfa 100%);
+  --metal-bar: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(244, 243, 252, 0.94));
+  --metal-gold: linear-gradient(172deg, #fff6da 0%, #ffe09a 20%, #f3c257 46%, #dba03a 62%, #f0c264 82%, #ffecb8 100%);
+  --metal-silver: linear-gradient(172deg, #ffffff 0%, #f1f0f7 42%, #dedde9 60%, #faf9fe 100%);
+  --metal-title: linear-gradient(98deg, #7a4e05 0%, #b57a14 28%, #8a5a08 48%, #c28a22 68%, #8a5a08 100%);
+  --forge-elevation-1: 0 22px 44px -28px rgba(92, 78, 140, 0.5), 0 2px 6px -3px rgba(92, 78, 140, 0.18);
+
+  --sky: 
+    radial-gradient(ellipse 60% 46% at 92% -8%, rgba(246, 206, 120, 0.4), transparent 70%),
+    radial-gradient(ellipse 52% 46% at 62% 34%, rgba(206, 198, 246, 0.42), transparent 72%),
+    radial-gradient(ellipse 50% 44% at 2% 106%, rgba(214, 206, 248, 0.6), transparent 70%),
+    linear-gradient(180deg, #fbfbff 0%, #f3f3fa 55%, #efeef8 100%);
+  --orb-light: #ffffff;
+  --orb-mid: #a79af0;
+  --orb-deep: #5a49c4;
+  --orb-rim: #e6dcff;
+  --sky-star: rgba(176, 128, 34, 0.55);
+  --sky-ring: rgba(176, 128, 34, 0.38);
+
+  --bar: linear-gradient(180deg, #e3a93c 0%, #a78ad8 52%, #6f5bd0 100%);
+  --chart-1: #a06c00;
+  --chart-2: #00897a;
+  --chart-3: #b8431f;
+  --chart-4: #3f5fb0;
+  --chart-axis: #5f5a4e;
+  --chart-node: #ffffff;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-forge-canvas font-forge-sans text-forge-text-secondary antialiased;
+}
+
+h1,
+h2,
+h3 {
+  @apply text-forge-text;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--forge-accent-2) 35%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--forge-accent-2);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  accent-color: var(--forge-accent-2);
+}
+
+select option {
+  background: var(--forge-surface-1);
+  color: var(--forge-text);
+}
+
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+@layer components {
+  .metal-panel {
+    border: 1px solid transparent;
+    background: var(--metal-panel) padding-box, var(--metal-rim) border-box;
+    box-shadow: var(--forge-elevation-1);
+  }
+
+  /* Cards laid on a picture keep their lit rim even inside another panel. */
+  .glass-card,
+  .metal-panel .glass-card {
+    border: 1px solid transparent;
+    background: var(--metal-glass) padding-box, var(--metal-rim) border-box;
+    box-shadow: var(--forge-elevation-1), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .hero-panel {
+    background: var(--sky) padding-box, var(--metal-rim) border-box;
+  }
+
+  /* A panel inside a panel is a plain inset, so surfaces never stack up. */
+  .metal-panel .metal-panel {
+    border-color: color-mix(in srgb, var(--forge-text) 11%, transparent);
+    background: color-mix(in srgb, var(--forge-text) 3.5%, transparent);
+    box-shadow: none;
+  }
+
+  .maplibregl-popup .maplibregl-popup-content {
+    border-radius: 10px;
+    background: var(--forge-surface-1);
+    color: var(--forge-text);
+    font: 500 14px/1.45 "Hanken Grotesk", sans-serif;
+    box-shadow: var(--forge-elevation-1), 0 0 0 1px var(--forge-surface-border);
+  }
+
+  .maplibregl-popup .maplibregl-popup-tip {
+    border-top-color: var(--forge-surface-1);
+    border-bottom-color: var(--forge-surface-1);
+  }
+
+  .metal-bar {
+    background: var(--metal-bar);
+    backdrop-filter: blur(14px);
+  }
+
+  /* Gold is the same metal in both themes, so the ink on it never changes. */
+  .metal-gold,
+  .metal-silver {
+    position: relative;
+    overflow: hidden;
+    background: var(--metal-gold);
+    color: #2a1b03;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.85),
+      inset 0 -2px 3px rgba(120, 72, 6, 0.4),
+      0 0 0 1px rgba(150, 98, 16, 0.55),
+      0 10px 24px -12px var(--forge-gold-glow);
+  }
+
+  .metal-silver:not([aria-pressed="true"], [aria-selected="true"]) {
+    background: var(--metal-silver);
+    color: var(--forge-text);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent),
+      inset 0 0 0 1px var(--forge-surface-border);
+  }
+
+  /* A single glint crosses a metal control on hover. */
+  .metal-gold::after,
+  .metal-silver::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.6) 50%, transparent 62%);
+    transform: translateX(-110%);
+  }
+
+  .metal-gold:hover::after,
+  .metal-silver:hover::after {
+    transform: translateX(110%);
+    transition: transform 650ms ease-out;
+  }
+
+  .metal-silver::after {
+    opacity: 0.45;
+  }
+
+  .metal-title {
+    background: var(--metal-title);
+    background-size: 200% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: var(--forge-text);
+  }
+
+  .forge-nebula {
+    background: var(--sky);
+  }
+
+  /* Fine horizontal grain, for large metal surfaces such as the navigation. */
+  .brushed {
+    background-image: repeating-linear-gradient(0deg, color-mix(in srgb, var(--forge-text) 2.4%, transparent) 0 1px, transparent 1px 3px), var(--metal-bar);
+  }
+
+  /* A panel whose rim carries a moving light. One per screen: the thing to act on. */
+  .lit-panel {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .lit-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 42%, color-mix(in srgb, var(--forge-gold) 16%, transparent) 50%, transparent 58%);
+    transform: translateX(-100%);
+  }
+
+  /* Workspace tiles and round icon seats. */
+  .icon-seat {
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    color: var(--forge-accent);
+    background: color-mix(in srgb, var(--forge-gold) 12%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--forge-gold) 34%, transparent);
+  }
+
+  /* Small text marking what a block is about; the colour comes from the caller. */
+  .forge-eyebrow {
+    @apply text-forge-1 font-semibold uppercase tracking-[0.16em];
+  }
+
+  .forge-section-title {
+    @apply text-forge-warm;
+  }
+
+  .forge-card-title {
+    @apply text-forge-2 font-medium text-forge-warm;
+  }
+
+  .forge-body {
+    @apply text-forge-desc;
+  }
+
+  .forge-body-strong {
+    @apply text-forge-desc-strong;
+  }
+
+  .forge-muted {
+    @apply text-forge-helper;
+  }
+
+  .forge-metric {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .forge-money-glow {
+    @apply text-forge-gold;
+  }
+
+  .forge-action-glow {
+    @apply text-forge-ember;
+  }
+
+  .forge-title-gold {
+    @apply metal-title;
+  }
+
+  .forge-anchor-dot,
+  .forge-anchor-ring {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 0.6em;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  .forge-anchor-ring {
+    background: none;
+    border: 1.5px solid currentColor;
+  }
+
+  .forge-section-accent {
+    display: block;
+    width: 46px;
+    height: 2px;
+    margin-top: 10px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, currentColor, transparent);
+  }
+
+  .hover-lift {
+    transition: transform 220ms ease, box-shadow 220ms ease;
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 22px 44px -24px var(--forge-violet-glow);
+  }
+}
+
+/* Orbits and glints. Only transforms and opacity move, so the compositor does the work. */
+.orbit {
+  animation: orbit-turn var(--orbit-time, 40s) linear infinite;
+  transform-origin: center;
+  transform-box: view-box;
+}
+
+.orbit-reverse {
+  animation-direction: reverse;
+}
+
+.twinkle {
+  animation: twinkle 5s ease-in-out infinite;
+}
+
+@keyframes orbit-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.panel-in {
+  animation: panel-in 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes emblem-sweep {
+  from {
+    background-position: 130% 0;
+  }
+
+  to {
+    background-position: -30% 0;
+  }
+}
+
+/* The same movement under another name, so that hovering starts it afresh. */
+@keyframes emblem-sweep-again {
+  from {
+    background-position: 130% 0;
+  }
+
+  to {
+    background-position: -30% 0;
+  }
+}
+
+@keyframes emblem-arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes light-sweep {
+  12%, 100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes trail-drift {
+  to {
+    transform: translate3d(-2.4%, 1.8%, 0) scale(1.05);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+}
+
+/* The owner's emblem. A band of light, held inside its outline by the mask, crosses it once on
+ * arrival and again when the pointer is over it. */
+:root {
+  --emblem: url("./assets/brand/emblem-dark.webp");
+  --emblem-small: url("./assets/brand/emblem-dark-small.webp");
+}
+
+[data-theme="light"] {
+  --emblem: url("./assets/brand/emblem-light.webp");
+  --emblem-small: url("./assets/brand/emblem-light-small.webp");
+}
+
+.emblem {
+  --picture: var(--emblem-small);
+  display: inline-block;
+  flex-shrink: 0;
+  background: var(--picture) center / contain no-repeat;
+}
+
+.emblem-large {
+  --picture: var(--emblem);
+}
+
+.emblem::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: linear-gradient(115deg, transparent 42%, rgb(255 246 220 / 0.7) 50%, transparent 58%) 130% 0 / 300% 100% no-repeat;
+  mask: var(--picture) center / contain no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .emblem::after {
+    animation: emblem-sweep 1.6s ease-in-out 0.5s backwards;
+  }
+
+  :is(a, button):hover > .emblem::after {
+    animation: emblem-sweep-again 1.2s ease-in-out;
+  }
+
+  .emblem-large {
+    animation: emblem-arrive 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .lit-panel::before {
+    animation: light-sweep 11s ease-in-out 1s infinite;
+  }
+
+  .trail-drift {
+    animation: trail-drift 26s ease-in-out infinite alternate;
+  }
+
+  /* Children of a row arrive one after another. */
+  .stagger > * {
+    animation: panel-in 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+  .stagger > :nth-child(2) { --i: 1; }
+  .stagger > :nth-child(3) { --i: 2; }
+  .stagger > :nth-child(4) { --i: 3; }
+  .stagger > :nth-child(5) { --i: 4; }
+  .stagger > :nth-child(6) { --i: 5; }
+  .stagger > :nth-child(7) { --i: 6; }
+  .stagger > :nth-child(n + 8) { --i: 7; }
+
+  /* Browsers without scroll timelines simply show the content in place. */
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .reveal {
+      animation: rise-in auto linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+/* ThemeProvider sets data-idle while the tab is hidden, so nothing animates unseen. */
+[data-idle] .orbit,
+[data-idle] .twinkle,
+[data-idle] .trail-drift,
+[data-idle] .lit-panel::before {
+  animation-play-state: paused;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 480ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .forge-nebula {
+    display: none;
+  }
+}
+
+input[type="file"]::file-selector-button {
+  margin-right: 0.75rem;
+  border: 1px solid var(--forge-surface-border);
+  border-radius: 8px;
+  background: var(--metal-silver);
+  color: var(--forge-text);
+  padding: 0.35rem 0.75rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* MapLibre draws its own controls in white. */
+[data-theme="dark"] .maplibregl-ctrl-group,
+[data-theme="dark"] .maplibregl-ctrl-attrib {
+  filter: invert(0.88) hue-rotate(180deg) sepia(0.2);
+}

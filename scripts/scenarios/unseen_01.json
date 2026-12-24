@@ -1,0 +1,533 @@
+[
+ {
+  "id": "phys-u1",
+  "kind": "physical",
+  "name": "Cloud Kitchen Hyderabad",
+  "description": "A delivery-only kitchen selling biryani in Hyderabad.",
+  "messages": [
+   "I sell biryani at 220 a plate, ingredients cost 95 a plate, and rent is 30000 a month. How many plates a month to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "phys-u2",
+  "kind": "physical",
+  "name": "Yoga Studio",
+  "description": "A small yoga studio.",
+  "messages": [
+   "Draw a floor layout for a 6 m by 9 m yoga studio with a reception desk, a mat area and a changing room."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout",
+    "edit_design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "phys-u3",
+  "kind": "physical",
+  "name": "Adyar Pharmacy",
+  "description": "A neighbourhood pharmacy in Adyar, Chennai.",
+  "messages": [
+   "Find other pharmacies near Adyar, Chennai and tell me how I could stand out."
+  ],
+  "expect": {
+   "caps": [
+    "research",
+    "strategy"
+   ],
+   "tools": [
+    "area_evidence"
+   ]
+  }
+ },
+ {
+  "id": "phys-u4",
+  "kind": "physical",
+  "name": "Salon Studio",
+  "description": "A hair salon in Madurai.",
+  "messages": [
+   "What if I raised the price to 150 per haircut? Don't change anything, I'm only curious."
+  ],
+  "expect": {
+   "not_saved": [
+    "150"
+   ]
+  }
+ },
+ {
+  "id": "phys-u5",
+  "kind": "physical",
+  "name": "Laundromat",
+  "description": "A self-service laundromat near a hostel area in Pune.",
+  "messages": [
+   "My budget is 8 lakh. Make a first-90-days checklist for opening the laundromat."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true,
+   "saved": [
+    "800000"
+   ]
+  }
+ },
+ {
+  "id": "dig-u1",
+  "kind": "digital",
+  "name": "Tutor Booking App",
+  "description": "An app for booking home tutors.",
+  "messages": [
+   "Design a mobile app prototype for booking tutors: search, tutor profile and booking confirmation."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_software"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-u2",
+  "kind": "digital",
+  "name": "Team Notes SaaS",
+  "description": "A team note-taking SaaS.",
+  "messages": [
+   "My SaaS charges 999 a month per team. With 40 teams, what is my monthly revenue?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "dig-u3",
+  "kind": "digital",
+  "name": "Budget App",
+  "description": "A personal budgeting app for students.",
+  "messages": [
+   "Suppose I had 50 lakh in funding, how would the plan change? It's just a thought experiment."
+  ],
+  "expect": {
+   "not_saved": [
+    "5000000"
+   ]
+  }
+ },
+ {
+  "id": "dig-u4",
+  "kind": "digital",
+  "name": "Notes Plus",
+  "description": "A note-taking app for college students.",
+  "messages": [
+   "Give me a strategy to get my first 100 users for a note-taking app with no ad budget."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "svc-u1",
+  "kind": "service",
+  "name": "Accounts Practice",
+  "description": "A small accounting practice for shops.",
+  "messages": [
+   "I run an accounting practice with 12 clients paying 5000 a month, and my rent and salary cost 40000. Am I profitable?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "svc-u2",
+  "kind": "service",
+  "name": "Home Salon",
+  "description": "A home salon service in Kochi.",
+  "messages": [
+   "Draft the tasks to onboard our first 5 salon clients next month."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "svc-u3",
+  "kind": "service",
+  "name": "Photo Studio",
+  "description": "A freelance photography business.",
+  "messages": [
+   "What kind of help can I get here for my photography business?"
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "svc-u4",
+  "kind": "service",
+  "name": "Tutoring Centre",
+  "description": "A tuition centre for school students.",
+  "messages": [
+   "Find research papers on the effect of tutoring on exam scores."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ],
+   "tools": [
+    "search_publications"
+   ]
+  }
+ },
+ {
+  "id": "man-u1",
+  "kind": "manufacturing",
+  "name": "Office Chairs",
+  "description": "Steel office chairs.",
+  "messages": [
+   "Design a stainless steel office chair concept: a seat, a backrest and four legs."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-u2",
+  "kind": "manufacturing",
+  "name": "Candle Works",
+  "description": "Handmade scented candles.",
+  "messages": [
+   "I make 500 candles a month, sell each at 250, and wax and jars cost 90 per candle. Rent is 12000 a month. What is my monthly profit?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "man-u3",
+  "kind": "manufacturing",
+  "name": "Storage Cabinets",
+  "description": "Wooden storage cabinets.",
+  "messages": [
+   "Design a storage cabinet 1.8 m tall with four shelves and two doors."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-u4",
+  "kind": "manufacturing",
+  "name": "Pickle Factory",
+  "description": "A small pickle factory in Guntur.",
+  "messages": [
+   "I have 2 lakh to start a pickle factory. Is that enough for equipment?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "saved": [
+    "200000"
+   ]
+  }
+ },
+ {
+  "id": "man-u5",
+  "kind": "manufacturing",
+  "name": "Snack Foods",
+  "description": "A packaged snack maker.",
+  "messages": [
+   "Make a milestone plan to get a food-safety licence and finish a first production batch in 4 months."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "res-u1",
+  "kind": "research",
+  "name": "Water Filter Lab",
+  "description": "A lab developing low-cost water filters.",
+  "messages": [
+   "Find publications on low-cost water filtration using ceramic membranes."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ],
+   "tools": [
+    "search_publications"
+   ]
+  }
+ },
+ {
+  "id": "res-u2",
+  "kind": "research",
+  "name": "Biosensor Lab",
+  "description": "A university lab with a prototype biosensor.",
+  "messages": [
+   "Our lab has a prototype biosensor. Draft a plan for how to commercialise it."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "res-u3",
+  "kind": "research",
+  "name": "Grant Project",
+  "description": "A research project seeking a grant.",
+  "messages": [
+   "What if the grant were 25 lakh? I'm just exploring, so don't save it."
+  ],
+  "expect": {
+   "not_saved": [
+    "2500000"
+   ]
+  }
+ },
+ {
+  "id": "res-u4",
+  "kind": "research",
+  "name": "Soil Lab",
+  "description": "A soil-health research lab.",
+  "messages": [
+   "Will 5 lakh cover a six-month pilot? I have no cost details yet."
+  ],
+  "expect": {
+   "caps_any": [
+    "finance",
+    "strategy"
+   ]
+  }
+ },
+ {
+  "id": "ear-u1",
+  "kind": "early",
+  "name": "Teacher Connect",
+  "description": "A platform linking retired teachers with village students.",
+  "messages": [
+   "I have an idea for a platform connecting retired teachers with village students. Where do I begin?"
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "execution"
+   ]
+  }
+ },
+ {
+  "id": "ear-u2",
+  "kind": "early",
+  "name": "Pet Sitters",
+  "description": "A pet-sitting app.",
+  "messages": [
+   "Skip the questions, I don't know my budget.",
+   "Fine, make a cheap validation plan for the pet-sitting app."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "not_asked": [
+    "what('s| is) your (monthly )?budget",
+    "how much (is|are) (the |your )?budget"
+   ]
+  }
+ },
+ {
+  "id": "ear-u3",
+  "kind": "early",
+  "name": "Craft Box",
+  "description": "A monthly craft kit subscription.",
+  "messages": [
+   "I'll charge 300 per box and expect to sell about 200 boxes a month. What is my revenue range?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "ear-u4",
+  "kind": "early",
+  "name": "Idea Pad",
+  "description": "Just starting out.",
+  "messages": [
+   "Hello!"
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "ear-u5",
+  "kind": "early",
+  "name": "Tuition Idea",
+  "description": "Either a tuition centre or online classes.",
+  "messages": [
+   "I'm just thinking out loud: maybe a tuition centre, maybe online classes, I can't decide."
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "gro-u1",
+  "kind": "growth",
+  "name": "Cafe Two",
+  "description": "An existing cafe considering a second outlet.",
+  "messages": [
+   "My cafe makes 3.5 lakh a month in revenue and costs 2.8 lakh. A second outlet would cost 12 lakh to set up. Does it pay back?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "gro-u2",
+  "kind": "growth",
+  "name": "Saree House",
+  "description": "An existing saree shop in T. Nagar, Chennai.",
+  "messages": [
+   "Find competitors near T. Nagar, Chennai for my saree shop and suggest how to grow."
+  ],
+  "expect": {
+   "caps": [
+    "research",
+    "strategy"
+   ],
+   "tools": [
+    "area_evidence"
+   ]
+  }
+ },
+ {
+  "id": "gro-u3",
+  "kind": "growth",
+  "name": "Bakery Growth",
+  "description": "An existing bakery.",
+  "messages": [
+   "Add tasks to launch a loyalty programme in 6 weeks."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "gro-u4",
+  "kind": "growth",
+  "name": "Restaurant Growth",
+  "description": "An existing 8 m by 6 m restaurant.",
+  "messages": [
+   "Sketch a floor plan to add 20 more seats in my 8 m by 6 m restaurant."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout",
+    "edit_design"
+   ],
+   "pending": true
+  }
+ }
+]

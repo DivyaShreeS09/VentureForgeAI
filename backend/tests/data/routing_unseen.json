@@ -1,0 +1,147 @@
+[
+ {
+  "text": "We are a three person team building a GST filing tool for small shops.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "The competitor app is free but full of ads.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "My uncle owns the building and gives us a discount on rent.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Plan was to start in June but we may slip a little.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "hum organic fertilizer bechte hain, abhi sirf Nashik mein",
+  "capabilities": [],
+  "language": "hinglish"
+ },
+ {
+  "text": "naan ippo oru software company la velai paakren",
+  "capabilities": [],
+  "language": "tanglish"
+ },
+ {
+  "text": "Our pilot with the hospital ended last week and the doctors liked it.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "It is a one-woman pottery studio selling at weekend markets.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Sorry, I meant 8 lakh for the machinery, not 6.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Found two vendors on IndiaMART but haven't called yet.",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "How much cash should I hold in reserve for a gym that has 40 members?",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "What breaks first if my sales are half of what I expect?",
+  "capabilities": [
+   "strategy"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Find existing makerspaces in Bengaluru and any studies on their survival rates.",
+  "capabilities": [
+   "research"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Arrange the equipment inside a 600 sq ft bakery kitchen.",
+  "capabilities": [
+   "design"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Connect me with someone who has launched a cloud kitchen.",
+  "capabilities": [
+   "network"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "Give me a weekly to-do list until opening day.",
+  "capabilities": [
+   "execution"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "enna price vaikkalam oru cup-ku?",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "tanglish"
+ },
+ {
+  "text": "mujhe kaunsa pehla kaam karna chahiye",
+  "capabilities": [
+   "strategy"
+  ],
+  "language": "hinglish"
+ },
+ {
+  "text": "किराया बढ़ने पर मुनाफा कितना कम होगा",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "hindi"
+ },
+ {
+  "text": "பேக்கரிக்கு நல்ல இடம் எங்கே என்று தேடிக் காட்டுங்கள்",
+  "capabilities": [
+   "research"
+  ],
+  "language": "tamil"
+ },
+ {
+  "text": "is 4 lakh ok for a small printing press? also what licences first",
+  "capabilities": [
+   "finance",
+   "strategy"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "cheapest way to cut my monthly costs?",
+  "capabilities": [
+   "finance"
+  ],
+  "language": "en"
+ },
+ {
+  "text": "ok thanks, that makes sense",
+  "capabilities": [],
+  "language": "en"
+ },
+ {
+  "text": "Not now, maybe later.",
+  "capabilities": [],
+  "language": "en"
+ }
+]

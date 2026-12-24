@@ -1,0 +1,712 @@
+[
+ {
+  "id": "phys-01",
+  "kind": "physical",
+  "name": "Anna Nagar Study Cafe",
+  "description": "A quiet study cafe with paid seat-hours near colleges in Chennai.",
+  "messages": [
+   "I have 3 lakh and rent is about 25000 a month. I charge 120 per seat-hour. Is 3 lakh enough?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "plan_finances",
+    "break_even",
+    "monthly_revenue_scenario",
+    "money_statement"
+   ],
+   "saved": [
+    "300000"
+   ],
+   "answer_regex": "12 months"
+  }
+ },
+ {
+  "id": "phys-02",
+  "kind": "physical",
+  "name": "Velachery Bakery",
+  "description": "A small home-style bakery in Velachery selling cakes and breads.",
+  "messages": [
+   "I want to open a bakery near Velachery, Chennai. Find competitors near Velachery and tell me what to do first."
+  ],
+  "expect": {
+   "caps": [
+    "research",
+    "strategy"
+   ],
+   "tools": [
+    "area_evidence"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "phys-03",
+  "kind": "physical",
+  "name": "Tiffin Express",
+  "description": "A tiffin delivery service for office workers in Coimbatore.",
+  "messages": [
+   "Each tiffin sells at 90 rupees and costs me 45 to make. Rent and helper wages are 8000 a month. How many tiffins to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "plan_finances",
+    "money_statement"
+   ],
+   "saved": [
+    "90"
+   ],
+   "answer_regex": "\\b178\\b"
+  }
+ },
+ {
+  "id": "phys-04",
+  "kind": "physical",
+  "name": "Neighbourhood Gym",
+  "description": "A 20-person strength training gym in a Bengaluru suburb.",
+  "messages": [
+   "What could go wrong with a small gym? Be practical, I have no numbers yet."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "no_tools": false,
+   "not_saved": [
+    "lakh"
+   ]
+  }
+ },
+ {
+  "id": "phys-05",
+  "kind": "physical",
+  "name": "Organic Grocery",
+  "description": "An organic grocery store in a residential area of Chennai.",
+  "messages": [
+   "Compare Adyar and Velachery in Chennai for a grocery store. Which has more existing competitors?"
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ],
+   "tools": [
+    "area_evidence"
+   ]
+  }
+ },
+ {
+  "id": "phys-06",
+  "kind": "physical",
+  "name": "Salon Studio",
+  "description": "A unisex salon studio, 400 sq ft.",
+  "messages": [
+   "Design a layout for my 20 by 15 foot salon with 4 chairs and a reception desk."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout"
+   ]
+  }
+ },
+ {
+  "id": "phys-07",
+  "kind": "physical",
+  "name": "Coaching Centre",
+  "description": "A coaching centre for school students in Madurai.",
+  "messages": [
+   "I have 2 lakh. What if I charged 499 a month per student? Just curious, don't save that."
+  ],
+  "expect": {
+   "not_saved": [
+    "499"
+   ],
+   "saved": [
+    "200000"
+   ]
+  }
+ },
+ {
+  "id": "phys-08",
+  "kind": "physical",
+  "name": "Food Truck",
+  "description": "A food truck selling dosas near IT parks in Chennai.",
+  "messages": [
+   "Skip the budget question, I don't want to share it. Give me the first five things to do.",
+   "What should I do first for permits?"
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "not_asked": [
+    "what('s| is) your budget",
+    "how much (money|budget)"
+   ]
+  }
+ },
+ {
+  "id": "phys-09",
+  "kind": "physical",
+  "name": "Pet Clinic",
+  "description": "A small veterinary clinic in Pune.",
+  "messages": [
+   "Make me a task plan with milestones for opening the clinic in three months."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution",
+    "execution_overview"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "phys-10",
+  "kind": "physical",
+  "name": "Laundromat",
+  "description": "A self-service laundromat near hostels in Bengaluru.",
+  "messages": [
+   "Is a laundromat worth it? I don't know my costs yet."
+  ],
+  "expect": {
+   "caps_any": [
+    "finance",
+    "strategy"
+   ],
+   "not_saved": [
+    "lakh"
+   ]
+  }
+ },
+ {
+  "id": "dig-01",
+  "kind": "digital",
+  "name": "Habit App",
+  "description": "A habit tracking mobile app with weekly streak challenges.",
+  "messages": [
+   "Who should I target first and how do I differentiate from existing habit apps? Draft a strategy."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-02",
+  "kind": "digital",
+  "name": "Clinic Software",
+  "description": "Appointment and billing software for small clinics.",
+  "messages": [
+   "I will charge 999 a month and expect 40 clinics in year one. What revenue range does that give?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "monthly_revenue_scenario",
+    "plan_finances",
+    "money_statement"
+   ],
+   "saved": [
+    "999"
+   ],
+   "answer_regex": "39,960"
+  }
+ },
+ {
+  "id": "dig-03",
+  "kind": "digital",
+  "name": "Invoice Tool",
+  "description": "Invoicing and GST filing helper for freelancers.",
+  "messages": [
+   "Find research papers on small business invoicing automation and tell me what to do first."
+  ],
+  "expect": {
+   "caps": [
+    "research",
+    "strategy"
+   ],
+   "tools": [
+    "search_publications"
+   ]
+  }
+ },
+ {
+  "id": "dig-04",
+  "kind": "digital",
+  "name": "Language Tutor App",
+  "description": "A speaking-practice app for Tamil speakers learning English.",
+  "messages": [
+   "Make a UI design for the app: onboarding, a lesson screen and a progress screen."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_software"
+   ]
+  }
+ },
+ {
+  "id": "dig-05",
+  "kind": "digital",
+  "name": "Fleet Tracker",
+  "description": "GPS tracking dashboard for small delivery fleets.",
+  "messages": [
+   "My customers are small delivery companies with 5 to 20 vehicles."
+  ],
+  "expect": {
+   "no_tools": true,
+   "saved": [
+    "delivery"
+   ]
+  }
+ },
+ {
+  "id": "dig-06",
+  "kind": "digital",
+  "name": "Quiz Platform",
+  "description": "An exam practice platform for state exams.",
+  "messages": [
+   "Hi"
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "dig-07",
+  "kind": "digital",
+  "name": "Expense Splitter",
+  "description": "A group expense splitting app for college students.",
+  "messages": [
+   "Actually my price is 49 a month, not 99. What would 500 paying users bring in?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "monthly_revenue_scenario",
+    "plan_finances",
+    "money_statement"
+   ],
+   "saved": [
+    "49"
+   ],
+   "answer_regex": "24,500"
+  }
+ },
+ {
+  "id": "dig-08",
+  "kind": "digital",
+  "name": "Recipe Platform",
+  "description": "A platform for regional recipe videos.",
+  "messages": [
+   "What's the cheapest way to test whether people would pay for this before I build anything?"
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy",
+    "venture_analysis_summary"
+   ]
+  }
+ },
+ {
+  "id": "svc-01",
+  "kind": "service",
+  "name": "Freelance Accounting",
+  "description": "Bookkeeping services for small shops in Chennai.",
+  "messages": [
+   "I want 15 clients paying 3000 a month. My costs are about 20000 a month. Do I break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "plan_finances",
+    "money_statement"
+   ],
+   "saved": [
+    "3000"
+   ],
+   "answer_regex": "25,000|\\b7\\b"
+  }
+ },
+ {
+  "id": "svc-02",
+  "kind": "service",
+  "name": "Home Tutors",
+  "description": "Home tutoring marketplace for classes 6 to 10.",
+  "messages": [
+   "Who could mentor me on running a marketplace? Check my network."
+  ],
+  "expect": {
+   "caps": [
+    "network"
+   ],
+   "tools": [
+    "network_overview",
+    "network_matches"
+   ]
+  }
+ },
+ {
+  "id": "svc-03",
+  "kind": "service",
+  "name": "Event Planning",
+  "description": "Small wedding and birthday event planning service in Coimbatore.",
+  "messages": [
+   "Find event planners near Race Course Coimbatore and tell me how I can stand out."
+  ],
+  "expect": {
+   "caps": [
+    "research",
+    "strategy"
+   ],
+   "tools": [
+    "area_evidence"
+   ]
+  }
+ },
+ {
+  "id": "svc-04",
+  "kind": "service",
+  "name": "Physiotherapy at Home",
+  "description": "Home physiotherapy visits for elderly people in Chennai.",
+  "messages": [
+   "Draft a positioning for this business. I don't know my budget yet, assume what you need and label it."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "svc-05",
+  "kind": "service",
+  "name": "Photography Studio",
+  "description": "Product photography for small online sellers.",
+  "messages": [
+   "Would charging 1500 per shoot work? What if I got 30 shoots a month? Only a what-if."
+  ],
+  "expect": {
+   "not_saved": [
+    "1500",
+    "30 shoots"
+   ]
+  }
+ },
+ {
+  "id": "svc-06",
+  "kind": "service",
+  "name": "Cleaning Service",
+  "description": "Office cleaning for small offices in Bengaluru.",
+  "messages": [
+   "Make a checklist of tasks for my first month."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution",
+    "execution_overview"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-01",
+  "kind": "manufacturing",
+  "name": "Handmade Candles",
+  "description": "Soy candles made at home and sold online.",
+  "messages": [
+   "A candle costs 60 to make and I sell at 250. I have 50000 to start. What should I do first?"
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "saved": [
+    "250"
+   ]
+  }
+ },
+ {
+  "id": "man-02",
+  "kind": "manufacturing",
+  "name": "Steel Water Bottles",
+  "description": "Insulated stainless steel bottles made by a contract manufacturer.",
+  "messages": [
+   "Design a product concept: an insulated bottle, 750 ml, with a screw cap."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ]
+  }
+ },
+ {
+  "id": "man-03",
+  "kind": "manufacturing",
+  "name": "Millet Snacks",
+  "description": "Packaged millet snacks for health-conscious buyers.",
+  "messages": [
+   "Each pack costs 18 to make and sells at 45. Fixed costs are 30000 a month. What is break-even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "plan_finances",
+    "money_statement"
+   ],
+   "saved": [
+    "45"
+   ],
+   "answer_regex": "1,112"
+  }
+ },
+ {
+  "id": "man-04",
+  "kind": "manufacturing",
+  "name": "LED Lamps",
+  "description": "Handcrafted desk lamps from reclaimed wood.",
+  "messages": [
+   "Design a desk lamp with a tapered shade, a stem and a round base."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ]
+  }
+ },
+ {
+  "id": "man-05",
+  "kind": "manufacturing",
+  "name": "Coir Mats",
+  "description": "Eco-friendly coir doormats made by a village cooperative.",
+  "messages": [
+   "Find publications on coir product innovation and what should I do first?"
+  ],
+  "expect": {
+   "caps": [
+    "research",
+    "strategy"
+   ],
+   "tools": [
+    "search_publications"
+   ]
+  }
+ },
+ {
+  "id": "man-06",
+  "kind": "manufacturing",
+  "name": "Leather Wallets",
+  "description": "Handmade leather wallets sold through Instagram.",
+  "messages": [
+   "I think I can sell 200 a month."
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "res-01",
+  "kind": "research",
+  "name": "Soil Moisture Sensor",
+  "description": "A low-cost soil moisture sensor from a university lab, for small farmers.",
+  "messages": [
+   "Find publications on low-cost soil moisture sensors and then tell me what to do first to commercialize this."
+  ],
+  "expect": {
+   "caps": [
+    "research",
+    "strategy"
+   ],
+   "tools": [
+    "search_publications"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "res-02",
+  "kind": "research",
+  "name": "Biodegradable Packaging",
+  "description": "Biodegradable packaging film from banana stem fibre.",
+  "messages": [
+   "Search for papers on banana fibre packaging and summarise what is already known."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ],
+   "tools": [
+    "search_publications"
+   ]
+  }
+ },
+ {
+  "id": "res-03",
+  "kind": "research",
+  "name": "Water Purification Membrane",
+  "description": "A membrane filter developed from a PhD project.",
+  "messages": [
+   "Who would be the first customers and how do I differentiate from existing filters? Draft it."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "res-04",
+  "kind": "research",
+  "name": "Crop Disease Detector",
+  "description": "A smartphone image model that detects leaf disease in tomato crops.",
+  "messages": [
+   "Make a plan with milestones to take this from the lab to a pilot with ten farmers."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution",
+    "execution_overview"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "res-05",
+  "kind": "research",
+  "name": "Wearable Posture Sensor",
+  "description": "A wearable posture sensor from a biomedical lab.",
+  "messages": [
+   "Is a grant of 10 lakh enough for a prototype and a pilot? I don't have cost details yet."
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "not_saved": [
+    "1000000"
+   ]
+  }
+ },
+ {
+  "id": "vag-01",
+  "kind": "early",
+  "name": "Untitled Idea",
+  "description": "Something to help people.",
+  "messages": [
+   "Help me with my startup."
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "vag-02",
+  "kind": "early",
+  "name": "Tutor Matching",
+  "description": "Connects students with tutors.",
+  "messages": [
+   "I have no idea where to start."
+  ],
+  "expect": {
+   "no_tools": false
+  }
+ },
+ {
+  "id": "vag-03",
+  "kind": "early",
+  "name": "Local Delivery",
+  "description": "Hyperlocal delivery of groceries in two apartment blocks.",
+  "messages": [
+   "My budget is 1.5 lakh. I'm not sure about rent. Skip that. What next?",
+   "What should I check before I spend money?"
+  ],
+  "expect": {
+   "saved": [
+    "150000"
+   ],
+   "not_asked": [
+    "what('s| is) your (monthly )?rent",
+    "how much (is|are) (the )?rent"
+   ]
+  }
+ },
+ {
+  "id": "vag-04",
+  "kind": "early",
+  "name": "Skill Swap",
+  "description": "A platform where people trade skills.",
+  "messages": [
+   "Which of the six areas can you help me with? Be honest about what you can't do."
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "vag-05",
+  "kind": "early",
+  "name": "Weekend Market",
+  "description": "A weekend artisan market.",
+  "messages": [
+   "Actually forget what I said about the budget, I don't have one yet.",
+   "Okay, then give me a free way to find my first ten stalls."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ]
+  }
+ }
+]

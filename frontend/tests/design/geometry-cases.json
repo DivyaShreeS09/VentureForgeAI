@@ -1,0 +1,19 @@
+{
+  "note": "Shared by the Python and TypeScript tests so both implementations of the footprint maths agree.",
+  "room": { "width": 6, "depth": 5, "height": 3 },
+  "overlap": [
+    { "name": "separate boxes", "a": { "x": 1, "z": 1, "w": 1, "d": 1, "rotation": 0 }, "b": { "x": 3, "z": 1, "w": 1, "d": 1, "rotation": 0 }, "overlap": false },
+    { "name": "touching edges are not overlap", "a": { "x": 1, "z": 1, "w": 1, "d": 1, "rotation": 0 }, "b": { "x": 2, "z": 1, "w": 1, "d": 1, "rotation": 0 }, "overlap": false },
+    { "name": "overlapping boxes", "a": { "x": 1, "z": 1, "w": 1, "d": 1, "rotation": 0 }, "b": { "x": 1.5, "z": 1.2, "w": 1, "d": 1, "rotation": 0 }, "overlap": true },
+    { "name": "a long box turned 90 degrees reaches a neighbour", "a": { "x": 2, "z": 2, "w": 3, "d": 0.4, "rotation": 0 }, "b": { "x": 2, "z": 3.4, "w": 0.6, "d": 0.6, "rotation": 0 }, "overlap": false },
+    { "name": "the same box turned reaches it", "a": { "x": 2, "z": 2, "w": 3, "d": 0.4, "rotation": 90 }, "b": { "x": 2, "z": 3.4, "w": 0.6, "d": 0.6, "rotation": 0 }, "overlap": true },
+    { "name": "45 degree box clips a corner", "a": { "x": 2, "z": 2, "w": 1.4, "d": 1.4, "rotation": 45 }, "b": { "x": 3.1, "z": 2, "w": 0.6, "d": 0.6, "rotation": 0 }, "overlap": true },
+    { "name": "45 degree box misses a corner", "a": { "x": 2, "z": 2, "w": 1.4, "d": 1.4, "rotation": 45 }, "b": { "x": 3.5, "z": 3.5, "w": 0.6, "d": 0.6, "rotation": 0 }, "overlap": false }
+  ],
+  "inside": [
+    { "name": "well inside", "o": { "x": 3, "z": 2.5, "w": 1, "d": 1, "rotation": 0 }, "inside": true },
+    { "name": "flush with the wall", "o": { "x": 0.5, "z": 0.5, "w": 1, "d": 1, "rotation": 0 }, "inside": true },
+    { "name": "past the east wall", "o": { "x": 5.8, "z": 2, "w": 1, "d": 1, "rotation": 0 }, "inside": false },
+    { "name": "turned so a corner pokes out", "o": { "x": 0.6, "z": 0.6, "w": 1, "d": 1, "rotation": 45 }, "inside": false }
+  ]
+}

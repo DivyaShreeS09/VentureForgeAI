@@ -1,0 +1,57 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+kaggle.json
+.kaggle/
+# Dependencies and tooling
+.venv/
+venv/
+.tools/
+.npm-cache/
+node_modules/
+# Generated files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.tsbuildinfo
+.coverage*
+coverage/
+htmlcov/
+playwright-report/
+test-results/
+*.log
+*.tmp
+*.bak
+*.sqlite*
+*.db
+.local/
+# Data and experimental artifacts
+ml/data/raw/*
+ml/data/processed/*
+!ml/data/raw/.gitkeep
+!ml/data/processed/.gitkeep
+ml/models/*
+!ml/models/.gitkeep
+!ml/models/industry_classifier/
+ml/models/industry_classifier/*
+!ml/models/industry_classifier/v3/
+!ml/models/success_predictor/
+ml/models/success_predictor/*
+!ml/models/success_predictor/v1/
+!ml/models/customer_segmentation/
+*.csv
+*.parquet
+# Personal editor and OS files
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+
+# Detailed local verification output
+docs/coverage-*.json
+scripts/.assistant_live_state.json

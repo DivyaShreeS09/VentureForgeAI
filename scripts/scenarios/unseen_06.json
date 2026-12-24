@@ -1,0 +1,503 @@
+[
+ {
+  "id": "phys-z1",
+  "kind": "physical",
+  "name": "Pune bakery",
+  "description": "A small bakery in Pune.",
+  "messages": [
+   "What would a 7 m by 5 m bakery with a display counter and two ovens look like? Please sketch it."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "phys-z2",
+  "kind": "physical",
+  "name": "Tea stall",
+  "description": "A roadside tea stall near a bus stand.",
+  "messages": [
+   "Tea sells at 12 and costs 4 to make. Fixed cost is 9000 a month. What sales do I need to cover costs?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "phys-z3",
+  "kind": "physical",
+  "name": "Salon",
+  "description": "A unisex salon in Nagpur.",
+  "messages": [
+   "I plan to charge 400 per haircut and expect 15 clients a day."
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "phys-z4",
+  "kind": "physical",
+  "name": "Gym Indore",
+  "description": "A small neighbourhood gym in Indore.",
+  "messages": [
+   "Is a 10 lakh budget realistic for a small gym with 20 machines?"
+  ],
+  "expect": {
+   "caps_any": [
+    "finance",
+    "strategy"
+   ]
+  }
+ },
+ {
+  "id": "phys-z5",
+  "kind": "physical",
+  "name": "Cafe Bengaluru",
+  "description": "A cafe in Koramangala, Bengaluru.",
+  "messages": [
+   "Find other cafes close to Koramangala."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ],
+   "tools": [
+    "area_evidence"
+   ]
+  }
+ },
+ {
+  "id": "dig-z1",
+  "kind": "digital",
+  "name": "Tutor app",
+  "description": "An app to book local tutors.",
+  "messages": [
+   "Design an app for booking local tutors: screens for search, tutor profile and booking."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_software"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-z2",
+  "kind": "digital",
+  "name": "Subscription app",
+  "description": "A paid habit-tracking app.",
+  "messages": [
+   "My app subscription is 199 a month and each user costs me 60 in servers and support. Fixed costs are 80000. How many subscribers do I need to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "dig-z3",
+  "kind": "digital",
+  "name": "Habit tracker",
+  "description": "A habit tracker for students.",
+  "messages": [
+   "Which features should the first release of a habit tracker include?"
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "design"
+   ]
+  }
+ },
+ {
+  "id": "dig-z4",
+  "kind": "digital",
+  "name": "Notes app",
+  "description": "A notes-sharing app.",
+  "messages": [
+   "I haven't decided on pricing yet."
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "dig-z5",
+  "kind": "digital",
+  "name": "Booking site",
+  "description": "A website for booking yoga classes.",
+  "messages": [
+   "Create the screens for a yoga class booking site: home, class list and checkout."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_software"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "svc-z1",
+  "kind": "service",
+  "name": "Cleaning company",
+  "description": "A commercial cleaning company in Hyderabad.",
+  "messages": [
+   "Draft a plan to win my first five corporate clients."
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ],
+   "tools": [
+    "draft_strategy"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "svc-z2",
+  "kind": "service",
+  "name": "Repair service",
+  "description": "A home appliance repair service.",
+  "messages": [
+   "My rate is 800 an hour and a job costs me 350 in labour and parts. With 60 jobs a month and 50000 in fixed costs, what is my profit?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "monthly_revenue_scenario",
+    "plan_finances",
+    "break_even"
+   ]
+  }
+ },
+ {
+  "id": "svc-z3",
+  "kind": "service",
+  "name": "Tuition centre",
+  "description": "A home tuition centre in Jaipur.",
+  "messages": [
+   "Make me a checklist for launching the tuition centre by March."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "svc-z4",
+  "kind": "service",
+  "name": "Accounting help",
+  "description": "A bookkeeping service for small shops.",
+  "messages": [
+   "Who could mentor me on accounting for small businesses?"
+  ],
+  "expect": {
+   "caps": [
+    "network"
+   ]
+  }
+ },
+ {
+  "id": "svc-z5",
+  "kind": "service",
+  "name": "Event planner",
+  "description": "An event planning service.",
+  "messages": [
+   "Skip the budget question, I would rather not say."
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "man-z1",
+  "kind": "manufacturing",
+  "name": "Ceramic mugs",
+  "description": "Handmade ceramic mugs.",
+  "messages": [
+   "Design a ceramic mug with a handle, 9 cm tall."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-z2",
+  "kind": "manufacturing",
+  "name": "Steel bottles",
+  "description": "Insulated steel bottles.",
+  "messages": [
+   "A steel bottle costs 140 to make and sells at 320. Fixed cost is 70000 a month. How many bottles to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "man-z3",
+  "kind": "manufacturing",
+  "name": "Cabinet maker",
+  "description": "Storage cabinets for small homes.",
+  "messages": [
+   "I need a storage cabinet concept with two doors and three shelves."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-z4",
+  "kind": "manufacturing",
+  "name": "Auto parts",
+  "description": "Machined auto parts for local garages.",
+  "messages": [
+   "Create tasks to source a CNC supplier and run a pilot batch in 8 weeks."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-z5",
+  "kind": "manufacturing",
+  "name": "Candle maker",
+  "description": "Scented soy candles.",
+  "messages": [
+   "What if I doubled my price to 640? Just curious, do not save it."
+  ],
+  "expect": {
+   "not_saved": [
+    "640"
+   ]
+  }
+ },
+ {
+  "id": "res-z1",
+  "kind": "research",
+  "name": "Water filters",
+  "description": "A low-cost water filter from a university lab.",
+  "messages": [
+   "Look for published work on low-cost water filters."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ],
+   "tools": [
+    "search_publications"
+   ]
+  }
+ },
+ {
+  "id": "res-z2",
+  "kind": "research",
+  "name": "Packaging",
+  "description": "Biodegradable packaging from seaweed.",
+  "messages": [
+   "Which groups publish on biodegradable packaging? Find a few papers."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ],
+   "tools": [
+    "search_publications"
+   ]
+  }
+ },
+ {
+  "id": "res-z3",
+  "kind": "research",
+  "name": "Lab prototype",
+  "description": "A sensor prototype from a research lab.",
+  "messages": [
+   "Is my lab prototype ready to commercialise? Where would I even start?"
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "res-z4",
+  "kind": "research",
+  "name": "Cold chain",
+  "description": "A cold-chain temperature sensor.",
+  "messages": [
+   "Find published background on cold-chain sensors."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ],
+   "tools": [
+    "search_publications"
+   ]
+  }
+ },
+ {
+  "id": "ear-z1",
+  "kind": "early",
+  "name": "Food idea",
+  "description": "Something with food, not sure what yet.",
+  "messages": [
+   "I think I want to start something with food but I am not sure what."
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "ear-z2",
+  "kind": "early",
+  "name": "Snack box",
+  "description": "A subscription box of regional snacks.",
+  "messages": [
+   "What should I validate first for a subscription box of regional snacks?"
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy"
+   ]
+  }
+ },
+ {
+  "id": "ear-z3",
+  "kind": "early",
+  "name": "Resale shop",
+  "description": "An online resale shop.",
+  "messages": [
+   "I only have 50000. Is that enough to start an online resale shop?"
+  ],
+  "expect": {
+   "caps_any": [
+    "finance"
+   ]
+  }
+ },
+ {
+  "id": "ear-z4",
+  "kind": "early",
+  "name": "Resale budget",
+  "description": "An online resale shop.",
+  "messages": [
+   "My budget is 50000 rupees.",
+   "Honestly the budget is more like 75000, not 50000."
+  ],
+  "expect": {
+   "saved": [
+    "75000"
+   ]
+  }
+ },
+ {
+  "id": "ear-z5",
+  "kind": "early",
+  "name": "Cafe resize",
+  "description": "A small neighbourhood cafe.",
+  "messages": [
+   "Design a 6 m by 5 m cafe layout.",
+   "Now make it a bit bigger."
+  ],
+  "expect": {
+   "tools": [
+    "design_layout",
+    "edit_design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "phys-z6",
+  "kind": "physical",
+  "name": "Kirana Hindi",
+  "description": "A small grocery shop.",
+  "messages": [
+   "Mujhe ek chhoti dukaan ka layout banana hai, 5 m by 4 m, grocery ke liye."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "gro-z1",
+  "kind": "growth",
+  "name": "Restaurant growth",
+  "description": "A restaurant earning 3 lakh a month with 60000 rent.",
+  "messages": [
+   "Revenue is 3 lakh a month and rent is 60k. Why am I not making a profit?"
+  ],
+  "expect": {
+   "caps_any": [
+    "finance"
+   ]
+  }
+ }
+]

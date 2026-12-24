@@ -1,0 +1,95 @@
+"""Versioned working documents of a venture. Saving adds a version; nothing is overwritten."""
+
+import uuid
+
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.models.workspace import VentureDocument
+from app.services.auth_service import utcnow
+
+
+def current(
+    db: Session, startup_id: uuid.UUID, kind: str, key: str = "main"
+) -> VentureDocument | None:
+    return db.scalars(
+        select(VentureDocument)
+        .where(
+            VentureDocument.startup_id == startup_id,
+            VentureDocument.kind == kind,
+            VentureDocument.key == key,
+        )
+        .order_by(VentureDocument.version.desc())
+        .limit(1)
+    ).first()
+
+
+def history(
+    db: Session, startup_id: uuid.UUID, kind: str, key: str = "main"
+) -> list[VentureDocument]:
+    return list(
+        db.scalars(
+            select(VentureDocument)
+            .where(
+                VentureDocument.startup_id == startup_id,
+                VentureDocument.kind == kind,
+                VentureDocument.key == key,
+            )
+            .order_by(VentureDocument.version.desc())
+        )
+    )
+
+
+def keys(db: Session, startup_id: uuid.UUID, kind: str) -> list[str]:
+    """The keys that have a saved document of this kind, in alphabetical order."""
+    return list(
+        db.scalars(
+            select(VentureDocument.key)
+            .where(
+                VentureDocument.startup_id == startup_id, VentureDocument.kind == kind
+            )
+            .group_by(VentureDocument.key)
+            .order_by(VentureDocument.key)
+        )
+    )
+
+
+def save(
+    db: Session,
+    startup_id: uuid.UUID,
+    kind: str,
+    data: dict,
+    summary: str,
+    user_id: uuid.UUID | None,
+    key: str = "main",
+) -> VentureDocument:
+    """Add the next version. Two saves at the same moment can pick the same number; the
+    unique constraint refuses the second, which then simply takes the following one."""
+    for attempt in range(3):
+        latest = db.scalar(
+            select(func.max(VentureDocument.version)).where(
+                VentureDocument.startup_id == startup_id,
+                VentureDocument.kind == kind,
+                VentureDocument.key == key,
+            )
+        )
+        document = VentureDocument(
+            startup_id=startup_id,
+            kind=kind,
+            key=key,
+            version=(latest or 0) + 1,
+            data=data,
+            summary=summary,
+            created_by=user_id,
+            created_at=utcnow(),
+        )
+        db.add(document)
+        try:
+            db.commit()
+            return document
+        except IntegrityError:
+            db.rollback()
+            if attempt == 2:
+                raise
+    raise AssertionError("unreachable")

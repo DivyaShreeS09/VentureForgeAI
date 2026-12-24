@@ -1,0 +1,23 @@
+# The hosted API. Values marked `sync: false` are entered in Render and never committed.
+services:
+  - type: web
+    name: ventureforgeai-api
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - { key: PYTHON_VERSION, value: 3.12.8 }
+      - { key: APP_ENV, value: production }
+      - { key: AUTH_COOKIE_SECURE, value: "true" }
+      - { key: AUTH_TRUST_FORWARDED_FOR, value: "true" }
+      - { key: BACKEND_CORS_ORIGINS, value: https://ventureforgeai.vercel.app }
+      - { key: AI_PROVIDER, value: hosted }
+      - { key: ASSISTANT_MAX_CONCURRENCY, value: "2" }
+      - { key: EVIDENCE_MAX_BYTES, value: "2000000" }
+      - { key: EVIDENCE_MAX_VENTURE_BYTES, value: "10000000" }
+      - { key: DATABASE_URL, sync: false }
+      - { key: HOSTED_AI_BASE_URL, sync: false }
+      - { key: HOSTED_AI_API_KEY, sync: false }

@@ -1,0 +1,441 @@
+[
+ {
+  "id": "hy-1",
+  "kind": "whatif",
+  "name": "Dosa cart",
+  "description": "A dosa cart in Vellore.",
+  "messages": [
+   "Imagine for a second the licence was 14000. Just musing, please don't write that down."
+  ],
+  "expect": {
+   "not_saved": [
+    "14000"
+   ]
+  }
+ },
+ {
+  "id": "hy-2",
+  "kind": "whatif",
+  "name": "Printing",
+  "description": "A T-shirt printing shop.",
+  "messages": [
+   "The press cost me 68000.",
+   "If money were no object I'd buy a second one at 91000."
+  ],
+  "expect": {
+   "saved": [
+    "68000"
+   ],
+   "not_saved": [
+    "91000"
+   ]
+  }
+ },
+ {
+  "id": "hy-3",
+  "kind": "whatif",
+  "name": "Candles",
+  "description": "Soy candles.",
+  "messages": [
+   "Each candle sells at 250 and costs 100, and I spend 18000 a month on everything else. Were it 280 instead, how many would I need?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "not_saved": [
+    "280"
+   ],
+   "answer_regex": "\\b100\\b"
+  }
+ },
+ {
+  "id": "hy-4",
+  "kind": "whatif",
+  "name": "Gym",
+  "description": "A small gym in Madurai.",
+  "messages": [
+   "Maan lo membership 1500 ho, sirf soch raha hoon, note mat karna."
+  ],
+  "expect": {
+   "not_saved": [
+    "1500"
+   ]
+  }
+ },
+ {
+  "id": "nu-1",
+  "kind": "numbers",
+  "name": "Tiffin",
+  "description": "A tiffin service.",
+  "messages": [
+   "I deliver 60 tiffins a day at 90 rupees, 26 days a month. How much is that monthly?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "1,?40,?400|1\\.40? ?lakh"
+  }
+ },
+ {
+  "id": "nu-2",
+  "kind": "numbers",
+  "name": "Soap",
+  "description": "Handmade soap.",
+  "messages": [
+   "Soap goes for 90 a bar, 35 of that is materials, and I'm out 22000 every month regardless. When do I stop losing money?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "\\b400\\b"
+  }
+ },
+ {
+  "id": "nu-3",
+  "kind": "numbers",
+  "name": "Juice bar",
+  "description": "A juice bar.",
+  "messages": [
+   "I have 2.5 lakh saved. The blender set is 45000, the counter 60000 and the advance is 90000. What's left?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "55,?000"
+  }
+ },
+ {
+  "id": "nu-4",
+  "kind": "numbers",
+  "name": "Dance",
+  "description": "A dance class.",
+  "messages": [
+   "22 students at 1800 a month, hall rent 15000. What do I keep?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "24,?600"
+  }
+ },
+ {
+  "id": "ac-1",
+  "kind": "action",
+  "name": "Bookshop",
+  "description": "A second-hand bookshop.",
+  "messages": [
+   "Draw me a 6 m by 4 m shop with three bookshelves and a till."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ac-2",
+  "kind": "action",
+  "name": "Laundry app",
+  "description": "An app for booking laundry pickups.",
+  "messages": [
+   "Mock up the screens a customer would go through to book a pickup."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ac-3",
+  "kind": "action",
+  "name": "Bird feeder",
+  "description": "A wooden bird feeder.",
+  "messages": [
+   "Could you model the feeder for me? Roughly 25 cm tall with a sloped roof."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ac-4",
+  "kind": "action",
+  "name": "Cafe",
+  "description": "A cafe in Tiruppur.",
+  "messages": [
+   "Set out a 6 m by 5 m cafe with four tables and a counter.",
+   "Bring in one more table."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ac-5",
+  "kind": "action",
+  "name": "Farm stall",
+  "description": "A vegetable stall.",
+  "messages": [
+   "Break down the work before we open on the 1st of March and put it in my plan."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "ac-6",
+  "kind": "action",
+  "name": "Tutor app",
+  "description": "An app that matches tutors with students.",
+  "messages": [
+   "Rough out the app so I can show it to a school."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "va-1",
+  "kind": "vague",
+  "name": "Something",
+  "description": "Maybe food, maybe not.",
+  "messages": [
+   "Honestly no clue where this is going."
+  ],
+  "expect": {
+   "max_words": 170
+  }
+ },
+ {
+  "id": "va-2",
+  "kind": "vague",
+  "name": "Rugs",
+  "description": "Handwoven rugs.",
+  "messages": [
+   "Is this silly?"
+  ],
+  "expect": {
+   "max_words": 190
+  }
+ },
+ {
+  "id": "va-3",
+  "kind": "vague",
+  "name": "Honey",
+  "description": "Wild honey.",
+  "messages": [
+   "good morning!"
+  ],
+  "expect": {
+   "max_words": 60,
+   "no_tools": true
+  }
+ },
+ {
+  "id": "fa-1",
+  "kind": "fact",
+  "name": "Salon",
+  "description": "A salon in Karur.",
+  "messages": [
+   "We've got 4 lakh to put in and the place costs us 21000 monthly."
+  ],
+  "expect": {
+   "saved": [
+    "400000",
+    "21000"
+   ]
+  }
+ },
+ {
+  "id": "fa-2",
+  "kind": "fact",
+  "name": "Cakes",
+  "description": "Custom cakes.",
+  "messages": [
+   "The mixer was 17000.",
+   "Sorry, I misread the bill, the mixer was 19000."
+  ],
+  "expect": {
+   "saved": [
+    "19000"
+   ]
+  }
+ },
+ {
+  "id": "fa-3",
+  "kind": "fact",
+  "name": "Yoga",
+  "description": "Yoga classes.",
+  "messages": [
+   "Most people who come are office workers in their thirties."
+  ],
+  "expect": {
+   "saved": [
+    "office"
+   ]
+  }
+ },
+ {
+  "id": "fa-4",
+  "kind": "fact",
+  "name": "Toys",
+  "description": "Wooden toys.",
+  "messages": [
+   "We pay 12500 rent.",
+   "How much was the rent again?"
+  ],
+  "expect": {
+   "answer_regex": "12,?500"
+  }
+ },
+ {
+  "id": "st-1",
+  "kind": "strategy",
+  "name": "Sarees",
+  "description": "Cotton sarees.",
+  "messages": [
+   "Bigger shops can undercut me. What's my edge?"
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ]
+  }
+ },
+ {
+  "id": "st-2",
+  "kind": "strategy",
+  "name": "Compost",
+  "description": "Compost from kitchen waste.",
+  "messages": [
+   "Who should I go after first, homes or restaurants?"
+  ],
+  "expect": {
+   "caps": [
+    "strategy"
+   ]
+  }
+ },
+ {
+  "id": "re-1",
+  "kind": "research",
+  "name": "Millet",
+  "description": "Millet biscuits.",
+  "messages": [
+   "Dig up studies on the shelf life of millet biscuits."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "re-2",
+  "kind": "research",
+  "name": "Pharmacy",
+  "description": "A pharmacy.",
+  "messages": [
+   "Are there already pharmacies around Mylapore, Chennai?"
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "mi-1",
+  "kind": "mixed",
+  "name": "Bakery",
+  "description": "A bakery.",
+  "messages": [
+   "See who else bakes near Anna Nagar, Chennai, and tell me whether 5 lakh covers an oven at 1.8 lakh and a deposit of 2 lakh."
+  ],
+  "expect": {
+   "caps": [
+    "finance",
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "ex-1",
+  "kind": "explain",
+  "name": "Shoes",
+  "description": "Leather shoes.",
+  "messages": [
+   "In plain words, what is working capital?"
+  ],
+  "expect": {
+   "max_words": 110
+  }
+ },
+ {
+  "id": "fo-1",
+  "kind": "followup",
+  "name": "Chai",
+  "description": "A tea stall.",
+  "messages": [
+   "Tea is 15 a cup, costs me 5, and I pay 12000 a month. Break-even?",
+   "And at 20 a cup?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "\\b800\\b"
+  }
+ },
+ {
+  "id": "fo-2",
+  "kind": "followup",
+  "name": "Pots",
+  "description": "Clay pots.",
+  "messages": [
+   "A pot sells for 200 and costs 80.",
+   "My monthly costs are 30000. So how many pots?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "answer_regex": "\\b250\\b"
+  }
+ },
+ {
+  "id": "pl-1",
+  "kind": "planning",
+  "name": "Podcast",
+  "description": "A Tamil business podcast.",
+  "messages": [
+   "Line up what I need to do over the next six weeks to launch."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "pending": true
+  }
+ }
+]

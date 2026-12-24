@@ -1,0 +1,443 @@
+[
+ {
+  "id": "phys-y1",
+  "kind": "physical",
+  "name": "Tailoring boutique",
+  "description": "A ladies tailoring boutique in a market street.",
+  "messages": [
+   "A blouse stitches for 450 and the cloth and thread cost 160. Shop rent is 14000 and one tailor is paid 18000. How many blouses a month to cover costs?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "phys-y2",
+  "kind": "physical",
+  "name": "Pet grooming",
+  "description": "A pet grooming studio.",
+  "messages": [
+   "Design a 5 m by 4 m grooming room with two tables and a bath."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "phys-y3",
+  "kind": "physical",
+  "name": "Pharmacy",
+  "description": "A neighbourhood pharmacy.",
+  "messages": [
+   "We were allotted 9 lakh as the opening fund."
+  ],
+  "expect": {
+   "saved": [
+    "900000"
+   ]
+  }
+ },
+ {
+  "id": "phys-y4",
+  "kind": "physical",
+  "name": "Gym",
+  "description": "A small strength gym.",
+  "messages": [
+   "Suppose membership went up to 1800 a month. That is only a thought, do not keep it."
+  ],
+  "expect": {
+   "not_saved": [
+    "1800"
+   ]
+  }
+ },
+ {
+  "id": "phys-y5",
+  "kind": "physical",
+  "name": "Flower shop",
+  "description": "A flower and gifting shop.",
+  "messages": [
+   "Where can I find flower wholesalers near Koyambedu?"
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "dig-y1",
+  "kind": "digital",
+  "name": "Tutor app",
+  "description": "An app that matches school students with tutors.",
+  "messages": [
+   "Sketch the main screens for the tutor matching app."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_software"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-y2",
+  "kind": "digital",
+  "name": "Invoice tool",
+  "description": "Invoicing software for freelancers.",
+  "messages": [
+   "Each subscriber pays 399 a month and hosting costs me 60 per subscriber. Servers are 25000 monthly. When do I break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "dig-y3",
+  "kind": "digital",
+  "name": "Language game",
+  "description": "A mobile game to learn Tamil.",
+  "messages": [
+   "Hi there"
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "dig-y4",
+  "kind": "digital",
+  "name": "Recipe app",
+  "description": "A recipe sharing app.",
+  "messages": [
+   "Put together a milestone plan for building the first release."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "dig-y5",
+  "kind": "digital",
+  "name": "HR tool",
+  "description": "A leave management tool for small firms.",
+  "messages": [
+   "I have 3 lakh set aside."
+  ],
+  "expect": {
+   "saved": [
+    "300000"
+   ]
+  }
+ },
+ {
+  "id": "svc-y1",
+  "kind": "service",
+  "name": "Home cleaning",
+  "description": "A home cleaning service.",
+  "messages": [
+   "A visit is priced at 1200 and costs me 700 in labour and supplies. Fixed monthly costs are 30000. How many visits do I need each month?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "svc-y2",
+  "kind": "service",
+  "name": "Yoga studio",
+  "description": "A yoga studio with morning batches.",
+  "messages": [
+   "What does a competitor analysis involve?"
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "svc-y3",
+  "kind": "service",
+  "name": "Event planner",
+  "description": "An event planning company.",
+  "messages": [
+   "Can you find caterers near T Nagar in Chennai?"
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "svc-y4",
+  "kind": "service",
+  "name": "Laundry",
+  "description": "A pick-up and drop laundry.",
+  "messages": [
+   "Imagine we raised the price to 90 a kilo. Just an example, don't save it."
+  ],
+  "expect": {
+   "not_saved": [
+    "90"
+   ]
+  }
+ },
+ {
+  "id": "man-y1",
+  "kind": "manufacturing",
+  "name": "Steel tiffin",
+  "description": "A stainless steel tiffin box.",
+  "messages": [
+   "Design a three-tier steel tiffin with a lid, a carry handle and a clip."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "man-y2",
+  "kind": "manufacturing",
+  "name": "Candle maker",
+  "description": "Scented soy candles.",
+  "messages": [
+   "A candle sells for 350 and the wax, jar and wick cost 120. Rent is 8000 and labour is 12000 monthly. How many candles to break even?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "man-y3",
+  "kind": "manufacturing",
+  "name": "Pickle unit",
+  "description": "A small pickle manufacturing unit.",
+  "messages": [
+   "We will sell each jar at 180."
+  ],
+  "expect": {
+   "saved": [
+    "180"
+   ]
+  }
+ },
+ {
+  "id": "man-y4",
+  "kind": "manufacturing",
+  "name": "LED lamps",
+  "description": "Low cost LED desk lamps.",
+  "messages": [
+   "Make a desk lamp with a round base, an arm and a shade."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_product"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "res-y1",
+  "kind": "research",
+  "name": "Water sensor",
+  "description": "A lab sensor that detects lead in water.",
+  "messages": [
+   "Find papers about low cost lead detection in drinking water."
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "res-y2",
+  "kind": "research",
+  "name": "Soil probe",
+  "description": "A soil nutrient probe from a university lab.",
+  "messages": [
+   "Our department received 12 lakh as a grant for the prototype."
+  ],
+  "expect": {
+   "saved": [
+    "1200000"
+   ]
+  }
+ },
+ {
+  "id": "res-y3",
+  "kind": "research",
+  "name": "Bio packaging",
+  "description": "Compostable packaging from banana fibre.",
+  "messages": [
+   "Is there any patent activity on banana fibre packaging?"
+  ],
+  "expect": {
+   "caps": [
+    "research"
+   ]
+  }
+ },
+ {
+  "id": "res-y4",
+  "kind": "research",
+  "name": "Battery diagnostic",
+  "description": "A battery health tester.",
+  "messages": [
+   "Could we price it at 40000? We have not decided, so only treat it as a what-if."
+  ],
+  "expect": {
+   "not_saved": [
+    "40000"
+   ]
+  }
+ },
+ {
+  "id": "ear-y1",
+  "kind": "early",
+  "name": "Weekend cook",
+  "description": "A weekend home cooking idea.",
+  "messages": [
+   "I think I would like to run something around food but I do not know the first step."
+  ],
+  "expect": {
+   "caps_any": [
+    "strategy",
+    "research",
+    "execution"
+   ]
+  }
+ },
+ {
+  "id": "ear-y2",
+  "kind": "early",
+  "name": "Content creator",
+  "description": "A video channel on budget travel.",
+  "messages": [
+   "Please skip the question about funding."
+  ],
+  "expect": {
+   "not_asked": [
+    "budget"
+   ]
+  }
+ },
+ {
+  "id": "ear-y3",
+  "kind": "early",
+  "name": "Student startup",
+  "description": "A campus notes marketplace.",
+  "messages": [
+   "Can you explain what a minimum viable product is?"
+  ],
+  "expect": {
+   "no_tools": true
+  }
+ },
+ {
+  "id": "gro-y1",
+  "kind": "growth",
+  "name": "Sweet shop",
+  "description": "A sweet shop with a decade of customers.",
+  "messages": [
+   "My sales are 4 lakh a month and costs are 3.4 lakh. What is my profit and how thin is the margin?"
+  ],
+  "expect": {
+   "caps": [
+    "finance"
+   ],
+   "tools": [
+    "break_even",
+    "monthly_revenue_scenario",
+    "plan_finances"
+   ]
+  }
+ },
+ {
+  "id": "gro-y2",
+  "kind": "growth",
+  "name": "Printing press",
+  "description": "An offset printing press.",
+  "messages": [
+   "Plan the tasks for opening a second branch."
+  ],
+  "expect": {
+   "caps": [
+    "execution"
+   ],
+   "tools": [
+    "edit_execution"
+   ],
+   "pending": true
+  }
+ },
+ {
+  "id": "gro-y3",
+  "kind": "growth",
+  "name": "Garage",
+  "description": "A two wheeler repair garage.",
+  "messages": [
+   "Add two work benches and a tool cabinet to the garage layout."
+  ],
+  "expect": {
+   "caps": [
+    "design"
+   ],
+   "tools": [
+    "design_layout"
+   ],
+   "pending": true
+  }
+ }
+]
