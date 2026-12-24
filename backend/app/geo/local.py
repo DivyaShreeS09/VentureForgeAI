@@ -119,6 +119,17 @@ def places(
     return used, ordered[:limit], len(ordered) > limit
 
 
+def listings_beyond(
+    db: Session, lat: float, lon: float, radius_m: int, category_ids: list[str]
+) -> tuple[GeoDataset, list[dict]] | None:
+    """Business listings around a point outside the map extract. They were downloaded for the
+    whole rectangle around it, so they reach further than its boundary."""
+    listings = active_dataset(db, OVERTURE)
+    if listings is None or not covers(listings.boundary, lat, lon):
+        return None
+    return listings, _within(db, [listings.id], lat, lon, radius_m, category_ids)
+
+
 def _within(
     db: Session,
     dataset_ids: list[uuid.UUID],

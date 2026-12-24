@@ -218,6 +218,32 @@ def test_listings_are_searched_with_the_map_and_a_business_in_both_counts_once(
     assert "Overture" in found.attribution and "OpenStreetMap" in found.attribution
 
 
+def test_listings_beyond_the_map_extract_are_used_with_and_without_the_map_service(
+    db_session, imported, use_map, monkeypatch
+):
+    # Inside the rectangle the listings were downloaded for, outside the extract's boundary.
+    rows = [_listing("m", "Dadar Bakery", "bakery", 12.95, 80.2)]
+    monkeypatch.setattr(overture, "read_places", lambda files, box: iter(rows))
+    overture.import_places(db_session, lambda _: None, files="t", release="1.0")
+    dataset = local.active_dataset(db_session)
+    dataset.boundary = [[False, [[80, 13], [80.5, 13], [80.5, 13.3], [80, 13.3]]]]
+    db_session.commit()
+
+    osm = {"type": "node", "id": 7, "lat": 12.951, "lon": 80.2}
+    osm["tags"] = {"amenity": "cafe", "name": "Corner Cafe"}
+    use_map(overpass={"elements": [osm]})
+    found = places_around(db_session, 12.95, 80.2, 800, ["cafe", "bakery"])
+    assert [e.name for e in found.elements] == ["Dadar Bakery", "Corner Cafe"]
+    assert "Overture" in found.source and not found.listings_only
+
+    use_map(overpass=lambda _: httpx.Response(504))
+    found = places_around(db_session, 12.95, 80.2, 900, ["cafe", "bakery"])
+    assert [e.name for e in found.elements] == ["Dadar Bakery"]
+    assert found.listings_only
+    with pytest.raises(GeoError):  # nothing stored there either
+        places_around(db_session, 12.85, 80.4, 300, ["cafe"])
+
+
 def test_two_shops_of_one_name_far_apart_stay_two():
     def shop(ref, lat):
         return {

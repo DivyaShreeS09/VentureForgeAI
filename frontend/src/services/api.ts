@@ -229,6 +229,7 @@ export function getModelsStatus(): Promise<ModelStatus> {
  * response in production — the overlay component treats null as "signal unavailable", not an
  * error to surface. */
 export async function getSystemStatus(): Promise<SystemStatus | null> {
+  if (import.meta.env.PROD) return null;
   try {
     return await request<SystemStatus>("/system/status");
   } catch (err) {

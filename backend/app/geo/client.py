@@ -20,8 +20,10 @@ import httpx
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.analysis.location_evidence import distance_m
 from app.core.config import settings
 from app.geo import categories, local
+from app.models.geo import GeoDataset
 from app.services import source_cache
 from app.services.source_cache import SourceError
 
@@ -124,6 +126,7 @@ class PlacesResult(BaseModel):
     source: str = "Overpass API"
     attribution: str = ATTRIBUTION
     offline: bool = False  # answered from the imported extract
+    listings_only: bool = False  # the map service failed; only stored listings are here
 
 
 # --- plumbing ---------------------------------------------------------------------------------
@@ -382,6 +385,39 @@ def _query_mirror(url: str, query: str) -> dict:
     return data
 
 
+def _element(row: dict) -> Element:
+    return Element(
+        id=row["id"],
+        lat=row["lat"],
+        lon=row["lon"],
+        name=row["tags"].get("name") or row["tags"].get("name:en") or "",
+        categories=row["categories"],
+        tags=row["tags"],
+    )
+
+
+def _add_listings(
+    result: PlacesResult, beyond: tuple[GeoDataset, list[dict]] | None
+) -> PlacesResult:
+    """The map service's places together with the stored business listings around them."""
+    if beyond is None:
+        return result
+    dataset, rows = beyond
+    lat, lon = result.center
+    mapped = [
+        {**e.model_dump(), "distance": distance_m(lat, lon, e.lat, e.lon)}
+        for e in result.elements
+    ]
+    found = local.merge_same(mapped + rows)
+    found.sort(key=lambda p: (p["distance"], p["id"]))
+    limit = settings.geo_local_max_elements
+    result.elements = [_element(row) for row in found[:limit]]
+    result.truncated = result.truncated or len(found) > limit
+    result.source = f"{result.source} and {dataset.name}"
+    result.attribution = f"{result.attribution}; {dataset.attribution}"
+    return result
+
+
 def _local_places(
     db: Session, lat: float, lon: float, radius_m: int, category_ids: list[str]
 ) -> PlacesResult | None:
@@ -391,17 +427,7 @@ def _local_places(
     datasets, rows, truncated = hit
     dataset = datasets[0]
     return PlacesResult(
-        elements=[
-            Element(
-                id=row["id"],
-                lat=row["lat"],
-                lon=row["lon"],
-                name=row["tags"].get("name") or row["tags"].get("name:en") or "",
-                categories=row["categories"],
-                tags=row["tags"],
-            )
-            for row in rows
-        ],
+        elements=[_element(row) for row in rows],
         center=(lat, lon),
         radius_m=radius_m,
         retrieved_at=dataset.finished_at,
@@ -425,13 +451,14 @@ def places_around(
     radius = max(100, min(int(radius_m), settings.geo_max_radius_m))
     if found := _local_places(db, lat, lon, radius, category_ids):
         return found
+    beyond = local.listings_beyond(db, lat, lon, radius, category_ids)
     query = build_query(lat, lon, radius, category_ids)
     key = source_cache.cache_key("overpass", {"query": query})
     entry, fresh = source_cache.load(db, key)
 
     def result(data: dict, when: datetime, **flags) -> PlacesResult:
         elements = _parse_elements(data)
-        return PlacesResult(
+        found = PlacesResult(
             elements=elements,
             center=(lat, lon),
             radius_m=radius,
@@ -440,6 +467,7 @@ def places_around(
             truncated=len(data.get("elements", [])) >= settings.geo_max_elements,
             **flags,
         )
+        return _add_listings(found, beyond)
 
     with source_cache.single_flight(key):
         # Looked up again inside the lock: a caller just ahead may have saved it.
@@ -453,6 +481,22 @@ def places_around(
             if entry and exc.kind != "bad_request":
                 return result(
                     entry.payload, entry.fetched_at, from_cache=True, stale=True
+                )
+            if beyond and beyond[1]:
+                dataset, rows = beyond
+                return PlacesResult(
+                    elements=[
+                        _element(row)
+                        for row in sorted(rows, key=lambda r: r["distance"])
+                    ][: settings.geo_local_max_elements],
+                    center=(lat, lon),
+                    radius_m=radius,
+                    retrieved_at=dataset.finished_at,
+                    data_as_of=dataset.data_as_of,
+                    truncated=len(rows) > settings.geo_local_max_elements,
+                    source=f"{dataset.name} only",
+                    attribution=dataset.attribution,
+                    listings_only=True,
                 )
             raise
         when = source_cache.save(

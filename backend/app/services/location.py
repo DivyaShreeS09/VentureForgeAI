@@ -94,6 +94,7 @@ def run_search(db: Session, search: LocationSearch) -> dict:
     start = _travel_start(db, prefs)
     profiles, areas_out, sources, errors = [], [], [], []
     attribution = ATTRIBUTION
+    listings_only = []
     for spec in search.areas:
         try:
             area, resolved, geocode_source = _resolve(db, spec)
@@ -104,6 +105,8 @@ def run_search(db: Session, search: LocationSearch) -> dict:
             )
             continue
         attribution = fetched.attribution
+        if fetched.listings_only:
+            listings_only.append(spec.label)
         if geocode_source:
             sources.append(geocode_source)
         sources.append(
@@ -191,6 +194,11 @@ def run_search(db: Session, search: LocationSearch) -> dict:
         "sources": sources,
         "attribution": attribution,
         "limitations": [
+            *(
+                f"The public map service could not be reached for {label}: only business "
+                "listings are shown there, so stops, schools and parks may be missing."
+                for label in listings_only
+            ),
             evidence.MEASUREMENT_NOTE,
             "Open map data misses many small shops and can list closed ones; coverage "
             "differs between places.",
