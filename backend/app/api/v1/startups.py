@@ -46,6 +46,7 @@ def create_startup(
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
 ) -> StartupResponse:
+    rate_limit.ensure_room(db)
     startup = analysis_service.create_startup(db, payload, user.id)
     guidance.remember(db, startup, user.id)
     db.commit()

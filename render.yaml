@@ -18,6 +18,7 @@ services:
       - { key: ASSISTANT_MAX_CONCURRENCY, value: "2" }
       - { key: EVIDENCE_MAX_BYTES, value: "2000000" }
       - { key: EVIDENCE_MAX_VENTURE_BYTES, value: "10000000" }
+      - { key: DATABASE_LIMIT_MB, value: "950" }
       - { key: DATABASE_URL, sync: false }
       - { key: HOSTED_AI_BASE_URL, sync: false }
       - { key: HOSTED_AI_API_KEY, sync: false }

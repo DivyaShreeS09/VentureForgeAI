@@ -168,7 +168,7 @@ A venture skips the steps it does not need: an online service is not sent to a f
 | Frontend | React, TypeScript, Vite, Tailwind CSS |
 | Backend | Python, FastAPI, SQLAlchemy, Alembic |
 | Database | PostgreSQL |
-| AI | Ollama with Qwen3 8B locally; Cloudflare Workers AI (Qwen3 30B) in the hosted version |
+| AI | Ollama with Qwen3 8B locally; Cloudflare Workers AI (Gemma 4 26B) in the hosted version |
 | Machine learning | scikit-learn and deterministic analytical methods |
 | 3D | Three.js (React Three Fiber) editors, GLB assets |
 | Geography | OpenStreetMap, Overture Maps, PostgreSQL spatial indexing, MapLibre |

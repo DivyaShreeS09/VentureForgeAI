@@ -28,6 +28,10 @@ RULES: dict[str, tuple[int, int]] = {
     "network_message": (60, 300),
 }
 
+DAY_FULL = (
+    "You have used your share of today's free AI allowance. Please come back tomorrow."
+)
+
 
 def client_address(request: Request) -> str:
     """The caller's address. X-Forwarded-For is honoured only when the deployment says a trusted
@@ -40,9 +44,35 @@ def client_address(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def ensure_room(db: Session) -> None:
+    """Refuse something new when the database is close to its plan's size limit."""
+    if not settings.database_limit_mb or db.get_bind().dialect.name != "postgresql":
+        return
+    size = db.scalar(select(func.pg_database_size(func.current_database())))
+    if size >= settings.database_limit_mb * 1_000_000:
+        raise HTTPException(
+            status.HTTP_507_INSUFFICIENT_STORAGE,
+            "This free online version is full, so nothing new can be added. "
+            "Your saved work is still available.",
+        )
+
+
 def enforce(db: Session, rule: str, key: str) -> None:
     """Record one attempt and raise 429 once the window is full."""
-    limit, window = RULES[rule]
+    if rule in {"assistant", "design"} and settings.ai_provider == "hosted":
+        limit = settings.hosted_ai_daily_requests
+        _record(db, "model_day", key.removeprefix("user:"), limit, 86_400, DAY_FULL)
+    _record(db, rule, key, *RULES[rule])
+
+
+def _record(
+    db: Session,
+    rule: str,
+    key: str,
+    limit: int,
+    window: int,
+    message: str = "Too many attempts. Please try again later.",
+) -> None:
     now = utcnow()
     cutoff = now - timedelta(seconds=window)
     db.execute(
@@ -63,7 +93,7 @@ def enforce(db: Session, rule: str, key: str) -> None:
         db.commit()
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
-            "Too many attempts. Please try again later.",
+            message,
         )
     db.add(RateLimitEvent(rule=rule, key=key, created_at=now))
     db.commit()

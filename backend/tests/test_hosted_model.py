@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from unittest.mock import Mock
 
 import httpx
 import pytest
@@ -9,6 +10,8 @@ from app.ai import factory, hosted
 from app.ai.base import LLMUnavailable
 from app.assistant import llm
 from app.core.config import Settings, settings
+from app.services import rate_limit
+from fastapi import HTTPException
 
 
 @pytest.fixture(autouse=True)
@@ -126,3 +129,29 @@ def test_report_additions_use_the_hosted_model(monkeypatch):
     monkeypatch.setattr("app.ai.hosted.httpx.post", post)
     assert factory.get_llm_provider()._inner._call("x") == {"ok": True}
     assert factory.get_provider_status()["active_provider"] == "hosted"
+
+
+def test_each_account_gets_a_daily_share(client, db_session, monkeypatch):
+    monkeypatch.setattr(settings, "hosted_ai_daily_requests", 2)
+    for rule in ("assistant", "design"):  # both use the model, so they share one count
+        rate_limit.enforce(db_session, rule, "user:a")
+    with pytest.raises(HTTPException, match="tomorrow"):
+        rate_limit.enforce(db_session, "assistant", "a")
+    rate_limit.enforce(db_session, "assistant", "b")
+    rate_limit.enforce(db_session, "geo", "user:a")  # not a model request
+    monkeypatch.setattr(settings, "ai_provider", "ollama")
+    rate_limit.enforce(db_session, "assistant", "a")
+
+
+@pytest.mark.parametrize(("size", "full"), [(949_000_000, False), (950_000_000, True)])
+def test_a_nearly_full_database_takes_nothing_new(monkeypatch, size, full):
+    db = Mock()
+    db.get_bind.return_value.dialect.name = "postgresql"
+    db.scalar.return_value = size
+    rate_limit.ensure_room(db)  # no limit set
+    monkeypatch.setattr(settings, "database_limit_mb", 950)
+    if full:
+        with pytest.raises(HTTPException, match="full"):
+            rate_limit.ensure_room(db)
+    else:
+        rate_limit.ensure_room(db)

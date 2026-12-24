@@ -18,7 +18,7 @@ from app.analysis.execution import COLLECTIONS, Execution
 from app.core.config import settings
 from app.models.evidence import VentureEvidence
 from app.models.user import User
-from app.services import documents
+from app.services import documents, rate_limit
 from app.services.auth_service import audit, utcnow
 
 Record = Literal[
@@ -146,6 +146,7 @@ def add(
     name = clean_name(filename)
     if not content:
         _fail(422, "The file is empty.")
+    rate_limit.ensure_room(db)
     media_type = detect(name, content)
     used = db.scalar(
         select(func.coalesce(func.sum(VentureEvidence.size), 0)).where(

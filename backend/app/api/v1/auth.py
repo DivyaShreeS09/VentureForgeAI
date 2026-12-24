@@ -59,6 +59,7 @@ def register(
 ) -> SessionResponse:
     check_origin(request)
     rate_limit.enforce(db, "register", rate_limit.client_address(request))
+    rate_limit.ensure_room(db)
     user, session, token, recovery = auth_service.register_user(
         db, payload, request.headers.get("user-agent")
     )
