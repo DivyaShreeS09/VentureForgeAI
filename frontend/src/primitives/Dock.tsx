@@ -10,7 +10,6 @@ import { ThemeToggle } from "../components/layout/ThemeToggle";
 import { useOptionalAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useCommandCapsule } from "./CommandCapsule";
-import { useDockAction } from "./DockActions";
 import { Icon, type IconName } from "./Icon";
 
 const ROW = "flex min-h-[38px] w-full items-center gap-3 rounded-forge-md px-3 text-left text-forge-2 transition-colors";
@@ -63,7 +62,6 @@ function VentureSection({ id, name }: { id: string; name: string }) {
 export function Dock() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const { t } = useLanguage();
-  const dockAction = useDockAction();
   const auth = useOptionalAuth();
   const signedIn = auth?.status === "authenticated";
   const venture = useCurrentVenture();
@@ -91,12 +89,6 @@ export function Dock() {
       <span className={caption}>{t("About")}</span>
     </button>
   );
-  const pageAction = (className: string, caption: string) => dockAction && (
-    <button type="button" onClick={dockAction.onClick} aria-label={dockAction.label} title={dockAction.label} className={className}>
-      {dockAction.icon}
-      <span className={caption}>{dockAction.label}</span>
-    </button>
-  );
   const name = auth?.user?.display_name ?? "";
 
   return (
@@ -114,7 +106,6 @@ export function Dock() {
               <span className={`flex-1 ${CAPTION}`}>{t("Search")}</span>
               <kbd className="rounded group-data-[slim]/side:hidden border border-forge-surface-border px-1.5 font-forge-sans text-[11px] text-forge-text-tertiary">Ctrl K</kbd>
             </button>
-            {pageAction(`${ROW} ${REST}`, CAPTION)}
             {venture && <VentureSection {...venture} />}
           </div>
           <div className="space-y-2 border-t border-forge-surface-border p-3">
@@ -144,7 +135,6 @@ export function Dock() {
         {signedIn && barItem("/ventures", "ventures", "Ventures", "My ventures and the assistant")}
         {signedIn && barItem("/network", "network", "Network", "Network and marketplace")}
         {barItem("/history", "history", "History", "Your venture history")}
-        {pageAction(BAR_ITEM, "sr-only")}
         {about(`${BAR_ITEM} hidden sm:flex`, "sr-only")}
         {signedIn ? barItem("/account", "account", "Account", "Your account") : barItem("/sign-in", "account", "Sign in", "Sign in")}
         <div className={`items-center gap-2 ${signedIn ? "hidden sm:flex" : "flex"}`}>

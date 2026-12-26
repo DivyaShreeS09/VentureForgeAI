@@ -1,0 +1,538 @@
+"""The Venture Blueprint: one document put together from what the venture has saved.
+
+Each statement carries where it comes from (`basis`), using the same seven words everywhere in
+the product. Nothing is written here that no record says: a block without records says what would
+fill it. The model's suggestions appear as suggestions, and an idea about customers stays an
+assumption until the founder records something that supports it."""
+
+from datetime import date
+from typing import Literal
+
+from app.analysis import execution
+from app.analysis.financial_model import rupees_text
+
+Basis = Literal[
+    "calculation",  # worked out by fixed arithmetic from saved figures
+    "source",  # read from a named outside source
+    "user",  # the founder said it or entered it
+    "unverified",  # claimed, with nothing attached that supports it
+    "assumption",  # believed about other people or the future; still to be tested
+    "suggestion",  # written by the assistant or a planning rule
+    "unknown",  # nothing recorded
+]
+
+# How a fact in the venture's memory was learned, in the same words.
+FROM_MEMORY: dict[str, Basis] = {
+    "confirmed": "user",
+    "user_provided": "user",
+    "retrieved": "source",
+    "calculated": "calculation",
+    "ai_suggestion": "suggestion",
+    "assumption": "assumption",
+}
+_FROM_STANDING: dict[str, Basis] = {
+    "confirmed": "user",
+    "preference": "user",
+    "assumption": "assumption",
+    "open": "unknown",
+}
+
+
+def say(text: str, basis: Basis, detail: str = "", link: str = "") -> dict:
+    return {"text": text, "basis": basis, "detail": detail, "link": link}
+
+
+def _block(
+    title: str, statements: list[dict], empty: str, tab: str, optional: bool = False
+) -> dict | None:
+    """`empty` says what would fill the block. An optional one is left out while empty."""
+    if optional and not statements:
+        return None
+    return {"title": title, "statements": statements, "empty": empty, "tab": tab}
+
+
+def _section(key: str, title: str, blocks: list[dict | None]) -> dict:
+    return {"id": key, "title": title, "blocks": [b for b in blocks if b]}
+
+
+def _day(value: str) -> str:
+    return f"{date.fromisoformat(value[:10]):%d %b %Y}".lstrip("0")
+
+
+# ---- the parts ----------------------------------------------------------------------------
+
+
+def _building(r: dict) -> dict:
+    direction = [
+        say(
+            f"{a['topic']}: {a['value'] or 'not decided yet'}",
+            _FROM_STANDING[a["standing"]],
+        )
+        for a in r["answers"]
+        if a["topic"] != "Customers"
+    ]
+    customers = [
+        say(a["value"], _FROM_STANDING[a["standing"]])
+        for a in r["answers"]
+        if a["topic"] == "Customers" and a["value"]
+    ]
+    plan = r["assessment"].get("blueprint") or {}
+    if plan.get("where_to_find_customers"):
+        customers.append(
+            say(f"Where to reach them: {plan['where_to_find_customers']}", "suggestion")
+        )
+    model = [
+        say(text, "suggestion")
+        for text in (plan.get("recommended_starting_model"), plan.get("sales_channel"))
+        if text
+    ]
+    return _section(
+        "building",
+        "What you are building",
+        [
+            _block("The idea", [say(r["description"], "user")], "", ""),
+            _block(
+                "Who it is for", customers, "Say who would pay for this.", "answers"
+            ),
+            _block(
+                "Your direction",
+                direction,
+                "Answer the seven questions to set it.",
+                "answers",
+            ),
+            _block("How it could start", model, "", "", optional=True),
+            _block(
+                "Designs",
+                [
+                    say(d["text"], "user", d["detail"], f"design&studio={d['studio']}")
+                    for d in r["designs"]
+                ],
+                "",
+                "design",
+                optional=True,
+            ),
+            _block(
+                "Also recorded",
+                [
+                    say(f"{f['name']}: {f['value']}", FROM_MEMORY[f["provenance"]])
+                    for f in r["facts"]
+                ],
+                "",
+                "assistant",
+                optional=True,
+            ),
+        ],
+    )
+
+
+def _worth(r: dict) -> dict:
+    reasons = [
+        say(x["advantage"], "suggestion")
+        for x in r["assessment"].get("why_this_could_work") or []
+    ]
+    money = []
+    finance = r["finance"]
+    if finance and not finance["missing_inputs"]:
+        unit = finance["unit_economics"]
+        money.append(
+            say(
+                f"Each sale leaves {rupees_text(unit['contribution_per_unit'])} after its "
+                f"own costs ({unit['contribution_margin']:.0%} of the price).",
+                "calculation",
+            )
+        )
+        even, planned = (
+            finance["break_even"].get("units_per_month"),
+            r["units_per_month"],
+        )
+        if even and planned:
+            money.append(
+                say(
+                    f"You plan {planned:,.0f} sales a month; {even:,} cover the costs.",
+                    "calculation",
+                    "The planned number is yours and still has to be tested.",
+                )
+            )
+    liked = [f for f in r["plan"].feedback if f.sentiment == "positive"]
+    heard = [
+        say(f"“{f.text}”", "user", " · ".join(x for x in (f.source, _day(f.on)) if x))
+        for f in liked[:3]
+    ]
+    return _section(
+        "worth",
+        "Why it may be worth pursuing",
+        [
+            _block(
+                "Possible advantages",
+                reasons,
+                "Run the first assessment.",
+                "assessment",
+            ),
+            _block(
+                "What a sale leaves",
+                money,
+                "Enter a price and costs in Finance.",
+                "finance",
+            ),
+            _block(
+                "What customers liked",
+                heard,
+                "Record what customers tell you.",
+                "launch",
+            ),
+        ],
+    )
+
+
+def _map_block(searches: list[dict]) -> list[dict]:
+    found = []
+    for s in searches:
+        for area in s["snapshot"]["areas"]:
+            counts = area["profile"]["roles"]
+            seen = [
+                f"{info['count']} {words}"
+                + (
+                    f" ({info['to_check']} to check)"
+                    if role == "competitors" and info.get("to_check")
+                    else ""
+                )
+                for role, words in (
+                    ("competitors", "competitors"),
+                    ("complements", "complementary businesses"),
+                    ("demand", "customer sources"),
+                    ("suppliers", "suppliers"),
+                )
+                if (info := counts.get(role))
+            ]
+            nearest = [c["name"] for c in area["competitors"][:3]]
+            detail = (
+                f"{s['snapshot']['attribution']}, searched {s['saved_at']:%d %b %Y}."
+            )
+            if s["outdated"]:
+                detail += " Old enough to search again."
+            found.append(
+                say(
+                    f"{area['label']}, within {area['profile']['radius_m']:.0f} m: "
+                    f"{', '.join(seen)} on the map."
+                    + (
+                        f" Nearest competitors: {', '.join(nearest)}."
+                        if nearest
+                        else ""
+                    ),
+                    "source",
+                    f"{detail} Counts are not demand or footfall.",
+                    "location",
+                )
+            )
+    return found
+
+
+def _support(r: dict) -> dict:
+    tested = [
+        say(
+            f"Tested: {e.hypothesis}",
+            "user",
+            f"Result: {e.result}" + (f" Decision: {e.decision}." if e.decision else ""),
+        )
+        for e in r["plan"].experiments
+        if e.status == "finished" and e.result.strip()
+    ]
+    tested += [
+        say(f"Done: {t.title}", "user", t.evidence)
+        for t in r["plan"].tasks
+        if t.status == "done" and t.evidence.strip()
+    ]
+    files = [
+        say(
+            f["description"] or f["filename"],
+            "user",
+            " · ".join(x for x in (f["filename"], f["source"]) if x),
+            "evidence",
+        )
+        for f in r["files"]
+    ]
+    sources = [
+        say(
+            s["title"],
+            "source",
+            " · ".join(str(x) for x in (s["origin"], s["year"], s["note"]) if x),
+            s["url"],
+        )
+        for s in r["sources"]
+    ]
+    level = r["readiness"]
+    ready = (
+        [
+            say(
+                f"Evidence supports technology readiness level {level['supported_level']}"
+                + (
+                    f"; level {level['claimed_level']} is claimed."
+                    if level["claimed_level"] > level["supported_level"]
+                    else "."
+                ),
+                "unverified"
+                if level["claimed_level"] > level["supported_level"]
+                else "user",
+                "",
+                "readiness",
+            )
+        ]
+        if level and level["claimed_level"]
+        else []
+    )
+    return _section(
+        "support",
+        "What supports it",
+        [
+            _block(
+                "What you have tested",
+                tested,
+                "Nothing is tested yet. Finish a task or experiment and record its result.",
+                "launch",
+            ),
+            _block(
+                "Around your location",
+                _map_block(r["searches"]),
+                "Search an area and save it to see it here.",
+                "location",
+                optional=not r["needs_place"],
+            ),
+            _block(
+                "Published sources",
+                sources,
+                "Keep a publication or patent from Research to list it here.",
+                "research",
+            ),
+            _block("Technology readiness", ready, "", "readiness", optional=True),
+            _block(
+                "Your files",
+                files,
+                "Attach quotes, interview notes or test results.",
+                "evidence",
+            ),
+        ],
+    )
+
+
+def _uncertain(r: dict) -> dict:
+    untested = [
+        say(f"{a['topic']}: {a['value']}", "assumption")
+        for a in r["answers"]
+        if a["standing"] == "assumption"
+    ]
+    untested += [
+        say(text, "suggestion") for text in r["assessment"].get("what_to_check") or []
+    ]
+    known = {
+        x.description.casefold()
+        for x in r["plan"].risks
+        if x.status in ("open", "mitigating", "accepted")
+    }
+    risks = [
+        say(
+            x["description"],
+            "user",
+            f"Rated {x['rating']} of 25 by you."
+            + (f" Plan: {x['mitigation']}" if x["mitigation"] else ""),
+        )
+        for x in execution.risk_order(r["plan"])
+    ]
+    risks += [
+        say(x["risk"], "suggestion", x["what_you_can_do_now"], "launch")
+        for x in r["assessment"].get("risks") or []
+        if x["risk"].casefold() not in known
+    ]
+    return _section(
+        "uncertain",
+        "What is still uncertain",
+        [
+            _block(
+                "Records that disagree",
+                [say(c["text"], "calculation", "", c["tab"]) for c in r["conflicts"]],
+                "",
+                "",
+                optional=True,
+            ),
+            _block(
+                "Needs attention",
+                [
+                    say(c["found"], "calculation", c["next"], c["tab"])
+                    for c in r["checks"]
+                    if c["status"] in ("gap", "watch")
+                ],
+                "",
+                "",
+                optional=True,
+            ),
+            _block("Still to be tested", untested, "Nothing is listed.", "launch"),
+            _block("Risks", risks, "No risk is recorded.", "launch"),
+        ],
+    )
+
+
+def _takes(r: dict) -> dict:
+    finance, bought = r["finance"], r["procurement"]
+    money = []
+    if finance:
+        c = finance["capital"]
+        money.append(
+            say(
+                f"{rupees_text(c['total'])} is needed: {rupees_text(c['one_time_costs'])} to "
+                f"set up, {rupees_text(c['working_capital'])} working capital and "
+                f"{rupees_text(c['emergency_reserve'])} kept in reserve.",
+                "calculation",
+            )
+        )
+        gap = c["surplus_or_shortfall"]
+        money.append(
+            say(f"{rupees_text(c['available'])} is available.", "user")
+            if c["available"]
+            else say("No money is entered as available yet.", "unknown")
+        )
+        if c["available"]:
+            money.append(
+                say(
+                    f"{rupees_text(-gap)} still has to be found."
+                    if gap < 0
+                    else f"{rupees_text(gap)} is left over.",
+                    "calculation",
+                )
+            )
+        if finance["missing_inputs"]:
+            money.append(
+                say(
+                    f"Still missing: {', '.join(finance['missing_inputs'])}.", "unknown"
+                )
+            )
+    budget = [
+        say(f"Spending limit you set: {a['value']}.", "user")
+        for a in r["answers"]
+        if a["topic"] == "Startup budget" and a["value"]
+    ]
+    buying = []
+    for row in bought["items"] if bought else []:
+        chosen = row["chosen"]
+        name = f"{row['name']} × {row['quantity']:g}"
+        if not chosen:
+            buying.append(say(f"{name}: no price yet", "unknown"))
+            continue
+        price = " and ".join(
+            x
+            for x in (
+                rupees_text(chosen["upfront"]) if chosen["upfront"] else "",
+                f"{rupees_text(chosen['monthly'])} a month"
+                if chosen["monthly"]
+                else "",
+            )
+            if x
+        )
+        quoted = chosen["source"] == "quote"
+        buying.append(
+            say(
+                f"{name}: {price or rupees_text(0)}",
+                "user",
+                " · ".join(
+                    x
+                    for x in (
+                        "Supplier quote" if quoted else "Your estimate",
+                        chosen["supplier"],
+                        "" if row["essential"] else "optional",
+                    )
+                    if x
+                ),
+            )
+        )
+    return _section(
+        "takes",
+        "What it takes",
+        [
+            _block("Money", money + budget, "No finance plan is saved yet.", "finance"),
+            _block(
+                "Things to buy or rent",
+                buying,
+                "Nothing is listed yet.",
+                "procurement",
+                optional=not r["needs_buying"],
+            ),
+        ],
+    )
+
+
+def _next(r: dict) -> dict:
+    plan, summary = r["plan"], r["summary"]
+    steps = [
+        say(
+            t["title"],
+            "user",
+            f"Due {_day(t['due'])}" if t["due"] else "Started",
+            "launch",
+        )
+        for t in summary["this_week"][:5]
+    ]
+    first = [
+        say(x["action"], "suggestion", x.get("why") or "")
+        for x in r["assessment"].get("do_this_first") or []
+    ]
+    held = [
+        say(x["title"], "user", x["reason"].capitalize() + ".", "launch")
+        for x in [*summary["blocked"], *summary["waiting"]]
+    ]
+    decided = [
+        say(d.decision, "user", " ".join(x for x in (f"{_day(d.on)}.", d.reason) if x))
+        for d in sorted(plan.decisions, key=lambda d: d.on, reverse=True)
+    ]
+    return _section(
+        "next",
+        "What happens next",
+        [
+            _block("Do next", steps, "No dated task is due this week.", "launch"),
+            _block("Held up", held, "", "launch", optional=True),
+            _block("Worth considering", first, "", "", optional=True),
+            _block("Decisions made", decided, "", "launch", optional=True),
+        ],
+    )
+
+
+def assemble(records: dict) -> dict:
+    """The whole document. `records` is what app.services.blueprint gathered."""
+    finance, plan = records["finance"], records["plan"]
+    done = sum(t.status == "done" for t in plan.tasks)
+    figures = None
+    if finance:
+        even = finance.get("break_even") or {}
+        figures = {
+            **finance["capital"],
+            "break_even_units": even.get("units_per_month"),
+        }
+    return {
+        "name": records["name"],
+        "description": records["description"],
+        "kind": records["kind"],
+        "stage": next(
+            (a["value"] for a in records["answers"] if a["topic"] == "Stage"), ""
+        ),
+        "figures": figures,
+        "tasks": {"done": done, "total": len(plan.tasks)},
+        "milestones": records["summary"]["milestones"],
+        "sections": [
+            _building(records),
+            _worth(records),
+            _support(records),
+            _uncertain(records),
+            _takes(records),
+            _next(records),
+        ],
+    }
+
+
+def tally(document: dict) -> dict[str, int]:
+    """How many statements rest on each basis, so a reader sees how much is still assumed."""
+    counts: dict[str, int] = {}
+    for section in document["sections"]:
+        for block in section["blocks"]:
+            for s in block["statements"]:
+                counts[s["basis"]] = counts.get(s["basis"], 0) + 1
+    return counts
+
+
+__all__ = ["Basis", "assemble", "say", "tally"]

@@ -45,30 +45,22 @@ function LineEditor({
     <fieldset className="space-y-2">
       <legend className="text-forge-2 text-forge-text">{title}</legend>
       {lines.map((line, i) => (
-        <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 border-t border-forge-text/[.08] pt-2 first:border-t-0 first:pt-0">
-          <Field label={t("Item")} className="col-span-3">
-            <input className={inputClass} disabled={disabled} value={line.name} onChange={(e) => set(i, { name: e.target.value })} />
+        <div key={i} className="grid grid-cols-[minmax(0,1fr)_7.5rem_2.25rem] items-center gap-x-2">
+          <Field label={t("Item")} hideLabel>
+            <input className={inputClass} placeholder={t("Item")} disabled={disabled} value={line.name} onChange={(e) => set(i, { name: e.target.value })} />
           </Field>
-          <Field label={t("Amount (₹)")}>
-            <input
-              type="number"
-              min={0}
-              className={inputClass}
-              disabled={disabled}
-              value={line.amount}
-              onChange={(e) => set(i, { amount: Number(e.target.value) })}
-            />
+          <Field label={`${t("Amount (₹)")}: ${line.name}`} hideLabel>
+            <input type="number" min={0} className={`${inputClass} text-right tabular-nums`} placeholder="₹" disabled={disabled} value={line.amount || ""} onChange={(e) => set(i, { amount: Number(e.target.value) })} />
           </Field>
-          <Field label={t("Source")}>
-            <select className={inputClass} disabled={disabled} value={line.source} onChange={(e) => set(i, { source: e.target.value as CostLine["source"] })}>
+          <button type="button" disabled={disabled} className="min-h-[44px] text-forge-text-tertiary hover:text-forge-text disabled:opacity-50" onClick={() => onChange(lines.filter((_, j) => j !== i))} aria-label={`${t("Remove")} ${line.name || t("item")}`}>✕</button>
+          <label className="col-span-3 -mt-0.5 text-forge-1 text-forge-text-tertiary">
+            <span className="sr-only">{t("Source")}: {line.name}</span>
+            <select className="min-h-[28px] bg-transparent disabled:opacity-60" disabled={disabled} value={line.source} onChange={(e) => set(i, { source: e.target.value as CostLine["source"] })}>
               <option value="user_entered">{t("My figure")}</option>
               <option value="estimate">{t("My estimate")}</option>
               <option value="quote">{t("Supplier quote")}</option>
             </select>
-          </Field>
-          <Button variant="ghost" type="button" disabled={disabled} onClick={() => onChange(lines.filter((_, j) => j !== i))} aria-label={`${t("Remove")} ${line.name || t("item")}`}>
-            ✕
-          </Button>
+          </label>
         </div>
       ))}
       <Button variant="secondary" type="button" disabled={disabled} onClick={() => onChange([...lines, { name: "", amount: 0, essential: true, source: "user_entered" }])}>
@@ -184,7 +176,7 @@ function Results({ result }: { result: FinanceResult }) {
           )}
         </Panel>
       )}
-      <p className="text-forge-1 text-forge-text-tertiary">{result.cost_sources.note} {t("These are planning ranges from your figures, not forecasts.")}</p>
+      <p className="text-forge-1 text-forge-text-tertiary">{result.cost_sources.note}</p>
     </div>
   );
 }
@@ -244,7 +236,7 @@ export function FinancePanel({ startupId, canWrite: mayWrite }: { startupId: str
     setEdits((n) => n + 1);
   };
   // The figures follow what is typed: a short pause after the last edit, then the same calculation
-  // the Recalculate button runs. Nothing is saved until Save.
+  // a save runs. Nothing is saved until Save.
   const [edits, setEdits] = useState(0);
   const latest = useRef(doc);
   latest.current = doc;
@@ -267,7 +259,6 @@ export function FinancePanel({ startupId, canWrite: mayWrite }: { startupId: str
       setBusy(false);
     }
   }
-  const calculate = () => run(async () => setResult((await api.calculateFinance(startupId, doc)).result));
   const save = () =>
     run(async () => {
       const view = await api.saveFinance(startupId, doc);
@@ -291,19 +282,24 @@ export function FinancePanel({ startupId, canWrite: mayWrite }: { startupId: str
         <div className="max-w-2xl">
           <h2 id="finance-heading" className="text-forge-4 font-semibold tracking-tight text-forge-text lg:sr-only">{t("Finance")}</h2>
           <p className="text-forge-1 text-forge-text-tertiary">
-            {t("Every number here is calculated from the figures you enter, by fixed arithmetic. Nothing is looked up or guessed, and nothing here is a forecast or a promise of profit.")}
+            {t("Enter your figures and the results follow. They are planning figures, not a forecast.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {saved && <span className="text-forge-1 text-forge-text-tertiary">{t("Saved version")} {saved}</span>}
           <Button variant="secondary" type="button" disabled={!result} onClick={() => result && exportFigures(result)}>{t("Export figures (CSV)")}</Button>
-          <Button variant="secondary" type="button" onClick={calculate} disabled={busy}>{t("Recalculate")}</Button>
           {canWrite && <Button type="button" onClick={save} disabled={busy}>{t("Save this version")}</Button>}
         </div>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
+      {(result?.procurement_included?.counted_twice ?? []).map((d) => (
+        <Notice key={d.cost + d.item} tone="warn">
+          {t("“{cost}” in your one-time costs looks the same as “{item}” in Procurement, so it may be counted twice.", d)}
+          {canWrite && <button type="button" className="ml-2 min-h-[44px] font-medium text-forge-text underline underline-offset-4" onClick={() => set({ one_time_costs: i.one_time_costs.filter((l) => l.name !== d.cost) })}>{t("Keep only the Procurement one")}</button>}
+        </Notice>
+      ))}
       {result && <KeyFigures result={result} />}
-      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
         <div className="space-y-4">
           <Panel title={t("Pricing and volume")}>
             <div className="space-y-3">

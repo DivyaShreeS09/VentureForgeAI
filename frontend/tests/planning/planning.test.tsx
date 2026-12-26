@@ -79,13 +79,12 @@ describe("FinancePanel", () => {
     wrap(<FinancePanel startupId="s1" canWrite />);
     await screen.findByText(/₹1,50,000/);
     fireEvent.change(screen.getByLabelText("Price per sale (₹)"), { target: { value: "120" } });
-    fireEvent.click(screen.getByRole("button", { name: "Recalculate" }));
-    await waitFor(() => expect(mocked.calculateFinance).toHaveBeenCalled());
+    await waitFor(() => expect(mocked.calculateFinance).toHaveBeenCalled(), { timeout: 2000 });
     expect(mocked.calculateFinance.mock.calls[0][1].inputs.price_per_unit).toBe(120);
     expect(mocked.saveFinance).not.toHaveBeenCalled();
   });
 
-  it("saves a version, and a viewer can calculate but sees no save button", async () => {
+  it("saves a version, and a viewer sees no save button", async () => {
     mocked.saveFinance.mockResolvedValue({ saved: { version: 2, created_at: "2026-01-01T00:00:00Z", summary: "" }, document: { inputs: {} as never, include_procurement: true }, result: RESULT, summary: "", versions: [] });
     const { unmount } = wrap(<FinancePanel startupId="s1" canWrite />);
     await screen.findByText(/₹1,50,000/);
@@ -95,15 +94,14 @@ describe("FinancePanel", () => {
     wrap(<FinancePanel startupId="s1" canWrite={false} />);
     await screen.findByText(/₹1,50,000/);
     expect(screen.queryByRole("button", { name: "Save this version" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Recalculate" })).toBeEnabled();
   });
 
   it("shows a server error instead of failing silently", async () => {
     mocked.calculateFinance.mockRejectedValue(new api.ApiError(422, "Price must be above zero."));
     wrap(<FinancePanel startupId="s1" canWrite />);
     await screen.findByText(/₹1,50,000/);
-    fireEvent.click(screen.getByRole("button", { name: "Recalculate" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Price must be above zero.");
+    fireEvent.change(screen.getByLabelText("Price per sale (₹)"), { target: { value: "0" } });
+    expect(await screen.findByRole("alert", {}, { timeout: 2000 })).toHaveTextContent("Price must be above zero.");
   });
 });
 

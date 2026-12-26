@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.analysis.discovery import stated_budget
+from app.analysis.discovery import place_in_words, stated_budget
 from app.analysis.founder_stage import normalize_founder_stage
 from app.ml.business_archetype import track_of
 
@@ -134,7 +134,7 @@ def generate_market_analysis(
         )
 
     if geography:
-        market_summary += f", starting in {geography}"
+        market_summary += f", starting in {place_in_words(geography)}"
     else:
         evidence_gaps.append("geography")
         recommended_validation_actions.append(

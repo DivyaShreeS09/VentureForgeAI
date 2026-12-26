@@ -72,7 +72,7 @@ export interface FinanceResult {
     steps: { action: string; saves: number; reduces_safety_margin?: boolean }[];
   };
   cost_sources: { note: string };
-  procurement_included?: { one_time: number; monthly: number; needs_a_quote: string[] };
+  procurement_included?: { one_time: number; monthly: number; needs_a_quote: string[]; counted_twice: { cost: string; item: string }[] };
 }
 
 export interface VersionInfo {
@@ -186,7 +186,7 @@ export interface LocationArea {
   profile: {
     radius_m: number;
     area: { lat: number; lon: number };
-    roles: Record<string, { count: number; nearest: { name: string; distance_m: number } | null }>;
+    roles: Record<string, { count: number; to_check?: number; nearest: { name: string; distance_m: number } | null }>;
     coverage: { places_found: number; named_share: number | null };
     warnings: string[];
     freshness: { retrieved_at: string; data_as_of: string | null; stale: boolean; truncated: boolean };
@@ -250,3 +250,39 @@ export interface PublicationSearch {
   license_note: string;
   limitations: string;
 }
+
+/** Where a statement comes from: the same seven words everywhere in the product. */
+export type Basis = "calculation" | "source" | "user" | "unverified" | "assumption" | "suggestion" | "unknown";
+
+/** `link` is a workspace tab, or a web address for a source. */
+export interface Statement { text: string; basis: Basis; detail: string; link: string }
+export interface BlueprintBlock { title: string; statements: Statement[]; empty: string; tab: string }
+export interface BlueprintDocument {
+  name: string;
+  description: string;
+  kind: string;
+  stage: string;
+  figures: (FinanceResult["capital"] & { break_even_units: number | null }) | null;
+  tasks: { done: number; total: number };
+  milestones: { id: string; title: string; due: string | null; tasks: number; done: number; percent: number | null }[];
+  sections: { id: string; title: string; blocks: BlueprintBlock[] }[];
+}
+export interface BlueprintView {
+  document: BlueprintDocument;
+  basis: Partial<Record<Basis, number>>;
+  introduction: string;
+  assessment_id: string | null;
+  versions: { version: number; created_at: string; summary: string }[];
+  /** The records have moved on since the last saved version. */
+  changed: boolean;
+}
+export interface BlueprintVersion {
+  document: BlueprintDocument;
+  basis: Partial<Record<Basis, number>>;
+  introduction: string;
+  version: number;
+  created_at: string;
+}
+
+/** A publication or patent the founder kept from Research. */
+export interface KeptSource { title: string; url: string; origin: string; year: number | null; note: string }

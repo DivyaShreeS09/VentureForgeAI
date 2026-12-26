@@ -44,8 +44,7 @@ import type {
   PublicationSearch,
   SavedSearch,
   SavedSearchSummary,
-  Signals,
-} from "../types/planning";
+  Signals, BlueprintVersion, BlueprintView, KeptSource } from "../types/planning";
 import type { Brief, Catalogue, DesignView, Issue, ProcurementProposal, Scene } from "../types/design";
 
 // The session cookie is host-scoped, so by default the API is addressed through the same
@@ -206,19 +205,6 @@ export function correctIndustry(
  * dropdown. See backend/app/api/v1/taxonomy.py. */
 export function getTaxonomy(): Promise<TaxonomyResponse> {
   return request<TaxonomyResponse>("/taxonomy");
-}
-
-/** Persist an edit to one or more revenue assumptions — see
- * backend/app/api/v1/analyses.py's `/revenue-assumptions` route. Partial: only fields present in
- * `payload` are changed; recomputes scenarios server-side and returns the full updated analysis. */
-export function saveRevenueAssumptions(
-  analysisId: string,
-  payload: Partial<RevenueAssumptions>,
-): Promise<Analysis> {
-  return request<Analysis>(`/analyses/${analysisId}/revenue-assumptions`, {
-    method: "PATCH",
-    body: JSON.stringify(payload),
-  });
 }
 
 export function getModelsStatus(): Promise<ModelStatus> {
@@ -506,6 +492,16 @@ export function restoreFinance(id: string, version: number): Promise<PlanView<Fi
 }
 export function getProcurement(id: string): Promise<PlanView<ProcurementDocument, ProcurementResult>> {
   return request(`/startups/${id}/procurement`);
+}
+/** The same totals a save would give, for a draft; nothing is stored. */
+export const getBlueprint = (id: string) => request<BlueprintView>(`/startups/${id}/blueprint`);
+export const saveBlueprint = (id: string, introduction: string, summary: string) =>
+  request<BlueprintView>(`/startups/${id}/blueprint/versions`, { method: "POST", ...jsonBody({ introduction, summary }) });
+export const getBlueprintVersion = (id: string, version: number) => request<BlueprintVersion>(`/startups/${id}/blueprint/versions/${version}`);
+export const getSources = (id: string) => request<{ items: KeptSource[] }>(`/startups/${id}/sources`);
+export const saveSources = (id: string, items: KeptSource[]) => request<{ items: KeptSource[] }>(`/startups/${id}/sources`, { method: "PUT", ...jsonBody({ items }) });
+export function calculateProcurement(id: string, doc: ProcurementDocument): Promise<{ result: ProcurementResult }> {
+  return request(`/startups/${id}/procurement/calculate`, { method: "POST", ...jsonBody(doc) });
 }
 export function saveProcurement(
   id: string,

@@ -3,6 +3,8 @@
 Everything here is a fixed rule over the founder's own answers. An undecided answer stays
 undecided: it is listed as open, never turned into a requirement or an amount."""
 
+import re
+
 from app.schemas.discovery import Budget, Discovery
 
 TYPES = {
@@ -165,6 +167,13 @@ def stated_budget(market_evidence: dict | None) -> dict:
     return {"text": text, "low": amount, "high": amount, "available": amount}
 
 
+def place_in_words(geography: str | None) -> str | None:
+    """The stored reach as it reads inside a sentence: "in your city", never "in My city"."""
+    if not geography:
+        return None
+    return re.sub(r"^My (?=city|neighbourhood)", "your ", geography)
+
+
 def venture_types(d: Discovery) -> list[str]:
     if d.venture_type == "combination":
         return list(d.venture_types)
@@ -248,7 +257,7 @@ def needs_place(d: Discovery) -> bool:
 def evidence(d: Discovery) -> dict:
     """The analysis pipeline's own fields, filled from the answers. Undecided ones stay None."""
     types = venture_types(d)
-    place = _place(d) if d.location_need == "in_mind" else ""
+    place = _place(d) if d.location_need in ("in_mind", "comparing") else ""
     return {
         "founder_declared_business_type": _LEGACY_TYPE.get(types[0])
         if len(types) == 1

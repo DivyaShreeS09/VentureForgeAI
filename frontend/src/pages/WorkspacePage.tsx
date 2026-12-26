@@ -27,7 +27,7 @@ const SPACES: (NavItem & { id: Space | "network" })[] = [
   { id: "launch", label: "Launch plan", icon: "execution" },
 ];
 const PARTS: Partial<Record<Space, { id: string; label: string }[]>> = {
-  overview: [{ id: "summary", label: "Summary" }, { id: "blueprint", label: "Business blueprint" }],
+  overview: [{ id: "summary", label: "Summary" }, { id: "blueprint", label: "Blueprint" }],
   research: [{ id: "location", label: "Market & location" }, { id: "publications", label: "Publications" }, { id: "patents", label: "Patents" }, { id: "readiness", label: "Technology readiness" }, { id: "evidence", label: "Evidence" }],
   finance: [{ id: "plan", label: "Plan" }, { id: "procurement", label: "Procurement" }],
 };
@@ -43,7 +43,7 @@ export function WorkspacePage() {
   const navigate = useNavigate();
   // The address says what is open, so the navigation, links and the Back button all agree.
   const [space, part] = FROM_TAB[params.get("tab") ?? ""] ?? FROM_TAB.overview;
-  const open = (id: string) => (id === "network" ? navigate("/network") : setParams({ tab: id }));
+  const open = (id: string) => (id === "network" ? navigate("/network") : setParams(`tab=${id}`));
 
   useEffect(() => {
     void api.listVentures().then(

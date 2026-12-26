@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from app.analysis.discovery import stated_budget
+from app.analysis.discovery import place_in_words, stated_budget
 from app.analysis.finance import (
     build_revenue_formula,
 )
@@ -552,7 +552,9 @@ def _build_short_verdict(
     if is_established:
         assessment_sentence = f"{positive[0].upper()}{positive[1:]}, and right now {uncertainty} is the main thing holding back further growth."
     else:
-        assessment_sentence = f"There's real potential since {positive}, but {uncertainty} is still unproven."
+        assessment_sentence = (
+            f"{positive[0].upper()}{positive[1:]}, but {uncertainty} is still unproven."
+        )
 
     return {
         "headline": f"{identity_sentence} {assessment_sentence}",
@@ -895,7 +897,12 @@ def build_business_plan(
         market_evidence.get("operating_days_per_week"),
     )
     budget_allocation = {"available": False, "reason": _ALLOCATION_PENDING}
-    why_this_could_work = _build_why_this_could_work(track)
+    reasons = (venture_profile or {}).get("reasons")
+    why_this_could_work = (
+        [{"advantage": x, "status": "Potential — needs testing"} for x in reasons]
+        if reasons
+        else _build_why_this_could_work(track)
+    )
     strategic_bottleneck = _build_strategic_bottleneck(
         track, business_archetype.get("archetype"), stage_key
     )
@@ -910,9 +917,9 @@ def build_business_plan(
     if venture_profile and venture_profile.get("personalized_first_action"):
         llm_first_step = {
             "action": venture_profile["personalized_first_action"],
-            "why": venture_profile.get("strongest_opportunity")
-            or "This is the most specific, concrete next step for this exact venture.",
-            "done": "You've taken this specific action and noted the real result.",
+            "why": venture_profile.get("biggest_uncertainty")
+            or "It tests the least certain part of the idea first.",
+            "done": "You did it and wrote down the real result.",
         }
     goal_first_step = _build_goal_first_step(
         key_constraint,
@@ -976,7 +983,7 @@ def build_business_plan(
         "next_stage_label": effective_next_stage_label,
         "key_constraint": key_constraint,
         "founder_situation": founder_situation,
-        "location_context": location_context,
+        "location_context": place_in_words(location_context),
         "location_scope_note": location_scope_note,
         "location_intelligence": location_intelligence,
         "recurring_revenue_model_appropriate": bool(
@@ -991,9 +998,12 @@ def build_business_plan(
             track, target_customer, problem_or_need, location_intelligence
         ),
         "why_this_could_work": why_this_could_work,
-        "what_to_check": _build_what_to_check(
-            track, location_context, is_validated_stage
-        ),
+        "what_to_check": [
+            *(x for x in [(venture_profile or {}).get("biggest_uncertainty")] if x),
+            *_build_what_to_check(
+                track, place_in_words(location_context), is_validated_stage
+            ),
+        ][:4],
         "what_you_need": what_you_need,
         "venture_reasoning_source": "llm" if venture_profile else "deterministic",
         "money_plan": {

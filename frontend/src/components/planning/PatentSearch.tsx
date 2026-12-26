@@ -5,6 +5,7 @@ import { ApiError } from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
 import { Button } from "../../primitives/Button";
 import type { PatentSearch as Result, SearchPage } from "../../types/workspace";
+import { KeepButton, KeptSources, useSources } from "./Sources";
 import { Field, Notice, describeError, inputClass } from "./ui";
 
 const years = (docs: { year?: number | string | null }[]) => {
@@ -16,6 +17,7 @@ const years = (docs: { year?: number | string | null }[]) => {
 export function PatentSearch({ startupId, canWrite }: { startupId: string; canWrite: boolean }) {
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
+  const kept = useSources(startupId);
   const [found, setFound] = useState<Result | null>(null);
   const [pages, setPages] = useState<SearchPage[]>([]);
   const [busy, setBusy] = useState(false);
@@ -51,6 +53,7 @@ export function PatentSearch({ startupId, canWrite }: { startupId: string; canWr
         </Field>
         <Button type="submit" disabled={busy || query.trim().length < 3 || !canWrite}>{busy ? t("Searching…") : t("Search patents")}</Button>
       </form>
+      <KeptSources kept={kept} canWrite={canWrite} />
       {!canWrite && <Notice>{t("Viewers cannot run searches.")}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
       {found && (
@@ -69,13 +72,16 @@ export function PatentSearch({ startupId, canWrite }: { startupId: string; canWr
           )}
           <ul className="space-y-2">
             {found.documents.map((d) => (
-              <li key={d.number} className="rounded-forge-lg metal-panel p-4 text-forge-1 text-forge-text-secondary">
+              <li key={d.number} className="flex flex-wrap items-start justify-between gap-3 rounded-forge-lg metal-panel p-4 text-forge-1 text-forge-text-secondary">
+                <div className="min-w-0 flex-1 basis-80">
                 <p className="text-forge-2 text-forge-text">
                   <a className="underline underline-offset-4" href={d.url} target="_blank" rel="noreferrer">{d.number}{d.kind_code && !d.number.endsWith(d.kind_code) ? ` ${d.kind_code}` : ""}</a> · {d.title}
                 </p>
                 <p><Pill>{t(d.stage_note)}</Pill></p>
                 <p>{[d.country, d.year, d.applicant, d.application_date && `${t("filed")} ${d.application_date}`].filter(Boolean).join(" · ")}</p>
                 {d.abstract && <details><summary className="min-h-[44px] cursor-pointer py-2">{t("Abstract")}</summary><p>{d.abstract}</p></details>}
+                </div>
+                {canWrite && <KeepButton kept={kept} source={{ title: `${d.number} ${d.title}`.slice(0, 500), url: d.url, origin: `Patent: ${d.stage_note}`.slice(0, 200), year: Number(d.year) || null }} />}
               </li>
             ))}
           </ul>

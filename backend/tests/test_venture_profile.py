@@ -16,6 +16,7 @@ from app.analysis.business_plan import build_business_plan
 from app.analysis.venture_profile import (
     build_venture_profile_context,
     build_venture_profile_safely,
+    invented,
 )
 from app.ml.business_archetype import detect_business_archetype
 from pydantic import ValidationError
@@ -214,3 +215,14 @@ def _local_provider_available(monkeypatch):
     monkeypatch.setattr(
         "app.ai.ollama_provider.OllamaProvider.is_healthy", lambda self: True
     )
+
+
+def test_figures_places_and_trends_the_founder_never_gave_are_left_out():
+    given = "A café in Coimbatore with a budget of ₹9,00,000 for 40 seats"
+    assert invented("Offer ₹100 discounts to visitors", given)
+    assert invented("Try 10 clinics in Mumbai", given)
+    assert invented("India's growing eco-conscious market helps", given)
+    assert invented("About 30% of people would come", given)
+    assert not invented("Ask 10 people outside the café in Coimbatore", given)
+    assert not invented("The ₹9,00,000 budget covers a small fit-out", given)
+    assert not invented("If remote workers stay long, coffee could sell again", given)

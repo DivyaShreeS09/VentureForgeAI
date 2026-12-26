@@ -9,29 +9,8 @@ export interface HistoryEntry {
   startupId: string;
   name: string;
   industry: string | null;
-  confidence: number | null;
-  score: number | null;
   stageLabel: string | null;
-  verdict: string;
   createdAt: string;
-}
-
-/** Uses the dashboard scores the founder saw in the report, not the older funding-readiness
- * score, which can be 0 for a sound early idea. */
-function overallScoreFrom(analysis: Analysis): number | null {
-  const dashboard = analysis.founder_dashboard;
-  if (dashboard) {
-    const scores = [
-      dashboard.opportunity_score,
-      dashboard.budget_fit_score,
-      dashboard.launch_readiness_score,
-      dashboard.growth_potential_score,
-    ];
-    return Math.round(scores.reduce((sum, s) => sum + s, 0) / scores.length);
-  }
-  // Pre-founder_dashboard analysis (older stored run) — fall back to the old rubric rather than
-  // showing nothing, but this is a known-lower-fidelity path, not the primary one.
-  return analysis.funding_assessment?.overall_score ?? null;
 }
 
 const STORAGE_BASE = "ventureforge.history.v1";
@@ -66,11 +45,8 @@ export function recordAnalysis(startupName: string, analysis: Analysis): void {
     analysisId: analysis.id,
     startupId: analysis.startup_id,
     name: startupName,
-    industry: analysis.industry_prediction?.predicted_industry ?? null,
-    confidence: analysis.industry_prediction?.confidence ?? null,
-    score: overallScoreFrom(analysis),
+    industry: analysis.business_plan?.business_type_label ?? analysis.industry_prediction?.predicted_industry ?? null,
     stageLabel: analysis.business_plan?.current_stage_label ?? null,
-    verdict: analysis.founder_dashboard?.verdict ?? analysis.judge_summary?.confidence_level ?? "",
     createdAt: analysis.created_at,
   });
   writeAll(entries);

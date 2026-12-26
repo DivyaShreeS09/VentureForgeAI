@@ -111,7 +111,7 @@ export interface VentureGuide {
   /** Empty when too little is known to recommend anything. */
   workspaces: string[];
   next_steps: { title: string; why: string; to: string }[];
-  answers: { topic: string; value: string; standing: "confirmed" | "preference" | "open" }[];
+  answers: { topic: string; value: string; standing: "confirmed" | "preference" | "assumption" | "open" }[];
   discovery: Discovery | null;
 }
 

@@ -19,7 +19,7 @@ const STAGE_STATE: Record<string, ForgeSemanticState> = {
   Growing: "confirmed",
 };
 
-type SortKey = "newest" | "oldest" | "score";
+type SortKey = "newest" | "oldest";
 
 const selectClasses =
   "rounded-forge-md border border-forge-text/[.12] bg-forge-surface-1 px-3 py-2 text-forge-2 " +
@@ -42,7 +42,6 @@ export function HistoryPage() {
     let list = entries.filter((e) => e.name.toLowerCase().includes(query.trim().toLowerCase()));
     if (industryFilter !== "all") list = list.filter((e) => e.industry === industryFilter);
     if (sort === "oldest") list = [...list].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-    if (sort === "score") list = [...list].sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
     return list;
   }, [entries, query, industryFilter, sort]);
 
@@ -70,12 +69,12 @@ export function HistoryPage() {
     <main className="min-h-[100dvh] w-full px-4 pb-24 pt-20 font-forge-sans sm:px-6 md:pt-8">
       <div className="mx-auto max-w-[110rem]">
         <PageHeader
-          eyebrow={t("Analysis History")}
-          title={t("Track your progress")}
+          eyebrow={t("History")}
+          title={t("First assessments")}
           actions={
             <>
             <Button variant="secondary" onClick={handleExport} disabled={entries.length === 0}>
-              {t("Export report")}
+              {t("Download the list")}
             </Button>
             <Button
               variant="ghost"
@@ -116,7 +115,6 @@ export function HistoryPage() {
           >
             <option value="newest">{t("Newest First")}</option>
             <option value="oldest">{t("Oldest First")}</option>
-            <option value="score">{t("Highest Score")}</option>
           </select>
         </div>
 
@@ -145,13 +143,6 @@ export function HistoryPage() {
                 </div>
                 <div className="flex items-center gap-4">
                   <Chip state={(e.stageLabel ? STAGE_STATE[e.stageLabel] : undefined) ?? "notSureYet"} label={e.stageLabel ?? t("Unclassified")} />
-                  <span className="text-right" title={t("A pattern match with past startups, not a forecast of success")}>
-                    <span className="font-semibold tracking-tight text-forge-4 text-forge-text">
-                      {e.score ?? "—"}
-                      <span className="text-forge-1 text-forge-text-tertiary">/100</span>
-                    </span>
-                    <span className="block text-forge-1 text-forge-text-tertiary">{t("Pattern signal")}</span>
-                  </span>
                   <Link
                     to={`/analyses/${e.analysisId}`}
                     className="rounded-forge-md border border-forge-text/[.16] px-3 py-1.5 text-forge-1 font-medium text-forge-text-secondary transition-colors hover:border-forge-accent-2/50 hover:text-forge-text"

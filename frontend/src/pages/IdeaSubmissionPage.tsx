@@ -22,7 +22,7 @@ const FIELDS: (keyof Discovery)[][] = [
   ["operating", "operating_other", "location_need", "locations", "coverage", "coverage_other"],
   ["budget", "resources", "resources_other"], ["priorities", "priorities_other"], ["goals", "goals_other"],
 ];
-const STANDING = { confirmed: "You confirmed this", preference: "What you would like", open: "Still open" } as const;
+const STANDING = { confirmed: "You confirmed this", preference: "What you would like", assumption: "To be tested", open: "Still open" } as const;
 
 function Choices({ label, hint, options, value, onPick, multi = false, dense = false }: {
   label: string; hint?: string; options: readonly q.Option[]; value: string | string[] | null; onPick: (code: string) => void; multi?: boolean; dense?: boolean;
@@ -253,7 +253,7 @@ export function IdeaSubmissionPage() {
         {q.rows(q.clean(draft)).map((r) => (
           <div key={r.label} className="flex items-start justify-between gap-3 border-t border-forge-text/10 py-2.5">
             <div className="min-w-0">
-              <dt className="text-forge-1 text-forge-text-tertiary">{t(r.label)} · <span className={r.standing === "open" ? "text-forge-notsure" : r.standing === "confirmed" ? "text-forge-confirmed" : "text-forge-accent"}>{t(STANDING[r.standing])}</span></dt>
+              <dt className="text-forge-1 text-forge-text-tertiary">{t(r.label)} · <span className={r.standing === "open" || r.standing === "assumption" ? "text-forge-notsure" : r.standing === "confirmed" ? "text-forge-confirmed" : "text-forge-accent"}>{t(STANDING[r.standing])}</span></dt>
               <dd className="mt-0.5 break-words text-forge-2 text-forge-text">{r.values.length ? r.values.map((v) => t(v)).join(", ") : t("Not decided yet")}</dd>
             </div>
             <button type="button" aria-label={`${t("Edit")}: ${t(r.label)}`} className="min-h-[44px] shrink-0 text-forge-1 font-medium text-forge-accent underline-offset-4 hover:underline" onClick={() => { setEditing(true); setStep(r.step); }}>{t("Edit")}</button>

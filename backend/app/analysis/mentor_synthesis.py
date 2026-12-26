@@ -84,7 +84,12 @@ _STOPWORDS = {
 
 def _contradiction_note(startup_description: str, market_evidence: dict) -> str | None:
     """Contradiction note."""
-    customer_type = (market_evidence or {}).get("customer_type")
+    evidence = market_evidence or {}
+    customer_type = evidence.get("customer_type")
+    # The questions offer broad groups ("individual consumers"), which never share a word with a
+    # description. Only the founder's own wording can disagree with it.
+    if evidence.get("discovery"):
+        return None
     if not customer_type or len(customer_type.split()) > 6:
         return None
     customer_words = significant_words(customer_type, _STOPWORDS)
@@ -211,11 +216,6 @@ def _build_idea_understanding(
     )
     if has_confident_archetype and archetype.get("label"):
         business_context = f"This reads as {with_article(archetype['label'])} business."
-        if domain and domain != "an unresolved space":
-            business_context += f" A secondary model signal also reads it as {with_article(domain)} play"
-            if sectors:
-                business_context += f", most relevant to {', '.join(sectors)}"
-            business_context += " — a weaker, more general-purpose signal than your declared business type above."
     else:
         business_context = f"I'd place this as {with_article(domain)} play"
         if sectors:

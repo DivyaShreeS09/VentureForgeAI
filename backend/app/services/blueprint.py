@@ -1,0 +1,220 @@
+"""Gathers a venture's saved records for the Blueprint and keeps the versions people save of it.
+
+The Blueprint is read from the records each time, so it cannot disagree with Finance, the launch
+plan or a studio. Saving stores the document as it stood, together with the founder's own
+introduction."""
+
+import uuid
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.analysis import blueprint as document
+from app.analysis import design_product, design_scene, design_software, execution
+from app.analysis import readiness as levels
+from app.assistant import memory
+from app.models.analysis import Analysis
+from app.models.startup import Startup
+from app.models.user import User
+from app.schemas.venture_plans import FinanceDocument
+from app.services import (
+    design_modes,
+    design_procurement,
+    documents,
+    evidence,
+    guidance,
+    location,
+    planning,
+)
+from app.services.auth_service import audit
+
+KIND = "blueprint"
+SOURCES = "sources"
+
+
+def sources(db: Session, startup_id: uuid.UUID) -> list[dict]:
+    """Publications and patents the founder kept from Research."""
+    saved = documents.current(db, startup_id, SOURCES)
+    return saved.data["items"] if saved else []
+
+
+def _assessment(db: Session, startup_id: uuid.UUID) -> Analysis | None:
+    return db.scalars(
+        select(Analysis)
+        .where(Analysis.startup_id == startup_id, Analysis.status == "COMPLETED")
+        .order_by(Analysis.created_at.desc())
+        .limit(1)
+    ).first()
+
+
+def _designs(db: Session, startup_id: uuid.UUID) -> list[dict]:
+    """Saved designs only: a suggestion nobody approved is not part of the plan."""
+    found = []
+    if row := documents.current(db, startup_id, "design_scene"):
+        scene = design_scene.Scene.model_validate(row.data)
+        problems = len(design_scene.check(scene))
+        found.append(
+            {
+                "studio": "space",
+                "text": f"Space: {scene.room.width:g} × {scene.room.depth:g} m "
+                f"{scene.venue.replace('generic', 'space')} with {len(scene.objects)} objects",
+                "detail": _state(row.version, problems),
+            }
+        )
+    if saved := design_modes.current(design_modes.PRODUCT, db, startup_id):
+        product, version = saved
+        size = " × ".join(f"{x:.0f}" for x in design_product.overall(product))
+        parts = sum(p.quantity for p in product.parts)
+        found.append(
+            {
+                "studio": "product",
+                "text": f"Product: {product.name}, {size} mm, {parts} parts",
+                "detail": _state(version, len(design_product.check(product))),
+            }
+        )
+    if saved := design_modes.current(design_modes.SOFTWARE, db, startup_id):
+        app, version = saved
+        found.append(
+            {
+                "studio": "software",
+                "text": f"App: {app.name}, {len(app.screens)} screens and "
+                f"{len(app.journeys)} journeys",
+                "detail": _state(version, len(design_software.check(app))),
+            }
+        )
+    return found
+
+
+def _state(version: int, problems: int) -> str:
+    return f"Version {version}. " + (
+        f"{problems} thing(s) to look at in the studio." if problems else "No problems."
+    )
+
+
+def _conflicts(db: Session, startup_id: uuid.UUID, finance: dict | None) -> list[dict]:
+    """Places where two saved records cannot both be right."""
+    twice = ((finance or {}).get("procurement_included") or {}).get("counted_twice", [])
+    found = [
+        {
+            "text": f"“{d['cost']}” in Finance and “{d['item']}” in Procurement look like "
+            "the same cost, so it may be counted twice.",
+            "tab": "finance",
+        }
+        for d in twice
+    ]
+    if not documents.current(db, startup_id, "procurement"):
+        return found
+    for source, name in (("space", "space"), ("product", "product")):
+        try:
+            changes = design_procurement.view(db, startup_id, source)["changes"]
+        except ValueError:  # nothing is designed there
+            continue
+        differ = sum(c["action"] != "unchanged" for c in changes)
+        if differ:
+            found.append(
+                {
+                    "text": f"The {name} design and the procurement list differ on "
+                    f"{differ} item(s).",
+                    "tab": f"design&studio={source}",
+                }
+            )
+    return found
+
+
+def gather(db: Session, startup: Startup) -> dict:
+    sid = startup.id
+    guide = guidance.guide(db, startup)
+    needs = guidance.described(db, startup).get("needs") or {}
+    saved_finance = documents.current(db, sid, "finance")
+    finance = None
+    units = None
+    procured = planning.load_procurement(db, sid)
+    if saved_finance:
+        inputs = FinanceDocument.model_validate(saved_finance.data)
+        finance = planning.finance_result(inputs, procured)
+        units = inputs.inputs.units_per_month
+    saved_plan = documents.current(db, sid, "execution")
+    plan = execution.Execution.model_validate(saved_plan.data if saved_plan else {})
+    analysis = _assessment(db, sid)
+    ready = documents.current(db, sid, "readiness")
+    return {
+        "name": startup.name,
+        "description": startup.description,
+        "kind": guide["label"],
+        "answers": guide["answers"],
+        "facts": [
+            {
+                "name": f.key.replace("_", " ").capitalize(),
+                "value": f.value,
+                "provenance": f.provenance,
+            }
+            for f in memory.current_facts(db, sid)
+            if f.source != "discovery"
+        ],
+        "assessment": (analysis.business_plan if analysis else None) or {},
+        "designs": _designs(db, sid),
+        "finance": finance,
+        "units_per_month": units,
+        "procurement": planning.procurement_result(procured) if procured else None,
+        "plan": plan,
+        "summary": execution.summary(plan),
+        "searches": [
+            view
+            for key in documents.keys(db, sid, "location_search")
+            if (view := location.saved_view(db, sid, key))
+        ],
+        "sources": sources(db, sid),
+        "files": evidence.listing(db, sid),
+        "readiness": levels.assess(
+            levels.Readiness.model_validate(ready.data),
+            evidence.count_by_level(db, sid),
+        )
+        if ready
+        else None,
+        "checks": planning.venture_checkup(db, sid),
+        "conflicts": _conflicts(db, sid, finance),
+        "needs_place": bool(needs.get("location")),
+        "needs_buying": bool(needs.get("procurement")),
+    }
+
+
+def view(db: Session, startup: Startup) -> dict:
+    built = document.assemble(gather(db, startup))
+    rows = documents.history(db, startup.id, KIND)
+    assessment = _assessment(db, startup.id)
+    return {
+        "document": built,
+        "basis": document.tally(built),
+        "introduction": rows[0].data["introduction"] if rows else "",
+        "assessment_id": assessment.id if assessment else None,
+        "versions": [
+            {"version": r.version, "created_at": r.created_at, "summary": r.summary}
+            for r in rows
+        ],
+        "changed": not rows or rows[0].data["document"] != built,
+    }
+
+
+def save(
+    db: Session, startup: Startup, user: User, introduction: str, summary: str
+) -> dict:
+    built = document.assemble(gather(db, startup))
+    data = {"document": built, "introduction": introduction}
+    documents.save(db, startup.id, KIND, data, summary or "Saved", user.id)
+    audit(db, "blueprint.saved", user.id, "startup", startup.id)
+    return view(db, startup)
+
+
+def version(db: Session, startup: Startup, number: int) -> dict | None:
+    row = next(
+        (r for r in documents.history(db, startup.id, KIND) if r.version == number),
+        None,
+    )
+    if row is None:
+        return None
+    return {
+        **row.data,
+        "basis": document.tally(row.data["document"]),
+        "version": row.version,
+        "created_at": row.created_at,
+    }

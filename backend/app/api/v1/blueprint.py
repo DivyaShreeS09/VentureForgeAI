@@ -1,0 +1,98 @@
+"""The Venture Blueprint, its saved versions, and the sources kept from Research."""
+
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.api.deps import Access, current_user, require_startup
+from app.database.session import get_db
+from app.models.user import User
+from app.services import blueprint, documents
+
+router = APIRouter(prefix="/startups/{startup_id}", tags=["blueprint"])
+
+
+class SaveBlueprint(BaseModel):
+    introduction: str = Field(default="", max_length=2000)
+    summary: str = Field(default="", max_length=200)
+
+
+class Source(BaseModel):
+    title: str = Field(min_length=1, max_length=500)
+    url: str = Field(max_length=500, pattern=r"^https?://\S+$")
+    # "Publication, journal name" or "Patent, granted": what the record itself says.
+    origin: str = Field(default="", max_length=200)
+    year: int | None = Field(default=None, ge=1500, le=2200)
+    # What the founder takes from it, in their own words.
+    note: str = Field(default="", max_length=500)
+
+
+class Sources(BaseModel):
+    items: list[Source] = Field(max_length=100)
+
+
+@router.get("/blueprint")
+def get_blueprint(
+    startup_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+) -> dict:
+    return blueprint.view(db, require_startup(db, startup_id, user, Access.VIEWER))
+
+
+@router.post("/blueprint/versions")
+def save_blueprint(
+    startup_id: uuid.UUID,
+    body: SaveBlueprint,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+) -> dict:
+    startup = require_startup(db, startup_id, user, Access.EDITOR)
+    return blueprint.save(
+        db, startup, user, body.introduction.strip(), body.summary.strip()
+    )
+
+
+@router.get("/blueprint/versions/{version}")
+def get_blueprint_version(
+    startup_id: uuid.UUID,
+    version: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+) -> dict:
+    startup = require_startup(db, startup_id, user, Access.VIEWER)
+    found = blueprint.version(db, startup, version)
+    if found is None:
+        raise HTTPException(404, "That version does not exist")
+    return found
+
+
+@router.get("/sources", response_model=Sources)
+def get_sources(
+    startup_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+) -> dict:
+    require_startup(db, startup_id, user, Access.VIEWER)
+    return {"items": blueprint.sources(db, startup_id)}
+
+
+@router.put("/sources", response_model=Sources)
+def save_sources(
+    startup_id: uuid.UUID,
+    body: Sources,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+) -> dict:
+    require_startup(db, startup_id, user, Access.EDITOR)
+    documents.save(
+        db,
+        startup_id,
+        blueprint.SOURCES,
+        body.model_dump(mode="json"),
+        f"{len(body.items)} source(s) kept",
+        user.id,
+    )
+    return {"items": body.items}

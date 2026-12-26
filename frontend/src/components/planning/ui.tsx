@@ -3,6 +3,15 @@ import { ApiError } from "../../services/api";
 
 export const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
+/** Today where the person is, as the YYYY-MM-DD the records use. */
+export const today = () => new Date().toLocaleDateString("en-CA");
+
+/** "31 Jan 2027" for a YYYY-MM-DD record date. */
+export const shortDate = (iso: string) => {
+  const day = new Date(`${iso}T00:00`);
+  return Number.isNaN(day.getTime()) ? iso : day.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+};
+
 export const inputClass =
   "w-full rounded-forge-sm border border-forge-text/20 bg-forge-surface-1 px-3 py-2 text-forge-2 text-forge-text " +
   "focus:border-forge-accent-2 focus:outline-none disabled:opacity-60";

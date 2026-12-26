@@ -24,6 +24,8 @@ DOCUMENT_KINDS = (
     "execution_proposal",
     "readiness",
     "nature",
+    "blueprint",
+    "sources",
 )
 
 

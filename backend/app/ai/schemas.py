@@ -632,7 +632,14 @@ class GeneratedVentureProfile(BaseModel):
     personalized_first_action: str = Field(
         default="", max_length=MAX_VENTURE_PROFILE_TEXT_LENGTH
     )
+    reasons: list[str] = Field(default_factory=list)
     procurement_items: list[str] = Field(default_factory=list)
+
+    @field_validator("reasons", mode="before")
+    @classmethod
+    def _clean_reasons(cls, value: object) -> list[str]:
+        items = value if isinstance(value, list) else []
+        return [x.strip()[:300] for x in items if isinstance(x, str) and x.strip()][:3]
 
     @field_validator(
         "executive_abstract",

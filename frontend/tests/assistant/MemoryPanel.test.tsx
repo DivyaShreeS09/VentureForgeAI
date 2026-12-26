@@ -75,7 +75,7 @@ describe("MemoryPanel", () => {
     expect(within(told).getByText("budget (₹)")).toBeInTheDocument();
     expect(within(told).getByText(/“I have 3 lakh”/)).toBeInTheDocument();
     expect(within(unverified).getByText("rent (₹)")).toBeInTheDocument();
-    expect(within(unverified).getByText("Assumption, not verified")).toBeInTheDocument();
+    expect(within(unverified).getByText("Assumption")).toBeInTheDocument();
     expect(within(calculated).getByText(/Source: calculated from the user's inputs/)).toBeInTheDocument();
     expect(within(told).queryByText("rent (₹)")).not.toBeInTheDocument();
   });

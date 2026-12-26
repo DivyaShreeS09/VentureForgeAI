@@ -1,227 +1,276 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import * as api from "../../services/api";
 import { Link } from "react-router-dom";
+import * as api from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
-import { rows } from "../../discovery/questions";
-import { humanizeKey } from "../assistant/MemoryPanel";
-import { useGuide } from "../../hooks/useGuide";
-import type { Fact } from "../../types/assistant";
-import type { ExecutionDoc } from "../../types/execution";
-import type { FinanceResult } from "../../types/planning";
+import type { BlueprintBlock, BlueprintDocument, BlueprintVersion, BlueprintView, Statement } from "../../types/planning";
+import { Figure, Loading, Meter } from "../../primitives/Workspace";
 import { VentureCover } from "../brand/VentureCover";
-import { Loading, Figure } from "../../primitives/Workspace";
-import { describeError, downloadText, inputClass, inr, quietButton } from "./ui";
+import { BASES, BasisTag, basisLabel } from "./BasisTag";
+import { Notice, describeError, downloadText, inputClass, inr, primaryButton, quietButton, shortDate } from "./ui";
 
-const FROM: Record<string, string> = {
-  confirmed: "Confirmed by you", user_provided: "Your answer", retrieved: "From a source", calculated: "Calculated",
-  ai_suggestion: "Suggested by the assistant", assumption: "Assumption",
-};
-const STANDING = { confirmed: "You confirmed this", preference: "What you would like", open: "Still open" } as const;
-const LINK = "min-h-[44px] text-forge-1 font-medium text-forge-accent underline-offset-4 hover:underline";
-const cell = (row: Record<string, unknown>, ...keys: string[]) => String(keys.map((k) => row[k]).find((v) => v) ?? "");
+const LINK = "min-h-[44px] text-forge-1 font-medium text-forge-accent underline-offset-4 hover:underline print:hidden";
+const SHOWN = 5;
 
-interface Data {
-  name: string;
-  description: string;
-  facts: Fact[];
-  result: FinanceResult | null;
-  procurement: { one_time: number; monthly: number } | null;
-  execution: ExecutionDoc | null;
+type Translate = (text: string) => string;
+
+/** The same document as text, for a file that opens anywhere. */
+export function toMarkdown(doc: BlueprintDocument, introduction: string, t: Translate): string {
+  const lines = [`# ${doc.name}`, "", ...(introduction ? [introduction, ""] : []), doc.description, ""];
+  if (doc.figures) {
+    const { total, available, surplus_or_shortfall: gap, break_even_units: even } = doc.figures;
+    lines.push(`- ${t("Capital needed")}: ${inr(total)}`, `- ${t("Money available")}: ${available ? inr(available) : t("not entered")}`);
+    if (available) lines.push(`- ${t(gap < 0 ? "Still to find" : "Left over")}: ${inr(Math.abs(gap))}`);
+    lines.push(`- ${t("Break-even")}: ${even ? `${even.toLocaleString("en-IN")} ${t("sales a month")}` : t("not calculated")}`, "");
+  }
+  doc.sections.forEach((section, i) => {
+    lines.push(`## ${i + 1}. ${t(section.title)}`, "");
+    for (const block of section.blocks) {
+      lines.push(`### ${t(block.title)}`, "");
+      if (!block.statements.length) lines.push(`_${t(block.empty)}_`);
+      for (const s of block.statements) {
+        lines.push(`- ${s.text} (${t(basisLabel(s.basis))})${s.detail ? ` ${s.detail}` : ""}${s.link.startsWith("http") ? ` ${s.link}` : ""}`);
+      }
+      lines.push("");
+    }
+    if (section.id === "next") for (const m of doc.milestones) lines.push(`- ${m.title}${m.due ? ` · ${shortDate(m.due)}` : ""} · ${m.done}/${m.tasks}`);
+  });
+  return lines.join("\n");
 }
 
-const SECTIONS = ["Concept", "Your direction", "Facts about the venture", "Money", "Risks", "Launch roadmap", "Customers, competitors and market"];
-const anchor = (title: string) => `blueprint-${SECTIONS.indexOf(title)}`;
+/** The first assessment is not a workspace, and answers and memory have pages of their own. */
+function OpenLink({ startupId, assessmentId, to, children, onOpen }: { startupId: string; assessmentId: string | null; to: string; children: ReactNode; onOpen: (tab: string) => void }) {
+  const page = {
+    answers: `/ventures/${startupId}/answers`,
+    assistant: `/ventures/${startupId}/assistant`,
+    assessment: assessmentId ? `/analyses/${assessmentId}` : `/startups/${startupId}/status`,
+  }[to];
+  return page
+    ? <Link to={page} className={`${LINK} inline-flex items-center`}>{children}</Link>
+    : <button type="button" className={LINK} onClick={() => onOpen(to)}>{children}</button>;
+}
 
-function Section({ title, basis, action, children }: { title: string; basis: string; action?: ReactNode; children: ReactNode }) {
-  const { t } = useLanguage();
+function Row({ s, tag, onOpen }: { s: Statement; tag: boolean; onOpen?: (tab: string) => void }) {
+  const text = "text-left text-forge-text first-letter:uppercase";
   return (
-    <section id={anchor(title)} className="scroll-mt-6 space-y-3 rounded-forge-lg metal-panel p-6 sm:p-8 print:break-inside-avoid">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-forge-5 font-bold tracking-tight text-forge-text"><span aria-hidden="true" className="mr-3 text-forge-accent">{SECTIONS.indexOf(title) + 1}</span>{t(title)}</h3>
-        <span className="text-forge-1 text-forge-text-tertiary">{t(basis)}</span>
-      </div>
-      {children}
-      {action && <div className="print:hidden">{action}</div>}
-    </section>
+    <>
+      {s.link.startsWith("http")
+        ? <a href={s.link} target="_blank" rel="noreferrer" className={`${text} underline underline-offset-4`}>{s.text}</a>
+        : s.link && onOpen
+          ? <button type="button" className={`${text} underline decoration-forge-accent underline-offset-4`} onClick={() => onOpen(s.link)}>{s.text}</button>
+          : <p className={`${text} break-words`}>{s.text}</p>}
+      {(tag || s.detail) && (
+        <p className="text-forge-1 text-forge-text-secondary">
+          {tag && <BasisTag basis={s.basis} />}{tag && s.detail && " · "}{s.detail}
+        </p>
+      )}
+    </>
   );
 }
 
-/** The business blueprint: one readable document assembled live from the venture's own saved
- * records, so a change made in Finance, Procurement, Launch plan or the assistant's memory shows
- * here at once. It states what is recorded and says where nothing is; it invents nothing. */
-export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; canWrite: boolean; onOpen: (workspace: string) => void }) {
+function Block({ block, action, onOpen }: { block: BlueprintBlock; action?: ReactNode; onOpen?: (tab: string) => void }) {
   const { t } = useLanguage();
-  const guide = useGuide(startupId);
-  const [data, setData] = useState<Data | null>(null);
-  const [editing, setEditing] = useState<{ name: string; description: string } | null>(null);
-  const [factEdit, setFactEdit] = useState<{ key: string; value: string } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    const [startup, facts, finance, execution] = await Promise.allSettled([
-      api.getStartup(startupId), api.listMemory(startupId), api.getFinance(startupId), api.getExecution(startupId),
-    ]);
-    if (startup.status === "rejected") throw startup.reason;
-    const money = finance.status === "fulfilled" && finance.value.saved ? finance.value.result : null;
-    setData({
-      name: startup.value.name,
-      description: startup.value.description,
-      facts: facts.status === "fulfilled" ? facts.value.filter((f) => f.is_current && f.source !== "discovery") : [],
-      result: money,
-      procurement: money?.procurement_included ?? null,
-      execution: execution.status === "fulfilled" ? execution.value.document : null,
-    });
-  }, [startupId]);
-  useEffect(() => void load().catch((e) => setError(describeError(e))), [load]);
-
-  if (!data) return error ? <p role="alert" className="text-forge-risk">{error}</p> : <Loading />;
-  const { result, execution } = data;
-  const risks = execution?.risks ?? [];
-  const milestones = execution?.milestones ?? [];
-  const tasks = execution?.tasks ?? [];
-  const done = tasks.filter((x) => x.status === "done").length;
-
-  const saveConcept = async () => {
-    if (!editing) return;
-    setError(null);
-    try {
-      await api.updateStartup(startupId, editing.name, editing.description);
-      setEditing(null);
-      await load();
-    } catch (e) {
-      setError(describeError(e));
-    }
-  };
-  const saveFact = async () => {
-    if (!factEdit?.value.trim()) return;
-    setError(null);
-    try {
-      await api.saveMemory(startupId, factEdit.key, factEdit.value.trim());
-      setFactEdit(null);
-      await load();
-    } catch (e) {
-      setError(describeError(e));
-    }
-  };
-  const markdown = () => [
-    `# ${data.name}`, "", data.description, "",
-    ...(guide?.answers.length ? ["## Direction", ...guide.answers.map((a) => `- ${a.topic}: ${a.value || "not decided yet"} (${STANDING[a.standing].toLowerCase()})`), ""] : []),
-    "## What is recorded about the venture", ...(data.facts.length ? data.facts.map((f) => `- ${humanizeKey(f.key)}: ${f.value} (${t(FROM[f.provenance] ?? f.provenance)})`) : ["- Nothing recorded yet."]), "",
-    "## Money",
-    ...(result ? [
-      `- Capital needed: ${inr(result.capital.total)}`, `- Available: ${inr(result.capital.available)}`,
-      `- ${result.capital.surplus_or_shortfall < 0 ? "Short by" : "To spare"}: ${inr(Math.abs(result.capital.surplus_or_shortfall))}`,
-      result.break_even?.available ? `- Break-even: ${Math.ceil(result.break_even.units_per_month ?? 0)} sales a month (about ${inr(result.break_even.revenue_per_month ?? 0)})` : `- Break-even: ${result.break_even?.reason ?? "not calculated"}`,
-      "- These are your own figures, calculated by fixed arithmetic. They are not a forecast.",
-    ] : ["- No finance plan is saved yet."]), "",
-    "## Risks", ...(risks.length ? risks.map((r) => `- ${cell(r, "description", "title")} (rating ${cell(r, "rating") || "not rated"})`) : ["- None recorded."]), "",
-    "## Launch plan", ...(milestones.length ? milestones.map((m) => `- Milestone: ${cell(m, "title")}${m.due ? ` by ${m.due}` : ""}`) : ["- No milestones yet."]),
-    `- Tasks done: ${done} of ${tasks.length}`, "",
-    "_Assembled from the venture's saved records. Estimates and assumptions are labelled in the app._",
-  ].join("\n");
-
-  const short = result ? result.capital.surplus_or_shortfall < 0 : false;
+  const [all, setAll] = useState(false);
+  const { statements } = block;
+  // One origin for the whole block is said once, beside its heading.
+  const same = statements.length > 0 && statements.every((s) => s.basis === statements[0].basis);
   return (
-    <div className="space-y-5">
-      {error && <p role="alert" className="text-forge-risk">{error}</p>}
-      <header className="overflow-hidden rounded-forge-xl metal-panel">
-        <VentureCover id={startupId} name={data.name} className="h-36 w-full sm:h-44" />
-        <div className="p-6 sm:p-8">
-          <p className="text-forge-1 font-semibold text-forge-accent">{t("Business blueprint")}</p>
-          <h2 className="mt-1 text-forge-7 font-bold tracking-tight leading-tight text-forge-text">{data.name}</h2>
-          <p className="mt-2 max-w-3xl text-forge-3 text-forge-text-secondary line-clamp-3">{data.description}</p>
-          <div className="mt-5 flex flex-wrap items-center gap-2 print:hidden">
-            <button type="button" className={quietButton} onClick={() => window.print()}>{t("Print or save as PDF")}</button>
-            <button type="button" className={quietButton} onClick={() => downloadText(`${data.name.replace(/\W+/g, "-")}-blueprint.md`, markdown(), "text/markdown")}>{t("Download (Markdown)")}</button>
-          </div>
-        </div>
-      </header>
-      {result && (
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Figure label={t("Capital needed")} value={inr(result.capital.total)} />
-          <Figure label={t("Funds available")} value={inr(result.capital.available)} />
-          <Figure label={short ? t("Shortfall") : t("Left over")} value={inr(Math.abs(result.capital.surplus_or_shortfall))} tone={short ? "text-forge-risk" : "text-forge-confirmed"} />
-          <Figure label={t("Break-even")} value={result.break_even?.available ? Math.ceil(result.break_even.units_per_month ?? 0).toLocaleString("en-IN") : "—"} note={result.break_even?.available ? t("sales a month") : undefined} />
-        </dl>
-      )}
-      <div className="grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
-      <nav aria-label={t("Contents")} className="lg:sticky lg:top-6 print:hidden">
-        <p className="mb-2 text-forge-1 text-forge-text-tertiary">{t("Contents")}</p>
-        <ol className="flex flex-wrap gap-x-4 text-forge-1 lg:block">
-          {SECTIONS.map((x, i) => (
-            <li key={x}><a href={`#blueprint-${i}`} className="flex min-h-[40px] items-center gap-3 rounded-forge-sm text-forge-text-secondary hover:text-forge-text"><span aria-hidden="true" className="text-forge-accent">{i + 1}</span>{t(x)}</a></li>
-          ))}
-        </ol>
-        <p className="mt-3 hidden text-forge-1 text-forge-text-tertiary lg:block">{t("Assembled from your saved records. Edit anything here or in its own workspace and the other updates at once.")}</p>
-      </nav>
-      <div className="min-w-0 space-y-4">
-      <Section title="Concept" basis="Your words" action={canWrite && !editing && <button type="button" className={LINK} onClick={() => setEditing({ name: data.name, description: data.description })}>{t("Edit")}</button>}>
-        {editing ? (
-          <div className="space-y-2">
-            <label className="block text-forge-1 text-forge-text-secondary">{t("Name")}<input className={inputClass} value={editing.name} maxLength={200} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></label>
-            <label className="block text-forge-1 text-forge-text-secondary">{t("What is it?")}<textarea className={`${inputClass} min-h-[110px]`} value={editing.description} maxLength={5000} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></label>
-            <div className="flex gap-2"><button type="button" className={quietButton} disabled={!editing.name.trim() || editing.description.trim().length < 10} onClick={() => void saveConcept()}>{t("Save")}</button><button type="button" className={quietButton} onClick={() => setEditing(null)}>{t("Cancel")}</button></div>
-          </div>
-        ) : (<><p className="text-forge-3 text-forge-text">{data.name}</p><p className="text-forge-2 text-forge-text-secondary">{data.description}</p></>)}
-      </Section>
-
-      <Section title="Your direction" basis="Your answers" action={canWrite && <Link to={`/ventures/${startupId}/answers`} className={`${LINK} inline-flex items-center`}>{t("Change my answers")}</Link>}>
-        {!guide?.discovery ? <p className="text-forge-2 text-forge-text-secondary">{t("Answer the seven questions to set the direction.")}</p> : (
-          <dl className="grid gap-x-8 sm:grid-cols-2">
-            {rows(guide.discovery).map((a) => (
-              <div key={a.label} className="border-t border-forge-text/10 py-2">
-                <dt className="text-forge-1 text-forge-text-tertiary">{t(a.label)} · {t(STANDING[a.standing])}</dt>
-                <dd className="text-forge-2 text-forge-text first-letter:uppercase">{a.values.map((v) => t(v)).join(", ") || t("Not decided yet")}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {guide?.label && <p className="text-forge-1 text-forge-text-secondary">{t("My reading of it")} ({t("estimate")}): {guide.label}</p>}
-      </Section>
-
-      <Section title="Facts about the venture" basis="Customers, place, budget and more, as recorded" action={<button type="button" className={LINK} onClick={() => onOpen("location")}>{t("Compare locations")}</button>}>
-        {data.facts.length === 0 ? <p className="text-forge-2 text-forge-text-secondary">{t(guide?.answers.length ? "Nothing beyond your answers yet. What you tell the assistant is kept here." : "Nothing is recorded yet. Tell the assistant about your customers, place and budget, or save them here.")}</p> : (
-          <ul className="space-y-1">
-            {data.facts.map((f) => (
-              <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 text-forge-2">
-                {factEdit?.key === f.key ? (
-                  <><span className="text-forge-text-secondary">{f.key}</span>
-                    <input className={`${inputClass} max-w-xs`} aria-label={f.key} value={factEdit.value} onChange={(e) => setFactEdit({ key: f.key, value: e.target.value })} />
-                    <span className="flex gap-2"><button type="button" className={LINK} onClick={() => void saveFact()}>{t("Save")}</button><button type="button" className={LINK} onClick={() => setFactEdit(null)}>{t("Cancel")}</button></span></>
-                ) : (
-                  <><span><span className="text-forge-text-secondary">{t(humanizeKey(f.key))}:</span> {f.value} <span className="text-forge-1 text-forge-text-tertiary">· {t(FROM[f.provenance] ?? f.provenance)}</span></span>
-                    {canWrite && <button type="button" className={`${LINK} print:hidden`} onClick={() => setFactEdit({ key: f.key, value: f.value })}>{t("Edit")}</button>}</>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <Section title="Money" basis="Your figures, fixed arithmetic" action={<button type="button" className={LINK} onClick={() => onOpen("finance")}>{t("Adjust the budget and assumptions")}</button>}>
-        {result ? (
-          <ul className="space-y-1 text-forge-2">
-            <li>{t("Capital needed")}: <strong>{inr(result.capital.total)}</strong> · {t("available")} {inr(result.capital.available)} · {result.capital.surplus_or_shortfall < 0 ? t("short by") : t("to spare")} {inr(Math.abs(result.capital.surplus_or_shortfall))}</li>
-            <li>{result.break_even?.available ? `${t("Break-even")}: ${Math.ceil(result.break_even.units_per_month ?? 0).toLocaleString("en-IN")} ${t("sales a month")} (≈ ${inr(result.break_even.revenue_per_month ?? 0)})` : `${t("Break-even")}: ${result.break_even?.reason ?? t("not calculated")}`}</li>
-            {data.procurement && <li>{t("Chosen equipment")}: {inr(data.procurement.one_time)} {t("up front")}, {inr(data.procurement.monthly)} {t("a month")}</li>}
-          </ul>
-        ) : <p className="text-forge-2 text-forge-text-secondary">{t("No finance plan is saved yet.")}</p>}
-      </Section>
-
-      <Section title="Risks" basis="From your launch plan" action={<button type="button" className={LINK} onClick={() => onOpen("execution")}>{t("Open the launch plan")}</button>}>
-        {risks.length ? <ul className="list-disc pl-5 text-forge-2">{risks.map((r, i) => <li key={i}>{cell(r, "description", "title")}</li>)}</ul> : <p className="text-forge-2 text-forge-text-secondary">{t("No risks are recorded yet.")}</p>}
-      </Section>
-
-      <Section title="Launch roadmap" basis="From your launch plan">
-        {milestones.length ? <ul className="list-disc pl-5 text-forge-2">{milestones.map((m, i) => <li key={i}>{cell(m, "title")}{m.due ? ` · ${m.due}` : ""}</li>)}</ul> : <p className="text-forge-2 text-forge-text-secondary">{t("No milestones yet.")}</p>}
-        <p className="text-forge-2 text-forge-text-secondary">{done} {t("of")} {tasks.length} {t("tasks done")}</p>
-      </Section>
-
-      <Section title="Customers, competitors and market" basis="Researched evidence, with sources" action={<button type="button" className={LINK} onClick={() => onOpen("research")}>{t("Explore competitors and customers")}</button>}>
-        <p className="text-forge-2 text-forge-text-secondary">{t("Mapped places and publications are in Research. Mapped counts are not demand.")}</p>
-      </Section>
+    <div className="border-t border-forge-text/10 py-4 first:border-t-0 first:pt-0 sm:grid sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 print:break-inside-avoid">
+      <div className="mb-2">
+        <h4 className="text-forge-2 font-semibold text-forge-text">{t(block.title)}</h4>
+        {same && <BasisTag basis={statements[0].basis} />}
       </div>
+      <div className="min-w-0 text-forge-2">
+        {statements.length === 0 && <p className="text-forge-text-tertiary">{t(block.empty)}</p>}
+        <ul className="space-y-2.5">
+          {statements.map((s, i) => (
+            <li key={i} className={i >= SHOWN && !all ? "hidden print:list-item" : ""}><Row s={s} tag={!same} onOpen={block.tab ? undefined : onOpen} /></li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap gap-x-5">
+          {statements.length > SHOWN && <button type="button" className={LINK} aria-expanded={all} onClick={() => setAll(!all)}>{all ? t("Show fewer") : `${t("Show all")} ${statements.length}`}</button>}
+          {action}
+        </div>
       </div>
     </div>
+  );
+}
+
+function Money({ figures }: { figures: NonNullable<BlueprintDocument["figures"]> }) {
+  const { t } = useLanguage();
+  const { available, surplus_or_shortfall: gap, break_even_units: even } = figures;
+  return (
+    <div className="space-y-4">
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Figure label={t("Capital needed")} value={inr(figures.total)} />
+        <Figure label={t("Money available")} value={available ? inr(available) : "—"} note={available ? undefined : t("not entered")} />
+        <Figure label={t(available && gap >= 0 ? "Left over" : "Still to find")} value={inr(Math.abs(gap))} tone={gap < 0 ? "text-forge-risk" : "text-forge-confirmed"} />
+        <Figure label={t("Break-even")} value={even ? even.toLocaleString("en-IN") : "—"} note={t(even ? "sales a month" : "not calculated")} />
+      </dl>
+      <Meter
+        label={t("Capital needed")}
+        parts={[
+          { label: t("Setup (one-time)"), value: figures.one_time_costs, display: inr(figures.one_time_costs) },
+          { label: t("Working capital"), value: figures.working_capital, display: inr(figures.working_capital) },
+          { label: t("Emergency reserve"), value: figures.emergency_reserve, display: inr(figures.emergency_reserve) },
+        ]}
+      />
+    </div>
+  );
+}
+
+function Milestones({ doc }: { doc: BlueprintDocument }) {
+  const { t } = useLanguage();
+  if (!doc.milestones.length) return null;
+  return (
+    <ol className="mb-5 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={t("Milestones")}>
+      {doc.milestones.map((m) => (
+        <li key={m.id} className="print:break-inside-avoid">
+          <p className="text-forge-1 text-forge-text-secondary">{m.due ? shortDate(m.due) : t("no date")}</p>
+          <p className="text-forge-2 font-semibold text-forge-text">{m.title}</p>
+          <div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-forge-text/[.1]"><div className="h-full rounded-full bg-[var(--chart-1)]" style={{ width: `${m.percent ?? 0}%` }} /></div>
+          <p className="mt-1 text-forge-1 text-forge-text-tertiary">{m.tasks ? `${m.done} ${t("of")} ${m.tasks} ${t("tasks done")}` : t("no tasks yet")}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The Venture Blueprint: the one document that brings the whole venture together. It is read from
+ * the saved records each time, so it always agrees with them, and every statement says where it
+ * comes from. People can write an introduction, and save versions to come back to. */
+export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; canWrite: boolean; onOpen: (workspace: string) => void }) {
+  const { t } = useLanguage();
+  const [view, setView] = useState<BlueprintView | null>(null);
+  const [old, setOld] = useState<BlueprintVersion | null>(null);
+  const [editing, setEditing] = useState<{ name: string; description: string; introduction: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const attempt = useCallback(async (action: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (e) {
+      setError(describeError(e));
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+  useEffect(() => {
+    setView(null);
+    setOld(null);
+    setEditing(null);
+    void attempt(async () => setView(await api.getBlueprint(startupId)));
+  }, [startupId, attempt]);
+
+  if (!view) return error ? <Notice tone="error">{error}</Notice> : <Loading />;
+  const { document: doc, basis, introduction } = old ?? view;
+
+  const saveVersion = (words: string, summary: string) => attempt(async () => setView(await api.saveBlueprint(startupId, words, summary)));
+  const saveEdit = () =>
+    editing && attempt(async () => {
+      if (editing.name.trim() !== doc.name || editing.description.trim() !== doc.description) await api.updateStartup(startupId, editing.name.trim(), editing.description.trim());
+      setView(await api.saveBlueprint(startupId, editing.introduction, t("Introduction or idea edited")));
+      setEditing(null);
+    });
+
+  return (
+    <article className="space-y-5">
+      {error && <Notice tone="error">{error}</Notice>}
+      {old && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-forge-md border border-forge-accent/60 px-4 py-2 text-forge-2 print:hidden">
+          <span>{t("You are reading version")} {old.version}, {shortDate(old.created_at.slice(0, 10))}.</span>
+          <button type="button" className={LINK} onClick={() => setOld(null)}>{t("Back to the current Blueprint")}</button>
+        </div>
+      )}
+      <header className="overflow-hidden rounded-forge-xl metal-panel">
+        <VentureCover id={startupId} name={doc.name} className="h-28 w-full sm:h-36" />
+        <div className="p-5 sm:p-8">
+          <p className="text-forge-1 font-semibold text-forge-accent">{[t("Venture Blueprint"), doc.kind, doc.stage && t(doc.stage)].filter(Boolean).join(" · ")}</p>
+          <h2 className="mt-1 text-forge-7 font-bold leading-tight tracking-tight text-forge-text">{doc.name}</h2>
+          {editing ? (
+            <div className="mt-4 max-w-3xl space-y-3">
+              <label className="block text-forge-1 text-forge-text-secondary">{t("Name")}<input className={`${inputClass} mt-1`} value={editing.name} maxLength={200} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></label>
+              <label className="block text-forge-1 text-forge-text-secondary">{t("What is it?")}<textarea className={`${inputClass} mt-1 min-h-[96px]`} value={editing.description} maxLength={5000} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></label>
+              <label className="block text-forge-1 text-forge-text-secondary">{t("Introduction for your readers (optional)")}<textarea className={`${inputClass} mt-1 min-h-[96px]`} value={editing.introduction} maxLength={2000} onChange={(e) => setEditing({ ...editing, introduction: e.target.value })} /></label>
+              <div className="flex gap-2">
+                <button type="button" className={primaryButton} disabled={busy || !editing.name.trim() || editing.description.trim().length < 10} onClick={() => void saveEdit()}>{t("Save")}</button>
+                <button type="button" className={quietButton} onClick={() => setEditing(null)}>{t("Cancel")}</button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <p className="mt-2 max-w-3xl whitespace-pre-line text-forge-3 text-forge-text-secondary">{introduction || doc.description}</p>
+              {!old && (
+                <div className="mt-5 flex flex-wrap items-center gap-2 print:hidden">
+                  <button type="button" className={primaryButton} onClick={() => window.print()}>{t("Print or save as PDF")}</button>
+                  <button type="button" className={quietButton} onClick={() => downloadText(`${doc.name.replace(/\W+/g, "-")}-blueprint.md`, toMarkdown(doc, introduction, t), "text/markdown")}>{t("Download as text")}</button>
+                  {canWrite && <button type="button" className={quietButton} onClick={() => setEditing({ name: doc.name, description: doc.description, introduction })}>{t("Edit")}</button>}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </header>
+
+      {doc.figures && <Money figures={doc.figures} />}
+
+      <div className="grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <aside className="space-y-5 lg:sticky lg:top-20 print:hidden">
+          <nav aria-label={t("Contents")}>
+            <ol className="flex flex-wrap gap-x-4 text-forge-1 lg:block">
+              {doc.sections.map((x, i) => (
+                <li key={x.id}><a href={`#blueprint-${x.id}`} className="flex min-h-[40px] items-center gap-3 rounded-forge-sm text-forge-text-secondary hover:text-forge-text"><span aria-hidden="true" className="text-forge-accent">{i + 1}</span>{t(x.title)}</a></li>
+              ))}
+            </ol>
+          </nav>
+          <div className="hidden lg:block">
+            <p className="mb-1 text-forge-1 font-semibold text-forge-text">{t("What it rests on")}</p>
+            <ul className="space-y-1">{BASES.filter((b) => basis[b]).map((b) => <li key={b}><BasisTag basis={b} count={basis[b]} /></li>)}</ul>
+          </div>
+        </aside>
+        <div className="min-w-0 space-y-4">
+          {doc.sections.map((section, i) => (
+            <section key={section.id} id={`blueprint-${section.id}`} className="scroll-mt-20 rounded-forge-lg metal-panel p-5 sm:p-8">
+              <h3 className="mb-5 text-forge-5 font-bold tracking-tight text-forge-text"><span aria-hidden="true" className="mr-3 text-forge-accent">{i + 1}</span>{t(section.title)}</h3>
+              {section.id === "next" && <Milestones doc={doc} />}
+              {section.blocks.map((b) => (
+                <Block
+                  key={b.title}
+                  block={b}
+                  onOpen={old ? undefined : onOpen}
+                  action={b.tab && !old && <OpenLink startupId={startupId} assessmentId={view.assessment_id} to={b.tab} onOpen={onOpen}>{t(b.statements.length ? "Open" : "Add")}</OpenLink>}
+                />
+              ))}
+            </section>
+          ))}
+          {!old && (
+            <section aria-label={t("Saved versions")} className="rounded-forge-lg metal-panel p-5 print:hidden">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-forge-2 text-forge-text-secondary">
+                  {view.versions.length === 0 ? t("Save a version to keep the Blueprint as it stands today.")
+                    : view.changed ? `${t("Your records have changed since version")} ${view.versions[0].version}.` : `${t("Saved as version")} ${view.versions[0].version}.`}
+                </p>
+                {canWrite && <button type="button" className={quietButton} disabled={busy || !view.changed} onClick={() => void saveVersion(introduction, "")}>{t("Save this version")}</button>}
+              </div>
+              {view.versions.length > 0 && (
+                <details className="mt-2 text-forge-1">
+                  <summary className="min-h-[36px] cursor-pointer py-1 text-forge-text-secondary">{t("Earlier versions")}</summary>
+                  <ul>
+                    {view.versions.map((v) => (
+                      <li key={v.version} className="flex flex-wrap items-center justify-between gap-x-4 border-t border-forge-text/10">
+                        <span className="text-forge-text-secondary">{t("Version")} {v.version} · {shortDate(v.created_at.slice(0, 10))} · {t(v.summary)}</span>
+                        <button type="button" className={LINK} onClick={() => void attempt(async () => { setOld(await api.getBlueprintVersion(startupId, v.version)); window.scrollTo({ top: 0 }); })}>{t("Read")}</button>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
+    </article>
   );
 }

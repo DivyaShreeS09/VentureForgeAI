@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { Analysis } from "../../types/api";
+import { useLanguage } from "../../context/LanguageContext";
 import { correctIndustry, getTaxonomy } from "../../services/api";
+import { describeError, inputClass, quietButton } from "./ui";
 
 const TAXONOMY_FETCH_FALLBACK_DOMAINS = ["Enterprise AI", "General Consumer App"];
 
@@ -20,7 +22,7 @@ function useTaxonomy() {
       })
       .catch((err) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : "Could not load the positioning taxonomy.");
+        setError(describeError(err));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -43,6 +45,7 @@ export function PositioningCorrection({
   currentPrimaryDomain: string;
   onCorrected: (updated: Analysis) => void;
 }) {
+  const { t } = useLanguage();
   const [selected, setSelected] = useState(currentPrimaryDomain);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,55 +59,31 @@ export function PositioningCorrection({
       const updated = await correctIndustry(analysisId, { primary_domain: selected });
       onCorrected(updated);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not apply this correction.");
+      setError(describeError(err));
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (taxonomyLoading) {
-    return <p className="mt-4 text-forge-1 text-forge-desc">Loading available positioning domains…</p>;
-  }
+  if (taxonomyLoading) return <p className="text-forge-1 text-forge-text-secondary">{t("Loading…")}</p>;
 
   const known = domains ?? TAXONOMY_FETCH_FALLBACK_DOMAINS;
   // Without this the list would show its first industry as if it were the current reading.
   const domainOptions = known.includes(currentPrimaryDomain) ? known : [currentPrimaryDomain, ...known];
 
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-forge-text/[.08] pt-4">
-      <label className="text-forge-1 text-forge-desc" htmlFor="positioning-correction-select">
-        Not the right industry?
+    <div className="flex flex-wrap items-end gap-2 pb-2">
+      <label className="text-forge-1 text-forge-text-secondary">
+        {t("Industry")}
+        <select value={selected} onChange={(e) => setSelected(e.target.value)} className={`${inputClass} mt-1`}>
+          {domainOptions.map((domain) => <option key={domain} value={domain}>{domain}</option>)}
+        </select>
       </label>
-      <select
-        id="positioning-correction-select"
-        value={selected}
-        onChange={(e) => setSelected(e.target.value)}
-        className="rounded-forge-sm border border-forge-text/[.16] bg-transparent px-2 py-1 text-forge-2 text-forge-warm"
-      >
-        {domainOptions.map((domain) => (
-          <option key={domain} value={domain}>
-            {domain}
-          </option>
-        ))}
-      </select>
-      <button
-        type="button"
-        onClick={handleSubmit}
-        disabled={submitting || selected === currentPrimaryDomain}
-        className="rounded-forge-sm border border-forge-accent/50 px-3 py-1 text-forge-1 font-medium text-forge-accent transition hover:bg-forge-accent/10 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {submitting ? "Applying…" : "Correct industry"}
+      <button type="button" onClick={handleSubmit} disabled={submitting || selected === currentPrimaryDomain} className={quietButton}>
+        {t(submitting ? "Saving…" : "Correct it")}
       </button>
-      {taxonomyError && (
-        <p role="alert" className="w-full text-forge-1 text-forge-notsure">
-          Could not load the full taxonomy from the server ({taxonomyError}) — showing a minimal fallback list only.
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="w-full text-forge-1 text-forge-risk">
-          {error}
-        </p>
-      )}
+      {taxonomyError && <p role="alert" className="w-full text-forge-1 text-forge-notsure">{t("The full list could not be loaded, so only a few industries are shown.")}</p>}
+      {error && <p role="alert" className="w-full text-forge-1 text-forge-risk">{error}</p>}
     </div>
   );
 }

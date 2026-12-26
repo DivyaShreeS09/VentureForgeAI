@@ -300,3 +300,20 @@ def test_a_keyword_inside_another_word_is_not_a_signal():
 
     found = build_moat_intelligence("Home visits by physiotherapists", {}, None, None)
     assert "mentions: api" not in str(found)
+
+
+def test_places_being_compared_and_reach_read_naturally():
+    found = discovery.evidence(
+        Discovery(
+            venture_type="physical_business",
+            stage="idea",
+            customers=["consumers"],
+            operating=["premises"],
+            location_need="comparing",
+            locations=[{"label": "RS Puram"}, {"label": "Race Course"}],
+            coverage="local",
+        )
+    )
+    assert found["geography"] == "RS Puram; Race Course"
+    assert discovery.place_in_words("My city") == "your city"
+    assert discovery.place_in_words("Madurai") == "Madurai"

@@ -16,7 +16,9 @@ export interface ExecutionDoc {
 export type CollectionName = Exclude<keyof ExecutionDoc, "pitch">;
 export interface ExecutionSummary {
   this_week: { id: string; title: string; due: string | null; priority: string }[];
-  blocked: { id: string; title: string; waiting_on?: string[]; reason?: string }[];
+  /** Tasks someone marked blocked, and tasks an unfinished earlier task holds back; never both. */
+  blocked: { id: string; title: string; kind: string; reason: string }[];
+  waiting: { id: string; title: string; kind: string; reason: string }[];
   milestones: { id: string; title: string; due: string | null; tasks: number; done: number; percent: number | null }[];
   risks: { id: string; description: string; rating: number; status: string }[];
   variance: Record<string, number | null>[];

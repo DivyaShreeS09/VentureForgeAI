@@ -1,6 +1,5 @@
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -18,59 +17,19 @@ import * as api from "../services/api";
 import type { VentureSummary } from "../types/assistant";
 import { Icon } from "./Icon";
 
-export interface CommandCapsuleSection {
-  id: string;
-  label: string;
-}
-
-// The search and command palette (Ctrl+K or ⌘K), mounted once in RootLayout. Pages register their sections
-// with `useRegisterCommandSections` so the palette can jump to them.
-const SectionsContext = createContext<{
-  sections: CommandCapsuleSection[];
-  setSections: (sections: CommandCapsuleSection[]) => void;
-  currentSectionId: string | null;
-  setCurrentSectionId: (id: string | null) => void;
-  expanded: boolean;
-  setExpanded: (expanded: boolean) => void;
-} | null>(null);
+// The search and command palette (Ctrl+K or ⌘K), mounted once in RootLayout.
+const PaletteContext = createContext<{ expanded: boolean; setExpanded: (expanded: boolean) => void } | null>(null);
 
 export function CommandCapsuleProvider({ children }: { children: ReactNode }) {
-  const [sections, setSections] = useState<CommandCapsuleSection[]>([]);
-  const [currentSectionId, setCurrentSectionId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const value = useMemo(() => ({ sections, setSections, currentSectionId, setCurrentSectionId, expanded, setExpanded }), [sections, currentSectionId, expanded]);
-  return <SectionsContext.Provider value={value}>{children}</SectionsContext.Provider>;
+  const value = useMemo(() => ({ expanded, setExpanded }), [expanded]);
+  return <PaletteContext.Provider value={value}>{children}</PaletteContext.Provider>;
 }
 
 /** Opens the search from a visible control; Ctrl+K does the same. */
 export function useCommandCapsule() {
-  const setExpanded = useContext(SectionsContext)?.setExpanded;
+  const setExpanded = useContext(PaletteContext)?.setExpanded;
   return useMemo(() => ({ open: () => setExpanded?.(true) }), [setExpanded]);
-}
-
-/** The registered section now in view, for a page that lists its own contents. */
-export const useCurrentSection = () => useContext(SectionsContext)?.currentSectionId ?? null;
-
-/** Called by a page that wants the docked capsule to show its real, in-view sections.
- * Registers on mount, clears on unmount — so navigating away automatically un-docks the
- * capsule everywhere else. The docked pill itself only ever appears once one of these
- * sections has actually scrolled into view (see the IntersectionObserver in
- * `CommandCapsule` below) — registering early (e.g. on initial mount, before the founder
- * has scrolled anywhere near the section) must never make the pill appear early too. */
-export function useRegisterCommandSections(sections: CommandCapsuleSection[]) {
-  const ctx = useContext(SectionsContext);
-  if (!ctx) throw new Error("useRegisterCommandSections must be used within CommandCapsuleProvider");
-  const { setSections } = ctx;
-  const key = sections.map((s) => s.id).join("|");
-
-  useEffect(() => {
-    setSections(sections);
-    return () => setSections([]);
-    // `sections` is intentionally represented by `key` here — the caller passes a new
-    // array identity on every render, but the registration only needs to change when
-    // the actual set of section ids changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, setSections]);
 }
 
 interface Command {
@@ -80,9 +39,9 @@ interface Command {
 }
 
 export function CommandCapsule() {
-  const ctx = useContext(SectionsContext);
+  const ctx = useContext(PaletteContext);
   if (!ctx) throw new Error("CommandCapsule must be used within CommandCapsuleProvider");
-  const { sections, currentSectionId, setCurrentSectionId, expanded, setExpanded } = ctx;
+  const { expanded, setExpanded } = ctx;
   const { t } = useLanguage();
   const signedIn = useOptionalAuth()?.status === "authenticated";
   const current = useCurrentVenture();
@@ -91,15 +50,7 @@ export function CommandCapsule() {
 
   const navigate = useNavigate();
   const [highlighted, setHighlighted] = useState(0);
-  // A tall first section counts as in view before any scrolling, which would put the pill over its
-  // text; so the pill also waits for a real scroll.
-  const [hasScrolled, setHasScrolled] = useState(false);
   const transition = useMotionTier("scene");
-  const microTransition = useMotionTier("micro");
-
-  const jumpTo = useCallback((id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, []);
 
   useEffect(() => {
     if (!expanded) return;
@@ -111,7 +62,6 @@ export function CommandCapsule() {
   const commands = useMemo<Command[]>(() => {
     const go = (id: string, label: string, to: string) => ({ id, label, onSelect: () => navigate(to) });
     const all = [
-      ...sections.map((s) => ({ id: s.id, label: s.label, onSelect: () => jumpTo(s.id) })),
       ...(signedIn && current ? PLACES.map((p) => go(p.id, `${current.name}: ${t(p.label)}`, placeUrl(current.id, p))) : []),
       ...ventures.map((v) => go(v.id, v.name, `/ventures/${v.id}/plan`)),
       ...(signedIn ? [go("home", t("Home"), "/home"), go("ventures", t("My ventures"), "/ventures"), go("network", t("Network"), "/network"), go("account", t("Account"), "/account")] : []),
@@ -120,42 +70,7 @@ export function CommandCapsule() {
     ];
     const words = query.trim().toLowerCase().split(/\s+/);
     return all.filter((c) => words.every((w) => c.label.toLowerCase().includes(w)));
-  }, [sections, jumpTo, navigate, signedIn, current, ventures, query, t]);
-
-  // Tracks the section in view. Nothing is assumed on registration: the pill waits until the
-  // observer has seen a section.
-  useEffect(() => {
-    if (sections.length === 0) {
-      setCurrentSectionId(null);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]) setCurrentSectionId(visible[0].target.id);
-      },
-      { rootMargin: "-20% 0px -70% 0px" },
-    );
-    for (const section of sections) {
-      const el = document.getElementById(section.id);
-      if (el) observer.observe(el);
-    }
-    return () => {
-      observer.disconnect();
-      setCurrentSectionId(null);
-    };
-  }, [sections, setCurrentSectionId]);
-
-  useEffect(() => {
-    function onScroll() {
-      setHasScrolled(window.scrollY > 80);
-    }
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [navigate, signedIn, current, ventures, query, t]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -184,24 +99,8 @@ export function CommandCapsule() {
     }
   }
 
-  const currentLabel = sections.find((s) => s.id === currentSectionId)?.label;
-
   return (
     <>
-      {currentSectionId && !expanded && hasScrolled && (
-        <motion.button
-          type="button"
-          onClick={() => {
-            setExpanded(true);
-          }}
-          whileHover={{ y: -2 }}
-          transition={microTransition}
-          className="xl:hidden print:hidden fixed bottom-6 left-1/2 z-40 -translate-x-1/2 rounded-full border border-forge-surface-border bg-forge-surface-1/70 px-4 py-2 text-forge-2 text-forge-warm backdrop-blur-md shadow-forge-1 transition-[border-color,box-shadow] duration-200 hover:border-forge-text/[.28] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forge-accent"
-        >
-          {currentLabel ?? "Jump to…"}
-        </motion.button>
-      )}
-
       <AnimatePresence>
         {expanded && (
           <motion.div
@@ -240,7 +139,7 @@ export function CommandCapsule() {
                 />
               </div>
               {commands.length === 0 && <p className="p-4 text-forge-2 text-forge-text-secondary">{t("Nothing matches your search.")}</p>}
-              <div id="command-list" role="listbox" aria-label="Jump to a section" className="max-h-[50vh] overflow-y-auto p-2">
+              <div id="command-list" role="listbox" aria-label={t("Search results")} className="max-h-[50vh] overflow-y-auto p-2">
               {commands.map((command, i) => (
                 <div
                   key={command.id}

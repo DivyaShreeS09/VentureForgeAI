@@ -191,7 +191,7 @@ export function budgetWords(b: Budget | null): string {
   return b.minimum ? `${low} – ${money(b.maximum, b.currency)}` : `Under ${money(b.maximum, b.currency)}`;
 }
 
-export interface Row { label: string; values: string[]; standing: "confirmed" | "preference" | "open"; step: number }
+export interface Row { label: string; values: string[]; standing: "confirmed" | "preference" | "assumption" | "open"; step: number }
 
 /** Every answer as it will be used, with what is a fact, what is a wish and what is still open. */
 export function rows(a: Discovery): Row[] {
@@ -205,7 +205,7 @@ export function rows(a: Discovery): Row[] {
   return [
     row(0, "What it is", type, "confirmed"),
     row(1, "Stage", [one(STAGES, a.stage)], "confirmed"),
-    row(2, "Customers", words(CUSTOMERS, a.customers, a.customers_other), "confirmed"),
+    row(2, "Customers", words(CUSTOMERS, a.customers, a.customers_other), a.stage === "operating" || a.stage === "expanding" ? "confirmed" : "assumption"),
     row(3, "How it operates", words(OPERATING, a.operating, a.operating_other), "confirmed"),
     ...(asksPlace(a) ? [row(3, "Location", a.locations.length ? a.locations.map((p) => p.label) : [one(LOCATION_NEEDS, a.location_need)], a.location_need === "in_mind" ? "confirmed" as const : "preference" as const)] : []),
     ...(asksCoverage(a) ? [row(3, "Market reach", [a.coverage === "specific" ? a.coverage_other.trim() : one(COVERAGE, a.coverage)], "preference")] : []),
