@@ -427,3 +427,45 @@ def test_two_real_incomes_are_still_added_up(text):
         line("second", "income", 20000, "month"),
     )
     assert money.check(incomes, money.Sources(text))["monthly_income"] == 25000
+
+
+def test_how_many_members_cover_the_costs_reads_the_fee_as_the_price_of_one():
+    text = "Rent is 18000, a coordinator 22000, membership is 400 a month."
+    read = book(
+        line("Rent", "cost", 18000, "month"),
+        line("Coordinator", "cost", 22000, "month"),
+        line("Membership", "income", 400, "month"),
+    )
+    asked = money.Sources(f"{text} How many members to break even?")
+    result = ledger.statement(money._without_guesses(read, asked))
+    assert result["break_even"]["units_per_month"] == 100
+    plain = money._without_guesses(read, money.Sources(f"{text} What is left?"))
+    assert [e.per for e in plain.entries] == ["month"] * 3
+
+
+def test_a_follow_up_keeps_the_figures_of_the_message_before():
+    src = money.Sources(
+        "And if rent goes up to 24000?",
+        ["Rent is 18000, a helper 22000, a pass 400 a month. How many to break even?"],
+    )
+    read = book(
+        line("Rent", "cost", 24000, "month"), line("Pass", "income", 400, "month")
+    )
+    assert any("22,000" in d for d in money._doubts(read, src))
+    assert money._without_guesses(read, src).entries[1].per == "sale"
+    alone = money.Sources("Rent is 24000 and a pass is 400 a month.", src.earlier)
+    assert not any("message before" in d for d in money._doubts(read, alone))
+
+
+def test_what_one_sale_leaves_needs_no_sales_figure():
+    read = book(
+        line("lining", "cost", 85, "sale", 3),
+        line("tailoring", "cost", 450, "sale"),
+        line("dress", "income", 1400, "sale"),
+    )
+    text, headline = ledger.render(ledger.statement(read))
+    assert headline == 695 and "lining ₹255, tailoring ₹450" in text
+    with_rent = book(
+        *(e.model_dump() for e in read.entries), line("rent", "cost", 6950, "month")
+    )
+    assert ledger.statement(with_rent)["break_even"]["units_per_month"] == 10

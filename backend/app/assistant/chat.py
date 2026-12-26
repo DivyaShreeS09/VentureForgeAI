@@ -40,7 +40,7 @@ from app.core.config import settings
 from app.models.assistant import MODEL_PROVENANCES, Conversation, Message, Run
 from app.models.startup import Startup
 from app.models.user import User
-from app.services import documents, guidance
+from app.services import blueprint, documents, guidance
 from app.services.auth_service import utcnow
 
 logger = logging.getLogger(__name__)
@@ -320,6 +320,13 @@ def build_messages(
         parts.append(
             f"On record in the workspaces (these win over anything said earlier): {records}"
         )
+    if startup and not conversational:
+        parts.append(
+            "Where the saved records stand (worked out by code). When asked what is in the "
+            "way, about gaps, contradictions, locations or what customers said, answer from "
+            "this, with its figures, before anything general:\n"
+            + blueprint.standing(db, conversation.startup_id)
+        )
     if missing:
         # Only the first: offering all of them makes the model ask them all at once.
         key, why = missing[0]
@@ -459,6 +466,7 @@ def _supplied_texts(
         if f.provenance not in MODEL_PROVENANCES
     ]
     texts.append(tools.records_line(db, conversation.startup_id))
+    texts.append(blueprint.standing(db, conversation.startup_id))
     earlier = db.scalars(
         select(Message.tool_calls).where(
             Message.conversation_id == conversation.id, Message.role == "assistant"
@@ -855,8 +863,15 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                 # The figures are labelled, worked out by code and checked for anything left
                 # out, before the model writes a word about them.
                 worked_by, arguments = money.TOOL, {}
-                if whatif.applies(plan.capabilities, turn.text, saved is not None):
-                    worked_by = whatif.TOOL
+                update = saved is not None and whatif.updates_plan(turn.text)
+                if update or whatif.applies(
+                    plan.capabilities, turn.text, saved is not None
+                ):
+                    if update:
+                        worked_by = whatif.UPDATE
+                        plan = replace(plan, tools=[*plan.tools, whatif.UPDATE])
+                    else:
+                        worked_by = whatif.TOOL
                     arguments = await whatif.read(
                         model, turn.text, saved.data["inputs"]
                     )
@@ -874,7 +889,12 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                         [ToolCall(worked_by, arguments)], "", read=True
                     ):
                         yield event
-                    if worked_by == money.TOOL or records[-1]["status"] == "ok":
+                    if awaiting:
+                        edited = records[-1]["summary"]
+                        reply_parts.append(edited)
+                        yield {"type": "token", "text": edited}
+                        final_status = "awaiting_approval"
+                    elif worked_by == money.TOOL or records[-1]["status"] == "ok":
                         statement = records[-1]
                         plan = replace(
                             plan,

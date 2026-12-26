@@ -13,6 +13,7 @@ export const TOOL_LABELS: Record<string, string> = {
   forget_fact: "Forget an item",
   plan_finances: "Finance plan",
   what_if: "What-if",
+  update_finance: "Finance plan change",
   saved_plans: "Saved plans",
   area_evidence: "Area evidence",
   search_publications: "Publications",

@@ -11,6 +11,17 @@ from app.assistant import intent, money, orchestrator
 from app.assistant.llm import ChatModel
 
 TOOL = "what_if"
+UPDATE = "update_finance"
+# "Update my plan", "change the rent in my finance to 30000": an order to change what is saved.
+_ORDER = re.compile(
+    r"\b(?:update|change|correct|adjust|revise|edit|set|fix)\b[^.?!]{0,60}?"
+    r"\b(?:plan|financ\w*|figures?|numbers)\b",
+    re.I,
+)
+# In "24 lakh, not 20 lakh" and "from 20 to 24 lakh" the old value changes nothing.
+_OLD = re.compile(
+    r"\b(?:not|instead of|rather than|from|no longer)\s*(?:₹|rs\.?\s*)?$", re.I
+)
 
 _FIELDS = {
     "price of one sale": "price_per_unit",
@@ -86,6 +97,14 @@ def applies(capabilities: list[str], text: str, plan_saved: bool) -> bool:
     )
 
 
+def updates_plan(text: str) -> bool:
+    return (
+        bool(_ORDER.search(text))
+        and not intent.is_scenario(text)
+        and bool(_figures(_plain(text)))
+    )
+
+
 def _figures(text: str) -> list[tuple[str, float, list[str]]]:
     """Each figure as written, its value and the ways it could change something."""
     found = [
@@ -93,6 +112,7 @@ def _figures(text: str) -> list[tuple[str, float, list[str]]]:
         if _PERCENT.match(text, m.end())
         else (m.group(0).strip(), value, _AMOUNT_WAYS)
         for m, value, _ in orchestrator.read_figures(text)
+        if not _OLD.search(text[: m.start()])
     ]
     for words, percent in orchestrator.SHARES.items():
         if m := re.search(rf"{words}\w*", text, re.I):

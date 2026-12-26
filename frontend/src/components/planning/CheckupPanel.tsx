@@ -64,7 +64,7 @@ export function CheckupPanel({ startupId, onOpen }: { startupId: string; onOpen:
         <Panel title={t("Where things stand")}>
           <ul className="divide-y divide-forge-text/10">
             {sorted.map((c) => (
-              <li key={c.area}>
+              <li key={`${c.area}${c.found}`}>
                 <details className="group text-forge-1 text-forge-text-secondary">
                   <summary className="flex min-h-[48px] cursor-pointer list-none items-center gap-3 py-2">
                     <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[c.status]}`} />

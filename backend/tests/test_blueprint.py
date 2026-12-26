@@ -1,5 +1,9 @@
 """The Blueprint: read from saved records, labelled by where each statement comes from."""
 
+import uuid
+
+from app.analysis.financial_model import rupees_text
+from app.services import blueprint
 from test_support import share, venture
 from tests.test_planning_api import url
 
@@ -124,3 +128,25 @@ def test_a_kept_source_appears_with_its_link_and_only_editors_may_keep_one(
     assert viewer.get(url(sid, "blueprint")).status_code == 200
     assert viewer.put(url(sid, "sources"), json={"items": []}).status_code == 403
     assert viewer.post(url(sid, "blueprint/versions"), json={}).status_code == 403
+
+
+def test_the_assistant_is_told_the_gap_the_locations_and_what_customers_said(
+    client, db_session
+):
+    sid = venture(client)
+    save_finance(client, sid, opening_cash=10000)
+    said = {"id": "f1", "on": "2026-01-05", "source": "Visitor", "text": "Add sockets."}
+    body = {"document": {"feedback": [said]}}
+    assert client.put(url(sid, "execution"), json=body).status_code == 200
+    told = blueprint.standing(db_session, uuid.UUID(sid))
+    gap = client.get(url(sid, "finance")).json()["result"]["capital"]
+    assert rupees_text(-gap["surplus_or_shortfall"]) in told
+    assert "What closes the opening shortfall" in told and "Add sockets." in told
+
+    def area(label, rivals):
+        roles = {"competitors": {"count": rivals}}
+        return {"label": label, "profile": {"roles": roles}}
+
+    assert blueprint._compared([area("Fort", 3), area("Lake", 9)], 500) == [
+        "Mapped competitors within 500 m: Lake 9, Fort 3."
+    ]

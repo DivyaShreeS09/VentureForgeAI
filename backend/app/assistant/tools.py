@@ -38,6 +38,7 @@ from app.models.user import User
 from app.research import openalex
 from app.schemas.venture_plans import AreaSpec, FinanceDocument, LocationSearch
 from app.services import (
+    blueprint,
     design,
     design_modes,
     guidance,
@@ -379,7 +380,9 @@ def _money_statement(ctx: ToolContext, args: ledger.Ledger) -> ToolOutput:
 
 
 def _imagined(
-    inputs: financial_model.FinanceInputs, change: WhatIfInput
+    inputs: financial_model.FinanceInputs,
+    change: WhatIfInput,
+    new_cost: str = "what-if cost",
 ) -> financial_model.FinanceInputs:
     data = inputs.model_dump()
     for name in (
@@ -416,7 +419,7 @@ def _imagined(
         ("one_time_costs", change.extra_one_time_cost),
     ):
         if amount is not None:
-            data[name].append({"name": "what-if cost", "amount": amount})
+            data[name].append({"name": new_cost, "amount": amount})
     return financial_model.FinanceInputs.model_validate(data)
 
 
@@ -425,11 +428,58 @@ _ADVICE = re.compile(
 )
 
 
-def _what_if(ctx: ToolContext, args: WhatIfInput) -> ToolOutput:
-    changed = ", ".join(
-        f"{k.replace('_', ' ')} {v if isinstance(v, str) else f'{v:,.10g}'}"
+def _changes(args: WhatIfInput) -> str:
+    return ", ".join(
+        f"{k.replace('_', ' ')} "
+        + (
+            v
+            if isinstance(v, str)
+            else f"{v:,.10g}"
+            if "percent" in k or "units" in k
+            else financial_model.rupees_text(v)
+        )
         for k, v in args.model_dump(exclude_none=True).items()
+    ).replace("opening cash", "money available")
+
+
+def _changed_plan(ctx: ToolContext, args: WhatIfInput) -> tuple[FinanceDocument, dict]:
+    """The saved finance plan with the change made, and the result before it."""
+    view = planning.finance_view(ctx.db, ctx.startup_id)
+    if view.saved is None:
+        raise ValueError("no finance plan is saved yet, so there is nothing to change")
+    document = FinanceDocument.model_validate(view.document)
+    inputs = _imagined(document.inputs, args, "Added cost")
+    return document.model_copy(update={"inputs": inputs}), view.result
+
+
+def _finance_change(ctx: ToolContext, args: WhatIfInput) -> ToolOutput:
+    """What an update would do, shown while it waits for approval."""
+    document, before = _changed_plan(ctx, args)
+    after = planning.finance_result(
+        document, planning.load_procurement(ctx.db, ctx.startup_id)
     )
+    return ToolOutput(
+        summary=_before_and_after(
+            before,
+            after,
+            f"Approve this to save it in your finance plan: {_changes(args)}. Nothing "
+            "has changed yet.",
+        )
+    )
+
+
+def _update_finance(ctx: ToolContext, args: WhatIfInput) -> ToolOutput:
+    document, _ = _changed_plan(ctx, args)
+    view = planning.save_finance(ctx.db, ctx.startup_id, document, ctx.user.id)
+    return ToolOutput(
+        summary=f"Your finance plan is updated (version {view.saved.version}): "
+        f"{_changes(args)}. {view.summary}",
+        evidence=["your figures, saved after you approved the change"],
+    )
+
+
+def _what_if(ctx: ToolContext, args: WhatIfInput) -> ToolOutput:
+    changed = _changes(args)
     view = planning.finance_view(ctx.db, ctx.startup_id)
     document = FinanceDocument.model_validate(view.document)
     imagined = document.model_copy(update={"inputs": _imagined(document.inputs, args)})
@@ -453,7 +503,11 @@ def _what_if(ctx: ToolContext, args: WhatIfInput) -> ToolOutput:
             data={"changed": changed, "missing_inputs": after["missing_inputs"]},
         )
     return ToolOutput(
-        summary=_before_and_after(changed, view.result, after),
+        summary=_before_and_after(
+            view.result,
+            after,
+            f"This is only a what-if ({changed}); your saved plan is unchanged.",
+        ),
         data={
             "changed": changed,
             "before": view.result,
@@ -468,13 +522,17 @@ def _what_if(ctx: ToolContext, args: WhatIfInput) -> ToolOutput:
     )
 
 
-def _before_and_after(changed: str, before: dict, after: dict) -> str:
+def _before_and_after(before: dict, after: dict, closing: str) -> str:
     rupees = financial_model.rupees_text
     lines = []
     if (now := before.get("steady_month")) and (then := after.get("steady_month")):
         lines.append(
-            f"You would be left with {rupees(then['left'])} in an ordinary month before tax, "
-            f"instead of {rupees(now['left'])}."
+            f"You would be left with {rupees(then['left'])} in an ordinary month before tax"
+            + (
+                f", instead of {rupees(now['left'])}."
+                if then["left"] != now["left"]
+                else ", as now."
+            )
         )
     even = [(r.get("break_even") or {}).get("units_per_month") for r in (before, after)]
     if even[1]:
@@ -494,7 +552,7 @@ def _before_and_after(changed: str, before: dict, after: dict) -> str:
         f"{rupees(after['capital']['available'])}: {money_gap(after)} "
         f"(now {money_gap(before)})."
     )
-    lines.append(f"This is only a what-if ({changed}); your saved plan is unchanged.")
+    lines.append(closing)
     return "\n".join(lines)
 
 
@@ -688,7 +746,12 @@ def _analysis_summary(ctx: ToolContext, args: NoInput) -> ToolOutput:
                 "one from 'Run the idea analysis' on the My ventures page."
             ),
         )
-    parts = [f"Saved idea analysis from {analysis.created_at:%d %b %Y}."]
+    parts = [
+        "What the saved records show now, which matters more than the first analysis:\n"
+        f"{blueprint.standing(ctx.db, ctx.startup_id)}\n"
+        f"First idea analysis, from {analysis.created_at:%d %b %Y}, written before those "
+        "records.",
+    ]
     industry = analysis.industry_prediction or {}
     if industry.get("predicted_industry"):
         if industry.get("is_uncertain"):
@@ -918,7 +981,7 @@ def records_line(db: Session, startup_id: uuid.UUID) -> str:
             if inputs.get(key)
         ]
         if inputs.get("units_per_month"):
-            parts.append(f"planned sales a month {inputs['units_per_month']:g}")
+            parts.append(f"planned sales a month {inputs['units_per_month']:.10g}")
         for key, label in (
             ("monthly_fixed_costs", "a month"),
             ("one_time_costs", "once"),
@@ -1297,6 +1360,17 @@ TOOLS: dict[str, Tool] = {
             retry_hint=NUMBERS_HINT,
         ),
         Tool(
+            "update_finance",
+            "Change figures in this venture's saved finance plan when the user says a "
+            "figure is now different and asks to update the plan. Shows the effect and "
+            "waits for approval.",
+            WhatIfInput,
+            _update_finance,
+            read_only=False,
+            requires_approval=True,
+            retry_hint=NUMBERS_HINT,
+        ),
+        Tool(
             "area_evidence",
             "Look up real mapped places around one or two areas (competitors, customer "
             "sources such as colleges or offices, transport) from OpenStreetMap. Choose "
@@ -1580,7 +1654,11 @@ async def execute(
         and not approved
         and not _nothing_to_forget(ctx, name, parsed)
     ):
-        return ToolResult(name, arguments, "needs_approval")
+        try:
+            shown = _finance_change(ctx, parsed) if name == "update_finance" else None
+        except ValueError as exc:
+            return ToolResult(name, arguments, "error", error=str(exc))
+        return ToolResult(name, arguments, "needs_approval", output=shown)
     try:
         output = await asyncio.wait_for(
             asyncio.to_thread(tool.handler, ctx, parsed), tool.timeout

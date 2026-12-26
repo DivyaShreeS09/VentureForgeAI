@@ -21,15 +21,19 @@ interface Live {
   notes: string[];
 }
 
-/** A permanent change the assistant may only make with a yes. */
+/** A saved plan update or permanent deletion the assistant may only make with a yes. */
 function Approval({ record, onDecide, busy }: { record: ToolRecord; onDecide?: (approve: boolean) => void; busy?: boolean }) {
   const { t } = useLanguage();
   if (record.status !== "needs_approval") return null;
   return (
     <div className="mt-3 rounded-forge-md border border-forge-accent/50 bg-forge-accent/[.07] px-4 py-3 text-forge-2">
       <p className="text-forge-text">
-        {t("The assistant wants to permanently delete")} <strong>{String(record.arguments.key ?? "")}</strong>{" "}
-        {t("and its history. It will not do this unless you approve.")}
+        {record.name === "update_finance" ? t("Save this change in your finance plan?") : (
+          <>
+            {t("The assistant wants to permanently delete")} <strong>{String(record.arguments.key ?? "")}</strong>{" "}
+            {t("and its history. It will not do this unless you approve.")}
+          </>
+        )}
       </p>
       {onDecide && (
         <div className="mt-3 flex gap-3">

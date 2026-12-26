@@ -10,8 +10,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.analysis import blueprint as document
-from app.analysis import design_product, design_scene, design_software, execution
+from app.analysis import (
+    design_product,
+    design_scene,
+    design_software,
+    execution,
+    location_evidence,
+)
 from app.analysis import readiness as levels
+from app.analysis.financial_model import rupees_text
 from app.assistant import memory
 from app.models.analysis import Analysis
 from app.models.startup import Startup
@@ -91,6 +98,85 @@ def _state(version: int, problems: int) -> str:
     )
 
 
+def standing(db: Session, startup_id: uuid.UUID) -> str:
+    """Where the saved records stand, as the Overview and this document show it, in a few
+    lines for the assistant. Comparisons are made here, not left to the model."""
+    lines = [
+        f"{'Not ready' if c['status'] == 'gap' else 'To watch'}, {c['area']}: "
+        f"{c['found']}"
+        for c in planning.venture_checkup(db, startup_id)
+        if c["status"] in ("gap", "watch")
+    ]
+    finance = planning.finance_view(db, startup_id)
+    if steps := (finance.result.get("fit_to_budget") or {}).get("steps"):
+        lines.append(
+            "What closes the opening shortfall, in order (more sales or higher prices do "
+            "not, as they come after opening): "
+            + "; then ".join(
+                f"{s['action']}, saving {rupees_text(s['saves'])}, which leaves "
+                f"{rupees_text(s['needed_after'])} needed"
+                + (" but a thinner safety margin" if s["reduces_safety_margin"] else "")
+                for s in steps
+            )
+            + "."
+        )
+    differ = _conflicts(db, startup_id, finance.result if finance.saved else None)
+    lines += [f"Records that disagree: {c['text']}" for c in differ]
+    if not differ:
+        lines.append("No two saved records were found to contradict each other.")
+    for key in documents.keys(db, startup_id, "location_search"):
+        snapshot = location.saved_view(db, startup_id, key)["snapshot"]
+        lines += _compared(snapshot["areas"], snapshot["radius_m"])
+    if plan := documents.current(db, startup_id, "execution"):
+        doc = execution.Execution.model_validate(plan.data)
+        lines += [
+            f'{f.source or "Someone"} said on {f.on}: "{f.text}" ({f.sentiment})'
+            for f in doc.feedback[-5:]
+        ]
+        lines += [
+            f"Tested: {e.hypothesis} Result: {e.result}"
+            for e in doc.experiments[-5:]
+            if e.result
+        ]
+    return "\n".join(f"- {line}" for line in lines)
+
+
+def conflict_checks(db: Session, startup_id: uuid.UUID) -> list[dict]:
+    """The same contradictions, as rows for the Overview."""
+    finance = planning.finance_view(db, startup_id)
+    return [
+        {
+            "area": "Records that disagree",
+            "status": "watch",
+            "found": c["text"],
+            "why": "When two records differ, one of them is out of date.",
+            "based_on": "Your saved design, procurement list and finance plan",
+            "next": "Open it, compare the two and keep the right one.",
+            "tab": c["tab"],
+        }
+        for c in _conflicts(db, startup_id, finance.result if finance.saved else None)
+    ]
+
+
+def _compared(areas: list[dict], radius_m: int) -> list[str]:
+    """One line for each kind of place, the area with the most first."""
+    lines = []
+    for role, title in location_evidence.ROLE_TITLES.items():
+        counts = [
+            (a["profile"]["roles"][role]["count"], a["label"])
+            for a in areas
+            if role in a["profile"]["roles"]
+        ]
+        if counts:
+            counts.sort(key=lambda c: -c[0])
+            lines.append(
+                f"{title.capitalize()} within {radius_m} m: "
+                + ", ".join(f"{label} {n}" for n, label in counts)
+                + "."
+            )
+    return lines
+
+
 def _conflicts(db: Session, startup_id: uuid.UUID, finance: dict | None) -> list[dict]:
     """Places where two saved records cannot both be right."""
     twice = ((finance or {}).get("procurement_included") or {}).get("counted_twice", [])
@@ -149,7 +235,10 @@ def gather(db: Session, startup: Startup) -> dict:
                 "provenance": f.provenance,
             }
             for f in memory.current_facts(db, sid)
+            # What a tool worked out or looked up in a chat is out of date once the plans
+            # change; Finance and Location hold the current figures.
             if f.source != "discovery"
+            and f.provenance not in ("calculated", "retrieved")
         ],
         "assessment": (analysis.business_plan if analysis else None) or {},
         "designs": _designs(db, sid),

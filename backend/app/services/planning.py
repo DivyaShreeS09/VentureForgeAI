@@ -20,6 +20,7 @@ from app.schemas.venture_plans import (
     VersionInfo,
 )
 from app.services import documents, guidance
+from app.services.auth_service import audit
 
 
 def load_procurement(db: Session, startup_id: uuid.UUID) -> ProcurementDocument | None:
@@ -73,6 +74,22 @@ def finance_view(db: Session, startup_id: uuid.UUID) -> PlanView:
         summary=financial_model.summarize(result),
         versions=_versions(versions),
     )
+
+
+def save_finance(
+    db: Session, startup_id: uuid.UUID, document: FinanceDocument, user_id: uuid.UUID
+) -> PlanView:
+    result = finance_result(document, load_procurement(db, startup_id))
+    documents.save(
+        db,
+        startup_id,
+        "finance",
+        document.model_dump(mode="json"),
+        financial_model.summarize(result),
+        user_id,
+    )
+    audit(db, "finance.saved", user_id, "startup", startup_id)
+    return finance_view(db, startup_id)
 
 
 def procurement_view(db: Session, startup_id: uuid.UUID) -> PlanView:

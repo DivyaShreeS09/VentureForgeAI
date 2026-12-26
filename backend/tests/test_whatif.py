@@ -108,3 +108,17 @@ def test_only_an_imagined_change_to_a_saved_plan_is_read():
 def test_a_count_of_things_is_not_a_money_question(text, counts):
     assert orchestrator.only_counts(text) is counts
     assert money.applies(["finance"], text, [text], False) is not counts
+
+
+def test_an_order_to_update_the_plan_is_not_a_what_if():
+    assert whatif.updates_plan("I now have 24 lakh, not 20 lakh. Update my plan.")
+    assert whatif.updates_plan("Change the rent in my finance plan to 30000")
+    assert not whatif.updates_plan("What if I update my plan to a rent of 30000?")
+    assert not whatif.updates_plan("Update my plan")
+
+
+def test_the_value_being_replaced_changes_nothing():
+    changed = {"opening_cash": 2400000}
+    label = ("money available", "becomes")
+    assert read("I now have 24 lakh, not 20 lakh. Update my plan.", label) == changed
+    assert read("Update my plan from 20 lakh to 24 lakh.", label) == changed

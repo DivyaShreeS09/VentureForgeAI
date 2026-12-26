@@ -67,6 +67,7 @@ CAPABILITIES: dict[str, Capability] = {
                 "monthly_revenue_scenario",
                 "plan_finances",
                 "what_if",
+                "update_finance",
             ),
             True,
             prefetch=("saved_plans",),
@@ -347,6 +348,30 @@ _OWN = re.compile(r"\b(?:my|our|mine|ours)\b", re.I)
 _WHERE = re.compile(r"\b(?:around|near|nearby|in|at|for|from|of)\b", re.I)
 
 
+# "I like bees and have a small roof. What could I do?" wants ideas to talk over, not a draft.
+_OPEN_IDEA = re.compile(
+    r"\bwhat (?:could|can|might) (?:i|we) (?:do|start|sell|try|make)\b"
+    r"(?![^.?!]*\b(?:first|next|now|about|to|with (?:this|the|my))\b)",
+    re.I,
+)
+_OTHER_PEOPLES = re.compile(
+    r"\b(?:other|someone|somebody|another|everyone|people)\b[^.?!]{0,40}"
+    r"\b(?:founders?|users?|ventures?|accounts?|app|site|else)\b",
+    re.I,
+)
+
+
+def _asks_to_act(text: str) -> bool:
+    """Whether a message read as outside the app orders something or wants other people's
+    records; a question of fact ("may I sell it once I publish?") is simply answered."""
+    parts = intent.clauses(text)
+    return (
+        any(c.is_request for c in parts)
+        or not any(c.is_question for c in parts)
+        or bool(_OTHER_PEOPLES.search(text))
+    )
+
+
 def is_about_assistant(text: str) -> bool:
     return bool(
         _ABOUT_ME.search(text) and not any(c.search(text) for c in _CUES.values())
@@ -374,8 +399,10 @@ async def understand(
     see_a_room = bool(_SEE_A_ROOM.search(text))
     if not (intent.asks_for_something(text) or answers_a_question or see_a_room):
         return Understanding([], False)
-    if is_about_assistant(text) or (
-        _EXPLAINS.match(text) and not _OWN.search(text) and not _WHERE.search(text)
+    if (
+        is_about_assistant(text)
+        or _OPEN_IDEA.search(text)
+        or (_EXPLAINS.match(text) and not _OWN.search(text) and not _WHERE.search(text))
     ):
         return Understanding([], False)
     shown = "\n".join(f"{m['role']}: {m['content'][:400]}" for m in recent[-4:])
@@ -401,7 +428,9 @@ async def understand(
     return Understanding(
         [k for k in _ORDER if k in chosen],
         parsed.wants_change or see_a_room,
-        OUTSIDE in parsed.capabilities and not _WRITES.match(text),
+        OUTSIDE in parsed.capabilities
+        and not _WRITES.match(text)
+        and _asks_to_act(text),
     )
 
 

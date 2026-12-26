@@ -1133,3 +1133,13 @@ def test_a_wish_to_see_a_room_of_a_given_size_is_an_order_to_draw_it():
     wish = "I'd love a look at a 9 m by 6 m puppet hall with twelve chairs."
     got = asyncio.run(orchestrator.understand(model, wish))
     assert (got.capabilities, got.wants_change) == (["design"], True)
+
+
+def test_an_open_idea_question_and_a_question_of_fact_are_simply_answered():
+    model = FakeModel(routes=[["outside"]] * 3)
+    read = lambda text: asyncio.run(orchestrator.understand(model, text))  # noqa: E731
+    bees = read("I like bees and I have a small roof. What could I do?")
+    assert bees.capabilities == [] and bees.wants_change is False
+    assert not read("If I publish a paper, is the invention still mine?").outside
+    assert read("Email the supplier for me.").outside
+    assert read("Which prices have other founders on this app saved?").outside

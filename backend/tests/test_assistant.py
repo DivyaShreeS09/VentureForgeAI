@@ -436,6 +436,7 @@ def test_tool_registry_exposes_only_the_intended_tools():
         "break_even",
         "plan_finances",
         "what_if",
+        "update_finance",
         "saved_plans",
         "area_evidence",
         "search_publications",
@@ -1276,3 +1277,35 @@ def test_a_silent_model_after_a_tool_still_reports_what_ran(client, use_model):
     )
     assert events[-1]["type"] == "done"
     assert "".join(e["text"] for e in events if e["type"] == "token").strip()
+
+
+def test_a_finance_update_shows_its_effect_and_saves_only_when_approved(
+    client, use_model
+):
+    label = {"words": "", "what": "money available", "how": "becomes"}
+    use_model(
+        FakeModel(
+            extractions=[{"facts": [], "skipped": []}, {"figure_0": label}],
+            routes=[["finance"]],
+        )
+    )
+    sid = venture(client)
+    plan = f"/api/v1/startups/{sid}/finance"
+    inputs = {
+        "price_per_unit": 200,
+        "variable_cost_per_unit": 80,
+        "units_per_month": 900,
+        "opening_cash": 2000000,
+        "monthly_fixed_costs": [{"name": "Rent", "amount": 60000}],
+        "one_time_costs": [{"name": "Kitchen", "amount": 500000}],
+    }
+    assert client.put(plan, json={"inputs": inputs}).status_code == 200
+    cid = conversation(client, sid)
+    events = say(client, cid, "I now have 24 lakh, not 20 lakh. Update my plan.")
+    record = next(e for e in events if e["type"] == "tool" and e["call"]["name"] == "update_finance")["call"]  # fmt: skip
+    assert record["status"] == "needs_approval" and "₹24,00,000" in record["summary"]
+    cash = lambda: client.get(plan).json()["document"]["inputs"]["opening_cash"]  # noqa: E731
+    assert cash() == 2000000
+    url = f"/api/v1/conversations/{cid}/approvals/{record['call_id']}"
+    assert client.post(url, json={"approve": True}).status_code == 200
+    assert cash() == 2400000

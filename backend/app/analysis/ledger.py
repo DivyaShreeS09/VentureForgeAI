@@ -130,6 +130,30 @@ def _sale_of(cost: Entry, priced: list[Entry]) -> Entry:
     return found[0]
 
 
+def _for_one(cost: Entry, priced: list[Entry]) -> bool:
+    """Whether a cost's count is what one sale uses ("3 metres of lining"), not how many
+    are sold: nobody has said how many are sold."""
+    return (
+        cost.count_per is None
+        and len(priced) == 1
+        and priced[0].per == "sale"
+        and priced[0].count is None
+    )
+
+
+def _one_sale(ledger: Ledger, priced: list[Entry], share: float) -> dict | None:
+    """What one sale leaves, when only its price and its own costs were given."""
+    costs = [e for e in ledger.entries if e.kind == "cost"]
+    each = [e for e in costs if e.per == "sale" and _for_one(e, priced)]
+    if not each or any(e.per not in ("sale", "percent_of_income") for e in costs):
+        return None
+    price = priced[0].amount
+    less = [(e.name, e.amount * (e.count or 1)) for e in each]
+    if share:
+        less.append(("fees", price * share))
+    return {"price": price, "less": less, "left": price - sum(a for _, a in less)}
+
+
 def _number(value: float) -> str:
     return f"{value:,.0f}" if value == int(value) else f"{value:,.1f}"
 
@@ -183,7 +207,7 @@ def statement(ledger: Ledger) -> dict:
         if e.per == "percent_of_income":
             if e.kind != "cost":
                 raise Unclear(
-                    f"I can't tell what {e.amount:g}% of income ({e.name}) is."
+                    f"I can't tell what {e.amount:.10g}% of income ({e.name}) is."
                 )
             share += e.amount / 100
         elif e.kind == "money_in_hand" or e.per == "once":
@@ -196,6 +220,8 @@ def statement(ledger: Ledger) -> dict:
                 line(e, "month", e.amount * factor, _working(e, None))
         elif e.per == "sale":
             source = e if e.kind == "income" or e.count else None
+            if e.kind == "cost" and _for_one(e, priced):
+                source = None
             if source is None:
                 if not priced:
                     need("the selling price and sales a month")
@@ -235,7 +261,7 @@ def statement(ledger: Ledger) -> dict:
     if share:
         for e in ledger.entries:
             if e.per == "percent_of_income":
-                line(e, "month", income * e.amount / 100, f"{e.amount:g}% of income")
+                line(e, "month", income * e.amount / 100, f"{e.amount:.10g}% of income")
         costs += income * share
         costs_known = costs_known and income_known
 
@@ -262,6 +288,7 @@ def statement(ledger: Ledger) -> dict:
     if has_income and income_known and costs_known:
         left = round(income - costs, 2)
     result["left_a_month"] = left
+    result["one_sale"] = _one_sale(ledger, priced, share)
     result["break_even"] = _break_even(ledger, priced, share, 0)
     target = next((e for e in ledger.entries if e.kind == "target_profit"), None)
     if target:
@@ -303,7 +330,7 @@ def _break_even(
         if e.kind != "cost" or e.per in ("once", "percent_of_income"):
             continue
         if e.per == "sale":
-            each += e.amount
+            each += e.amount * (e.count or 1 if _for_one(e, priced) else 1)
             continue
         factor = 1 if _counts_days(ledger, e) else _a_month(ledger, e.per)
         if factor is None:
@@ -400,6 +427,14 @@ def _sentences(r: dict) -> dict[str, tuple[str, float | None]]:
             if rest >= 0
             else f"You are {_money(-rest)} short.",
             abs(rest),
+        )
+    if (one := r.get("one_sale")) and "left_over" not in say:
+        listed = ", ".join(f"{name} {_money(amount)}" for name, amount in one["less"])
+        say["left_over"] = (
+            f"You {'keep' if one['left'] >= 0 else 'lose'} {_money(abs(one['left']))} on "
+            f"each sale: {_money(one['price'])} less {listed}. Rent, wages and other "
+            "monthly costs still come out of that.",
+            abs(one["left"]),
         )
     if r["monthly_income"] is not None:
         income = over["income"] if over else r["monthly_income"]

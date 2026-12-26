@@ -17,7 +17,7 @@ from app.schemas.venture_plans import (
     PlanView,
     ProcurementDocument,
 )
-from app.services import design_procurement, documents, planning
+from app.services import blueprint, design_procurement, documents, planning
 from app.services.auth_service import audit
 
 router = APIRouter(prefix="/startups/{startup_id}", tags=["planning"])
@@ -42,7 +42,8 @@ def venture_checkup(
     """Rule-based checks over this venture's saved records; never a score or a prediction."""
     require_startup(db, startup_id, user, Access.VIEWER)
     return {
-        "checks": planning.venture_checkup(db, startup_id),
+        "checks": planning.venture_checkup(db, startup_id)
+        + blueprint.conflict_checks(db, startup_id),
         "note": "These rules read your own saved records. They are not a prediction of success.",
     }
 
@@ -68,17 +69,7 @@ def save_finance(
     user: User = Depends(current_user),
 ) -> PlanView:
     require_startup(db, startup_id, user, Access.EDITOR)
-    result = planning.finance_result(body, planning.load_procurement(db, startup_id))
-    documents.save(
-        db,
-        startup_id,
-        "finance",
-        body.model_dump(mode="json"),
-        financial_model.summarize(result),
-        user.id,
-    )
-    audit(db, "finance.saved", user.id, "startup", startup_id)
-    return planning.finance_view(db, startup_id)
+    return planning.save_finance(db, startup_id, body, user.id)
 
 
 @router.post("/finance/restore/{version}", response_model=PlanView)
