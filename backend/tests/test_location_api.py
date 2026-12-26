@@ -426,7 +426,7 @@ def test_kinds_of_place_come_from_the_idea_and_the_answers(
     assert found["signals"]["competitors"] == competitors
     assert found["signals"]["demand"] == demand
     makes = "manufacturing" in discovery["operating"]
-    assert bool(found["signals"]["suppliers"]) is makes
+    assert ("industrial" in found["signals"]["suppliers"]) is makes
 
 
 def test_an_edited_description_is_used_as_written(client):

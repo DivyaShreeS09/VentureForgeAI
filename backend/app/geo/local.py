@@ -7,6 +7,7 @@ finds nothing inside the boundary is a real answer: nothing of that kind is mapp
 
 import math
 import re
+import unicodedata
 import uuid
 
 from sqlalchemy import func, select
@@ -14,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.analysis.location_evidence import distance_m
 from app.core.config import settings
+from app.geo.categories import not_a_shop
 from app.models.geo import GeoDataset, GeoName, GeoPlace
 
 # Larger settlements first when several places share a name.
@@ -51,6 +53,8 @@ _ENDINGS = {
 }
 # Two listings of one name this close together are one business.
 _SAME_PLACE_M = 250
+# Closer still, a name with a word more or less is enough.
+_SAME_DOOR_M = 60
 
 
 def name_key(name: str) -> str:
@@ -163,7 +167,7 @@ def _within(
     found: dict[str, dict] = {}
     for ref, category, plat, plon, tags in rows:
         away = distance_m(lat, lon, plat, plon)
-        if away > radius_m:
+        if away > radius_m or not_a_shop(ref, category, tags.get("name", "")):
             continue
         place = found.setdefault(
             ref,
@@ -180,8 +184,30 @@ def _within(
     return list(found.values())
 
 
+def _plain(name: str) -> str:
+    """ "Café" and "Cafe" are one spelling. Marks of Indian scripts are kept."""
+    parts = unicodedata.normalize("NFKD", name.casefold())
+    return "".join(c for c in parts if not "\u0300" <= c <= "\u036f")
+
+
 def _business_key(name: str) -> str:
-    return re.sub(r"[^\w]|(?<=\w)['’]s\b", "", name.casefold())
+    return re.sub(r"[^\w]|(?<=\w)['’]s\b", "", _plain(name))
+
+
+def _same_words(one: str, other: str) -> bool:
+    """ "Velan Tea Desk" and "Velan Kaappi Tea Desk": one name inside the other."""
+    a, b = (set(re.findall(r"\w+", _plain(x))) for x in (one, other))
+    return min(len(a), len(b)) >= 2 and (a <= b or b <= a)
+
+
+def _same_business(key: str, place: dict, known: str, other: dict) -> bool:
+    away = distance_m(place["lat"], place["lon"], other["lat"], other["lon"])
+    return (
+        away <= _SAME_PLACE_M and (known.startswith(key) or key.startswith(known))
+    ) or (
+        away <= _SAME_DOOR_M
+        and _same_words(place["tags"]["name"], other["tags"]["name"])
+    )
 
 
 def merge_same(places: list[dict]) -> list[dict]:
@@ -207,9 +233,7 @@ def merge_same(places: list[dict]) -> list[dict]:
             (
                 other
                 for known, other in alike
-                if (known.startswith(key) or key.startswith(known))
-                and distance_m(place["lat"], place["lon"], other["lat"], other["lon"])
-                <= _SAME_PLACE_M
+                if _same_business(key, place, known, other)
             ),
             None,
         )

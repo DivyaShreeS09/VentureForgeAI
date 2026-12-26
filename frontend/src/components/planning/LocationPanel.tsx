@@ -486,10 +486,12 @@ function Results({ startupId, result, notes, setNotes, canWrite, onWiden }: {
             const kinds = [...new Set([...a.competitors, ...(a.beyond ?? [])].flatMap((c) => c.categories))].join(", ");
             return (
               <details key={a.label} open>
-                <summary className="cursor-pointer text-forge-4 font-semibold text-forge-text">{a.label}: {t("mapped competitors")} ({a.competitors.length})</summary>
+                <summary className="cursor-pointer text-forge-4 font-semibold text-forge-text">{a.label}: {a.profile.roles.competitors?.count ?? 0} {t("mapped competitors")}</summary>
                 <p className="mb-3 text-forge-1 text-forge-text-tertiary">
                   {t("Within")} {metres(radius)}{a.resolved.matched && ` ${t("of")} ${a.resolved.matched.split(", ").slice(0, 3).join(", ")}`}
-                  {a.resolved.ambiguous && ` (${t("other matches exist")})`}. {t("Nobody has checked these in person.")}
+                  {a.resolved.ambiguous && ` (${t("other matches exist")})`}. {(a.profile.roles.competitors?.to_check ?? 0) > 0 && `${a.profile.roles.competitors.to_check} ${t("may no longer exist")}. `}
+                  {(a.profile.roles.competitors?.count ?? 0) > a.competitors.length && `${t("The nearest are listed")}: ${a.competitors.length}. `}
+                  {t("Nobody has checked these in person.")}
                 </p>
                 {a.competitors.length > 0 ? <ul className="space-y-2">{a.competitors.map(card)}</ul> : (
                   <>
@@ -541,7 +543,7 @@ function Results({ startupId, result, notes, setNotes, canWrite, onWiden }: {
             <tr className="text-forge-text-tertiary">
               <th scope="col" className="py-1 pr-3">{t("Area")}</th>
               {Object.keys(result.areas[0]?.profile.roles ?? {}).map((r) => (
-                <th key={r} scope="col" className="py-1 pr-3">{r}</th>
+                <th key={r} scope="col" className="py-1 pr-3">{t(ROLES.find((x) => x.id === r)?.label ?? r)}</th>
               ))}
               <th scope="col" className="py-1 pr-3">{t("Map data from")}</th>
             </tr>

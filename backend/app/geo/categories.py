@@ -410,6 +410,52 @@ def classify_overture(primary: str, hierarchy: list[str], name: str) -> list[str
     return found
 
 
+_FOOD_SHOPS = {
+    "cafe", "restaurant", "fast_food", "bakery", "confectionery", "tea_shop", "ice_cream",
+}  # fmt: skip
+_COMPANY = re.compile(
+    r"\b(industries|estates?|plantations?|produce company|institute|academy|distributors?|"
+    r"exports?|traders|agenc(y|ies)|ltd|limited)\b",
+    re.I,
+)
+_EATS = re.compile(
+    r"\b(caf[eé]s?|coffee|restaurants?|bistro|baker(y|ies)|bakes|kitchen|kadai|desk|sweets|"
+    r"cakes?|foods)\b",
+    re.I,
+)
+
+
+def not_a_shop(ref: str, category: str, name: str) -> bool:
+    """A tea company's office is listed under "tea room" by the open business listings. A food
+    place whose name says only that it is a company is not one people eat at."""
+    return (
+        ref.startswith("overture/")
+        and category in _FOOD_SHOPS
+        and bool(_COMPANY.search(name))
+        and not _EATS.search(name)
+    )
+
+
+# Which places tend to share a kind of business's customers, and where its supplies come from.
+# General trade knowledge to start from, not a reading of the venture.
+_NEIGHBOURS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "cafe": (("coworking", "stationery", "cinema"), ("wholesale", "dairy", "bakery")),
+    "restaurant": (
+        ("cinema", "hotel", "mall"),
+        ("wholesale", "marketplace", "butcher"),
+    ),
+    "bakery": (("school", "cafe"), ("wholesale", "dairy")),
+    "tea_shop": (("bus_stop", "cinema"), ("wholesale", "farm_shop")),
+    "gym": (("sports", "park"), ()),
+    "salon": (("clothes", "jewellery"), ("wholesale",)),
+    "clothes": (("shoes", "jewellery", "mall"), ("wholesale",)),
+    "pharmacy": (("clinic", "hospital"), ("wholesale",)),
+    "clinic": (("pharmacy",), ()),
+    "tutoring": (("stationery", "library"), ()),
+    "florist": (("gift_toys", "place_of_worship"), ("wholesale", "marketplace")),
+}
+
+
 def _mentions(text: str, word: str) -> bool:
     stem = f"{re.escape(word[:-1])}(y|ies)" if word.endswith("y") else re.escape(word)
     return re.search(rf"\b{stem}(s|es|ing|ers?)?\b", text) is not None
@@ -449,10 +495,20 @@ def suggest_roles(
     demand = [c for c in dict.fromkeys(demand) if c not in competitors]
     if not competitors and not demand:
         return {r: [] for r in ROLES}
+    beside = [_NEIGHBOURS[c] for c in competitors if c in _NEIGHBOURS]
+    taken = {*competitors, *demand}
+
+    def near(which: int) -> list[str]:
+        return [
+            c
+            for c in dict.fromkeys(c for b in beside for c in b[which])
+            if c not in taken
+        ]
+
     return {
         "competitors": competitors,
-        "complements": [],
+        "complements": near(0),
         "demand": demand or list(_DEFAULT_DEMAND),
         "access": [] if software_only else list(_DEFAULT_ACCESS),
-        "suppliers": ["wholesale", "industrial"] if manufactures else [],
+        "suppliers": ["wholesale", "industrial"] if manufactures else near(1),
     }
