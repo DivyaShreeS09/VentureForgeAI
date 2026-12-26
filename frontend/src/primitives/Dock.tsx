@@ -72,19 +72,19 @@ export function Dock() {
   const slim = !(wide ?? params.get("tab") !== "design");
 
   const row = (to: string, icon: IconName, label: string, name: string) => (
-    <NavLink end to={to} aria-label={name} title={t(label)} className={({ isActive }) => `${ROW} ${isActive ? HERE : REST}`}>
+    <NavLink end to={to} aria-label={t(name)} title={t(label)} className={({ isActive }) => `${ROW} ${isActive ? HERE : REST}`}>
       <Icon name={icon} />
       <span className={CAPTION}>{t(label)}</span>
     </NavLink>
   );
   const barItem = (to: string, icon: IconName, label: string, name: string) => (
-    <NavLink end to={to} aria-label={name} className={({ isActive }) => `${BAR_ITEM} ${isActive ? "bg-forge-accent/[.16] !text-forge-accent" : ""}`}>
+    <NavLink end to={to} aria-label={t(name)} className={({ isActive }) => `${BAR_ITEM} ${isActive ? "bg-forge-accent/[.16] !text-forge-accent" : ""}`}>
       <Icon name={icon} />
       <span className="hidden lg:inline">{t(label)}</span>
     </NavLink>
   );
   const about = (className: string, caption: string) => (
-    <button type="button" onClick={() => setAboutOpen(true)} aria-label="About the model and documentation" className={className}>
+    <button type="button" onClick={() => setAboutOpen(true)} aria-label={t("About the model and documentation")} className={className}>
       <Icon name="about" />
       <span className={caption}>{t("About")}</span>
     </button>
@@ -94,7 +94,7 @@ export function Dock() {
   return (
     <>
       {signedIn && (
-        <nav aria-label="Main" data-slim={slim || undefined} className="brushed group/side sticky top-0 z-40 hidden h-[100dvh] w-60 shrink-0 data-[slim]:w-[4.75rem] flex-col border-r border-forge-surface-border backdrop-blur-xl lg:flex print:!hidden">
+        <nav aria-label={t("Main menu")} data-slim={slim || undefined} className="brushed group/side sticky top-0 z-40 hidden h-[100dvh] w-60 shrink-0 data-[slim]:w-[4.75rem] flex-col border-r border-forge-surface-border backdrop-blur-xl lg:flex print:!hidden">
           <Wordmark to="/home" label="VentureForgeAI home" className="px-5 pb-4 pt-5 [&>span:last-child]:group-data-[slim]/side:hidden" />
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 [scrollbar-width:thin]">
             {row("/home", "home", "Home", "Home")}
@@ -117,7 +117,7 @@ export function Dock() {
               <LanguageSelector />
             </div>
             <div className="flex items-center gap-1">
-              <NavLink to="/account" aria-label="Your account" className={({ isActive }) => `flex min-w-0 flex-1 items-center gap-3 rounded-forge-md p-1.5 ${isActive ? "bg-forge-accent/[.16]" : "hover:bg-forge-text/[.07]"}`}>
+              <NavLink to="/account" aria-label={t("Your account")} className={({ isActive }) => `flex min-w-0 flex-1 items-center gap-3 rounded-forge-md p-1.5 ${isActive ? "bg-forge-accent/[.16]" : "hover:bg-forge-text/[.07]"}`}>
                 <span aria-hidden="true" className="metal-gold grid h-9 w-9 shrink-0 place-items-center rounded-full text-forge-2 font-bold uppercase">{name.charAt(0)}</span>
                 <span className="min-w-0 group-data-[slim]/side:hidden">
                   <span className="block truncate text-forge-2 font-semibold text-forge-text">{name}</span>
@@ -129,7 +129,7 @@ export function Dock() {
           </div>
         </nav>
       )}
-      <nav aria-label="Main" className={`metal-bar fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-1 border-b border-forge-surface-border px-2 sm:px-4 print:hidden ${signedIn ? "lg:hidden" : ""}`}>
+      <nav aria-label={t("Main menu")} className={`metal-bar fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-1 border-b border-forge-surface-border px-2 sm:px-4 print:hidden ${signedIn ? "lg:hidden" : ""}`}>
         <Wordmark to={signedIn ? "/home" : "/"} label="VentureForgeAI home" className="mr-auto [&>span:last-child]:hidden sm:[&>span:last-child]:inline" />
         {signedIn && barItem("/home", "home", "Home", "Home")}
         {signedIn && barItem("/ventures", "ventures", "Ventures", "My ventures and the assistant")}

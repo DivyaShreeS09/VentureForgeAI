@@ -8,6 +8,7 @@ import { DiscoverTab } from "../components/network/DiscoverTab";
 import { ListingsTab } from "../components/network/ListingsTab";
 import { ProfileTab } from "../components/network/ProfileTab";
 import { RequestsTab } from "../components/network/RequestsTab";
+import { PUBLISH } from "../components/network/shared";
 import { quietButton } from "../components/planning/ui";
 import { EmptyState, PageHeader, Segmented, useChosenTabInView } from "../primitives/Workspace";
 import type { VentureSummary } from "../types/assistant";
@@ -38,8 +39,9 @@ export function NetworkPage() {
     void api.listVentures().then(setVentures, () => undefined);
     void api.getProfile().then((p) => setModerator(Boolean(p.moderator)), () => undefined);
   }, []);
-  const tabs: [Tab, string][] = [["discover", "Discover"], ["requests", "Requests"], ["listings", "My listings"], ["profile", "My profile"]];
-  if (role === "founder") tabs.splice(3, 0, ["suppliers", "Saved suppliers"]);
+  const tabs: [Tab, string][] = [["discover", "Discover"], ["requests", "Requests"], ["profile", "My profile"]];
+  if (role === "founder") tabs.splice(2, 0, ["suppliers", "Saved suppliers"]);
+  if (PUBLISH[role]) tabs.splice(2, 0, ["listings", "My listings"]);
   if (moderator) tabs.push(["moderation", "Moderation"]);
   return (
     <main className="mx-auto min-h-[100dvh] max-w-[100rem] px-4 pb-24 pt-20 md:pt-8 font-forge-sans sm:px-6">

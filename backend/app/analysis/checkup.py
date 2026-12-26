@@ -24,7 +24,7 @@ _REASON = {
         "Opening cash and startup costs in Finance.",
     ),
     "Break-even": (
-        "Below break-even, every extra sale still loses money.",
+        "Below break-even, a month ends with a loss.",
         "Planned units, price and costs in Finance.",
     ),
     "Cash in the cautious case": (

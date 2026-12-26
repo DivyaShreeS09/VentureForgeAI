@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { axe } from "jest-axe";
+import { LanguageProvider } from "../../src/context/LanguageContext";
 import { describe, expect, it } from "vitest";
 import { DiscoveryLayout } from "../../src/app/DiscoveryLayout";
 
@@ -18,6 +19,7 @@ function renderAt(path: string) {
         />
       </Routes>
     </MemoryRouter>,
+    { wrapper: LanguageProvider },
   );
 }
 

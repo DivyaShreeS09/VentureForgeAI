@@ -8,13 +8,13 @@ const languages: { code: Language; label: string }[] = [
 ];
 
 export function LanguageSelector() {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
 
   return (
     <select
       value={language}
       onChange={(event) => setLanguage(event.target.value as Language)}
-      aria-label="Select language"
+      aria-label={t("Select language")}
       className="h-9 min-w-0 max-w-full rounded-full border border-forge-surface-border bg-forge-surface-1 px-2 text-forge-1 text-forge-text"
     >
       {languages.map((item) => (

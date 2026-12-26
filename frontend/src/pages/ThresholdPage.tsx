@@ -51,7 +51,7 @@ export function ThresholdPage() {
     <main lang={language} onPointerMove={followLight} data-paused={paused || undefined} className="landing relative font-forge-sans">
       <Cosmos />
       <section className="relative mx-auto flex min-h-[min(100dvh,68rem)] max-w-[104rem] flex-col px-5 sm:px-10 lg:px-8 xl:px-16">
-        <nav aria-label="Primary" className="relative z-10 flex flex-wrap items-center gap-x-4 gap-y-2 xl:gap-x-8 py-4 sm:py-6">
+        <nav aria-label={t("Primary")} className="relative z-10 flex flex-wrap items-center gap-x-4 gap-y-2 xl:gap-x-8 py-4 sm:py-6">
           <Wordmark large className="logo-reveal mr-auto" />
           <div className="order-last flex w-full flex-wrap items-center justify-between gap-x-4 lg:flex-nowrap lg:order-none lg:w-auto xl:gap-8">
             <a href="#how-it-works" className={NAV}>{t("How it works")}</a>

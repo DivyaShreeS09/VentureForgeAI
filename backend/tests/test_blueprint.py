@@ -148,5 +148,5 @@ def test_the_assistant_is_told_the_gap_the_locations_and_what_customers_said(
         return {"label": label, "profile": {"roles": roles}}
 
     assert blueprint._compared([area("Fort", 3), area("Lake", 9)], 500) == [
-        "Mapped competitors within 500 m: Lake 9, Fort 3."
+        "Mapped competitors within 500 m: Lake 9, Fort 3 (Lake has the most)."
     ]

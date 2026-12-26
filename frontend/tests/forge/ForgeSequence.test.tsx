@@ -1,12 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import { axe } from "jest-axe";
+import { LanguageProvider } from "../../src/context/LanguageContext";
 import { describe, expect, it } from "vitest";
 import { ForgeSequence } from "../../src/components/forge/ForgeSequence";
 import { makeAnalysis } from "../testUtils/analysisFixture";
 
 describe("ForgeSequence", () => {
   it("renders the fixed 5-step founder checklist even before any real stage arrives", () => {
-    render(<ForgeSequence analysis={null} />);
+    render(<ForgeSequence analysis={null} />, { wrapper: LanguageProvider });
     expect(screen.getByText("Understanding your business")).toBeInTheDocument();
     expect(screen.getByText("Preparing your results")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(/getting started/i);
@@ -24,7 +25,7 @@ describe("ForgeSequence", () => {
         is_uncertain: false,
       },
     });
-    render(<ForgeSequence analysis={analysis} />);
+    render(<ForgeSequence analysis={analysis} />, { wrapper: LanguageProvider });
     expect(screen.getByRole("status")).toHaveTextContent(/reading through what you've told us/i);
     // No leaked technical/analysis text (e.g. an industry guess) while loading.
     expect(screen.queryByText(/b2b/i)).not.toBeInTheDocument();
@@ -32,7 +33,7 @@ describe("ForgeSequence", () => {
 
   it("groups the real backend stages within Reading Your Idea / Understanding Your Industry as one 'current' step", () => {
     const analysis = makeAnalysis({ current_stage: "Reading Your Idea" });
-    render(<ForgeSequence analysis={analysis} />);
+    render(<ForgeSequence analysis={analysis} />, { wrapper: LanguageProvider });
     expect(screen.getByRole("status")).toHaveTextContent(/reading through what you've told us/i);
   });
 
@@ -58,7 +59,7 @@ describe("ForgeSequence", () => {
         disclaimer: "",
       },
     });
-    render(<ForgeSequence analysis={analysis} />);
+    render(<ForgeSequence analysis={analysis} />, { wrapper: LanguageProvider });
     expect(screen.getByRole("status")).toHaveTextContent(/looking at your market/i);
     expect(screen.queryByText(/cuts food waste/i)).not.toBeInTheDocument();
   });
@@ -89,7 +90,7 @@ describe("ForgeSequence", () => {
         executive_summary: [],
       },
     });
-    render(<ForgeSequence analysis={analysis} />);
+    render(<ForgeSequence analysis={analysis} />, { wrapper: LanguageProvider });
     expect(screen.getByRole("status")).toHaveTextContent(/finding the one thing to focus on first/i);
     expect(screen.queryByText(/run a 2-week pilot/i)).not.toBeInTheDocument();
   });
@@ -113,17 +114,17 @@ describe("ForgeSequence", () => {
         taxonomy_candidates: [],
       },
     });
-    render(<ForgeSequence analysis={analysis} />);
+    render(<ForgeSequence analysis={analysis} />, { wrapper: LanguageProvider });
     expect(screen.queryByText(/a promising early-stage b2b opportunity/i)).not.toBeInTheDocument();
   });
 
   it("shows an honest failure message when the request itself failed", () => {
-    render(<ForgeSequence analysis={null} failed />);
+    render(<ForgeSequence analysis={null} failed />, { wrapper: LanguageProvider });
     expect(screen.getByRole("status")).toHaveTextContent(/something interrupted the forging/i);
   });
 
   it("has no accessibility violations", async () => {
-    const { container } = render(<ForgeSequence analysis={makeAnalysis({ current_stage: "Scoring Your Readiness" })} />);
+    const { container } = render(<ForgeSequence analysis={makeAnalysis({ current_stage: "Scoring Your Readiness" })} />, { wrapper: LanguageProvider });
     expect(await axe(container)).toHaveNoViolations();
   });
 });

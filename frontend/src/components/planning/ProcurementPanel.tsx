@@ -276,12 +276,13 @@ function Subtotal({ costed }: { costed?: Costed }) {
 
 /** Each chosen item's up-front cost as a share of the largest, so the heavy items stand out. */
 function UpfrontBars({ rows }: { rows: ProcurementResult["items"] }) {
+  const { t } = useLanguage();
   const top = Math.max(1, ...rows.map((r) => r.chosen!.upfront));
   return (
-    <ul className="space-y-1.5" aria-label="Up-front cost by item">
+    <ul className="space-y-1.5" aria-label={t("Up-front cost by item")}>
       {rows.map((r) => (
         <li key={r.name} className="grid grid-cols-[minmax(0,8rem)_1fr_auto] items-center gap-2 text-forge-1">
-          <span className="truncate text-forge-text-secondary" title={`${r.chosen!.kind} · ${r.chosen_by === "the person" ? "your choice" : "lowest total cost"}`}>{r.name} <span className="text-forge-text-tertiary">· {r.chosen!.kind}</span></span>
+          <span className="truncate text-forge-text-secondary" title={`${t(r.chosen!.kind)} · ${t(r.chosen_by === "the person" ? "your choice" : "lowest total cost")}`}>{r.name} <span className="text-forge-text-tertiary">· {t(r.chosen!.kind)}</span></span>
           <span className="h-2 rounded-full bg-forge-text/[.08]">
             <span className="block h-2 rounded-full bg-[var(--chart-1)]" style={{ width: `${(r.chosen!.upfront / top) * 100}%` }} />
           </span>

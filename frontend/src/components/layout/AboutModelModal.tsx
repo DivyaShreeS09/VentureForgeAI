@@ -1,3 +1,4 @@
+import { useLanguage } from "../../context/LanguageContext";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { getModelsStatus } from "../../services/api";
@@ -12,6 +13,7 @@ interface Props {
 /** Model versions, training dates and methodology from `GET /models/status`. Shows no figure the
  * API does not return. */
 export function AboutModelModal({ open, onClose }: Props) {
+  const { t } = useLanguage();
   const [status, setStatus] = useState<ModelStatus | null>(null);
   const [error, setError] = useState(false);
 
@@ -42,7 +44,7 @@ export function AboutModelModal({ open, onClose }: Props) {
             className="flex max-h-[85vh] w-full max-w-[440px] flex-col overflow-y-auto rounded-3xl p-8"
             role="dialog"
             aria-modal="true"
-            aria-label="About the industry classification model"
+            aria-label={t("About the industry classification model")}
           >
             <div className="flex flex-col items-center text-center">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-forge-accent-2/40 bg-forge-accent-2/10 shadow-glow-forge-accent-2">
@@ -52,30 +54,30 @@ export function AboutModelModal({ open, onClose }: Props) {
                   <circle cx="12" cy="17" r="0.9" fill="currentColor" stroke="none" />
                 </svg>
               </div>
-              <p className="mt-4 text-forge-1 font-medium uppercase tracking-[0.2em] text-forge-label">About Model</p>
-              <h2 className="mt-1 font-semibold tracking-tight text-forge-4 text-forge-heading">Industry Classifier</h2>
+              <p className="mt-4 text-forge-1 font-medium uppercase tracking-[0.2em] text-forge-label">{t("About the model")}</p>
+              <h2 className="mt-1 font-semibold tracking-tight text-forge-4 text-forge-heading">{t("Industry guess")}</h2>
             </div>
 
             {error && (
-              <p className="mt-6 text-center text-forge-2 text-forge-desc">Model status is unavailable right now.</p>
+              <p className="mt-6 text-center text-forge-2 text-forge-desc">{t("Model status is unavailable right now.")}</p>
             )}
-            {!error && !status && <p className="mt-6 text-center text-forge-2 text-forge-desc">Loading model status…</p>}
+            {!error && !status && <p className="mt-6 text-center text-forge-2 text-forge-desc">{t("Loading model status…")}</p>}
             {status && (
               <dl className="mt-7 grid grid-cols-2 gap-3">
                 <div className="rounded-forge-md border border-forge-surface-border bg-forge-surface-2/40 px-4 py-3">
-                  <dt className="text-forge-1 uppercase tracking-[0.1em] text-forge-helper">Model loaded</dt>
+                  <dt className="text-forge-1 uppercase tracking-[0.1em] text-forge-helper">{t("Model loaded")}</dt>
                   <dd className={`mt-1 text-forge-2 font-semibold ${status.industry_classifier_loaded ? "text-forge-emerald" : "text-forge-rose"}`}>
-                    {status.industry_classifier_loaded ? "Yes" : "No"}
+                    {status.industry_classifier_loaded ? t("Yes") : t("No")}
                   </dd>
                 </div>
                 <div className="rounded-forge-md border border-forge-surface-border bg-forge-surface-2/40 px-4 py-3">
-                  <dt className="text-forge-1 uppercase tracking-[0.1em] text-forge-helper">Version</dt>
+                  <dt className="text-forge-1 uppercase tracking-[0.1em] text-forge-helper">{t("Version")}</dt>
                   <dd className="mt-1 truncate text-forge-2 font-semibold text-forge-heading" title={status.industry_classifier_version ?? "—"}>
                     {status.industry_classifier_version ?? "—"}
                   </dd>
                 </div>
                 <div className="rounded-forge-md border border-forge-surface-border bg-forge-surface-2/40 px-4 py-3">
-                  <dt className="text-forge-1 uppercase tracking-[0.1em] text-forge-helper">Trained at</dt>
+                  <dt className="text-forge-1 uppercase tracking-[0.1em] text-forge-helper">{t("Trained on")}</dt>
                   <dd className="mt-1 text-forge-2 font-semibold text-forge-heading">
                     {status.industry_classifier_trained_at
                       ? new Date(status.industry_classifier_trained_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
@@ -83,7 +85,7 @@ export function AboutModelModal({ open, onClose }: Props) {
                   </dd>
                 </div>
                 <div className="rounded-forge-md border border-forge-surface-border bg-forge-surface-2/40 px-4 py-3">
-                  <dt className="text-forge-1 uppercase tracking-[0.1em] text-forge-helper">Funding rubric</dt>
+                  <dt className="text-forge-1 uppercase tracking-[0.1em] text-forge-helper">{t("Readiness rules")}</dt>
                   <dd className="mt-1 truncate text-forge-2 font-semibold text-forge-heading" title={status.funding_rubric_version}>
                     {status.funding_rubric_version}
                   </dd>
@@ -92,9 +94,7 @@ export function AboutModelModal({ open, onClose }: Props) {
             )}
 
             <p className="mt-6 text-forge-1 leading-relaxed text-forge-helper">
-              TF-IDF + Logistic Regression, trained on real Y Combinator company descriptions.
-              Funding readiness is a deterministic rubric, not a trained probability. See the
-              project README for the full methodology.
+              {t("This small model guesses an industry from a description. It learned from Y Combinator companies, so it can be wrong for small local businesses, and you can correct it. Readiness comes from fixed rules, not from a prediction.")}
             </p>
 
             <div className="mt-7 flex justify-center">
@@ -102,7 +102,7 @@ export function AboutModelModal({ open, onClose }: Props) {
                 onClick={onClose}
                 className="w-full rounded-forge-md border border-forge-surface-border px-6 py-2.5 text-forge-2 font-medium text-forge-desc transition-colors hover:border-forge-accent-2/50 hover:bg-forge-surface-2/60 hover:text-forge-heading focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forge-accent-2"
               >
-                Close
+                {t("Close")}
               </button>
             </div>
           </GlassCard>

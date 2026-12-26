@@ -357,7 +357,9 @@ def _investor(p: _Person) -> list[dict]:
         ),
         _section(
             "Interest you expressed",
-            "You have not contacted a founder yet.",
+            "No other founder is waiting to answer you."
+            if ready
+            else "You have not contacted a founder yet.",
             p.request_entries([r for r in sent if r["status"] != "accepted"]),
         ),
     ]

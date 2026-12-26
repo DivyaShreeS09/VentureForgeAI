@@ -1,3 +1,4 @@
+import { useLanguage } from "../context/LanguageContext";
 import { motion } from "framer-motion";
 import { useMotionTier } from "../motion/transitions";
 
@@ -11,6 +12,7 @@ export interface ProgressFilamentProps {
 // left-to-right in the accent color against a 12%-opacity track. The Discovery Act's
 // only progress indicator.
 export function ProgressFilament({ progress }: ProgressFilamentProps) {
+  const { t } = useLanguage();
   const transition = useMotionTier("scene");
   const clamped = Math.min(1, Math.max(0, progress));
 
@@ -20,7 +22,7 @@ export function ProgressFilament({ progress }: ProgressFilamentProps) {
       aria-valuenow={Math.round(clamped * 100)}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-label="Progress through this section"
+      aria-label={t("Progress through this section")}
       className="fixed inset-x-0 top-0 z-40 h-[3px] bg-forge-text/[.08]"
     >
       <motion.div

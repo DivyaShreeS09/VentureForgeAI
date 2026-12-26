@@ -181,6 +181,8 @@ def system_prompt(preferences: dict) -> str:
         "- Do not invent market prices, rents, competitor names, statistics, web addresses or "
         "organisations. If you do "
         "not have a number, say what the user could check.\n"
+        "- Do not say money is enough, or that something is affordable or possible with it, "
+        "unless its cost is known. Otherwise say the cost is missing and ask for it.\n"
         "- Use the tools for any calculation; do not do arithmetic yourself. Only call a "
         "calculation tool when you have every number it needs from the user or the memory. "
         "Do not work out totals, products or examples with numbers yourself, even "

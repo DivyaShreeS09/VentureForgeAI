@@ -42,7 +42,7 @@ describe("ThresholdPage", () => {
     HTMLDialogElement.prototype.showModal = showModal;
     renderThreshold();
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Physical spaces", "Products", "Software"]);
-    fireEvent.click(screen.getByRole("button", { name: /a modern workspace/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Canopy Garden Café, a fictional demonstration venture(?!\. )/ }));
     expect(showModal).toHaveBeenCalledOnce();
   });
 

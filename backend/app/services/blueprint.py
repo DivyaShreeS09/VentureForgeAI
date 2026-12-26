@@ -54,6 +54,9 @@ def _assessment(db: Session, startup_id: uuid.UUID) -> Analysis | None:
     ).first()
 
 
+_VENUE = {"generic": "space", "cafe": "café"}
+
+
 def _designs(db: Session, startup_id: uuid.UUID) -> list[dict]:
     """Saved designs only: a suggestion nobody approved is not part of the plan."""
     found = []
@@ -64,7 +67,7 @@ def _designs(db: Session, startup_id: uuid.UUID) -> list[dict]:
             {
                 "studio": "space",
                 "text": f"Space: {scene.room.width:g} × {scene.room.depth:g} m "
-                f"{scene.venue.replace('generic', 'space')} with {len(scene.objects)} objects",
+                f"{_VENUE.get(scene.venue, scene.venue)} with {len(scene.objects)} objects",
                 "detail": _state(row.version, problems),
             }
         )
@@ -169,10 +172,13 @@ def _compared(areas: list[dict], radius_m: int) -> list[str]:
         ]
         if counts:
             counts.sort(key=lambda c: -c[0])
+            most, least = counts[0], counts[-1]
+            listed = ", ".join(f"{label} {n}" for n, label in counts)
+            verdict = (
+                f"{most[1]} has the most" if most[0] > least[0] else "no difference"
+            )
             lines.append(
-                f"{title.capitalize()} within {radius_m} m: "
-                + ", ".join(f"{label} {n}" for n, label in counts)
-                + "."
+                f"{title.capitalize()} within {radius_m} m: {listed} ({verdict})."
             )
     return lines
 
