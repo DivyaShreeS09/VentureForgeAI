@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as api from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
 import type { EvidenceItem, ReviewPack as Pack } from "../../types/workspace";
-import { describeError, inr, quietButton } from "../planning/ui";
+import { describeError, inr, quietButton, shortDate } from "../planning/ui";
 import { Loading } from "../../primitives/Workspace";
 
 /** What a founder approved for an investor whose interest they accepted. */
@@ -25,7 +25,7 @@ export function ReviewPack({ requestId }: { requestId: string }) {
           <div><dt className={term}>{t("Assumptions")}</dt><dd>{t("Months to ramp up")}: {f.assumptions.ramp_months}; {t("monthly growth")}: {Math.round(f.assumptions.monthly_growth * 100)}%; {t("tax rate")}: {Math.round(f.assumptions.tax_rate * 100)}%</dd></div>
           <div className="sm:col-span-2">
             <dt className={term}>{t("Where the cost figures came from")}</dt>
-            <dd>{f.sources.quote} {t("supplier quotes")}, {f.sources.estimate} {t("estimates")}, {f.sources.user_entered} {t("without a stated source")}. {t("Copied on")} {new Date(f.as_of).toLocaleDateString()}.</dd>
+            <dd>{f.sources.quote} {t("supplier quotes")}, {f.sources.estimate} {t("estimates")}, {f.sources.user_entered} {t("without a stated source")}. {t("Copied on")} {shortDate(f.as_of)}.</dd>
           </div>
         </dl>
       ) : <p className="text-forge-text-secondary">{t("No financial figures were shared.")}</p>}

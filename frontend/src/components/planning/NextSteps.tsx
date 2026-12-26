@@ -4,9 +4,11 @@ import { Icon } from "../../primitives/Icon";
 import type { VentureGuide } from "../../types/api";
 
 /** Where to go next, in the order of the founder's own priorities. */
-export function NextSteps({ startupId, guide }: { startupId: string; guide: VentureGuide | null }) {
+export function NextSteps({ startupId, guide, narrow }: { startupId: string; guide: VentureGuide | null; narrow?: boolean }) {
   const { t } = useLanguage();
-  if (!guide?.next_steps.length) return null;
+  // Leave out a step that opens the page it is shown on.
+  const steps = guide?.next_steps.filter((s) => !narrow || !s.to.endsWith("tab=overview")) ?? [];
+  if (!guide || !steps.length) return null;
   return (
     <section aria-label={t("Suggested for you")}>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
@@ -15,8 +17,8 @@ export function NextSteps({ startupId, guide }: { startupId: string; guide: Vent
           {t(guide.discovery ? "Change my answers" : "Answer seven questions to tailor this")}
         </Link>
       </div>
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {guide.next_steps.map((s) => (
+      <ul className={`grid gap-3 sm:grid-cols-2 ${narrow ? "" : "xl:grid-cols-4"}`}>
+        {steps.map((s) => (
           <li key={s.title}>
             <Link to={s.to} className="metal-panel hover-lift flex h-full min-h-[88px] items-center gap-3 rounded-forge-lg p-4">
               <span className="min-w-0 flex-1">

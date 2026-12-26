@@ -37,5 +37,8 @@ export function placeAt(search: URLSearchParams): string {
   return part === "blueprint" || part === "location" || part === "procurement" ? part : space;
 }
 
+/** Parts of Research that are named on their own. */
+const PARTS: Record<string, string> = { evidence: "Evidence", patents: "Patents", readiness: "Technology readiness" };
+
 /** The name in the navigation of the place a `?tab=` value opens. */
-export const placeLabel = (tab: string) => PLACES.find((p) => p.id === placeAt(new URLSearchParams({ tab })))?.label ?? "Design studios";
+export const placeLabel = (tab: string) => PARTS[tab] ?? PLACES.find((p) => p.id === placeAt(new URLSearchParams({ tab })))?.label ?? "Design studios";

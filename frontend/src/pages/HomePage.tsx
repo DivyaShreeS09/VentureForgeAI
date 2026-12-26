@@ -14,7 +14,7 @@ import type { HomeEntry, RoleHome } from "../types/workspace";
 
 /** Each role's main destinations, most used first. */
 const ACTIONS: Record<string, [string, string][]> = {
-  founder: [["My ventures", "/ventures"], ["Find people and suppliers", "/network"], ["Create your venture", "/new/idea"], ["Publish a funding summary", "/network?tab=listings"]],
+  founder: [["Create your venture", "/new/idea"], ["Find people and suppliers", "/network"]],
   collaborator: [["Find ventures to join", "/network?tab=discover&kind=collaboration"], ["Collaboration requests", "/network?tab=requests"], ["Offer your skills", "/network?tab=listings"], ["My profile", "/network?tab=profile"]],
   researcher: [["My research profile", "/network?tab=profile"], ["List research for use", "/network?tab=listings"], ["Find ventures that need research", "/network?tab=discover&kind=collaboration"], ["Shared ventures", "/ventures"]],
   mentor: [["Mentorship requests", "/network?tab=requests"], ["Find founders", "/network?tab=discover"], ["My expertise and availability", "/network?tab=profile"]],
@@ -110,7 +110,7 @@ export function HomePage() {
               <h2 className="mb-4 flex items-baseline gap-3 text-forge-5 font-semibold text-forge-text">
                 {t(main.title)} <span className="text-forge-3 font-medium text-forge-accent">{main.entries.length}</span>
               </h2>
-              <ul>{main.entries.map((e, i) => <Entry key={i} entry={e} large />)}</ul>
+              <ul>{main.entries.map((e, i) => <Entry key={i} entry={e} large={!shown} />)}</ul>
             </section>
           ) : !shown && (
             <section aria-label={t(home.sections[0].title)} className="metal-panel lit-panel panel-in flex min-h-[26rem] flex-col justify-center rounded-forge-lg p-7 sm:p-12">

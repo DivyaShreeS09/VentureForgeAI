@@ -1,3 +1,4 @@
+import { shortDate } from "../planning/ui";
 import { useState } from "react";
 import * as api from "../../services/api";
 import { ApiError } from "../../services/api";
@@ -169,7 +170,7 @@ function FactRow({
         <ol className="mt-2 space-y-1 border-l border-forge-text/[.12] pl-3 text-forge-1 text-forge-text-tertiary">
           {history.map((h) => (
             <li key={h.id}>
-              v{h.version}: {h.value} ({t(basisLabel(BASIS[h.provenance]))}, {new Date(h.created_at).toLocaleDateString()})
+              v{h.version}: {h.value} ({t(basisLabel(BASIS[h.provenance]))}, {shortDate(h.created_at)})
               {canWrite && !h.is_current && (
                 <button
                   className="ml-2 underline underline-offset-4 text-forge-text-secondary hover:text-forge-text"

@@ -1,6 +1,6 @@
 import type { Product, ProductBill, ProductVariantTable, ProductView } from "../types/product";
 import type { Feedback, Listing, NetMessage, NetRequest, Profile, SavedSupplier } from "../types/network";
-import type { CheckupItem, EvidenceDetails, EvidenceItem, EvidenceList, PatentSearch, ReadinessDoc, ReadinessView, ReviewPack, RoleHome } from "../types/workspace";
+import type { CheckupItem, EvidenceDetails, EvidenceItem, EvidenceList, HistoryRow, PatentSearch, ReadinessDoc, ReadinessView, ReviewPack, RoleHome } from "../types/workspace";
 import type { ExecutionDoc, ExecutionView } from "../types/execution";
 import type { SoftwareDoc, SoftwareView } from "../types/software";
 import type {
@@ -750,6 +750,7 @@ export const getReviewPack = (requestId: string) => request<ReviewPack>(`/networ
 export const reviewFileUrl = (requestId: string, evidenceId: string) => `${BASE_URL}/network/requests/${requestId}/review-pack/${evidenceId}/file`;
 export const getMyReviewPack = (listingId: string) => request<ReviewPack & { startup_id: string }>(`/network/listings/${listingId}/review-pack`);
 export const setReviewPack = (listingId: string, finance: boolean, evidence: string[]) => request<ReviewPack>(`/network/listings/${listingId}/review-pack`, { method: "PUT", ...jsonBody({ finance, evidence }) });
+export const getHistory = () => request<HistoryRow[]>("/history");
 export const getHome = (role: string) => request<RoleHome>(`/home?role=${encodeURIComponent(role)}`);
 export const procurementVersion = (startupId: string) => request<{ saved: { version: number } | null }>(`/startups/${startupId}/procurement`).then((p) => p.saved?.version ?? 0);
 

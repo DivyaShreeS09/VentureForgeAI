@@ -120,7 +120,7 @@ export function Versions({ versions, current, disabled, onRestore }: {
     <ul className="max-h-48 space-y-1 overflow-auto text-forge-2">
       {versions.map((v) => (
         <li key={v.version} className="flex items-center justify-between gap-2">
-          <span>v{v.version} · {v.summary} <span className="text-forge-1 text-forge-text-tertiary">{new Date(v.created_at).toLocaleString()}</span></span>
+          <span>v{v.version} · {v.summary} <span className="text-forge-1 text-forge-text-tertiary">{new Date(v.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span></span>
           {v.version === current ? <span className="text-forge-1 text-forge-text-tertiary">{t("current")}</span>
             : <button type="button" disabled={disabled} className="min-h-[44px] px-2 underline disabled:opacity-50" onClick={() => onRestore(v.version)}>{t("Restore")}</button>}
         </li>

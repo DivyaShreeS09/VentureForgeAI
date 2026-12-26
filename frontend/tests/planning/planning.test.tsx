@@ -216,7 +216,7 @@ describe("LocationPanel", () => {
     fireEvent.change(screen.getByLabelText("Add a kind of place: Competitors"), { target: { value: "cafe" } });
     fireEvent.click(screen.getByRole("button", { name: "Search the map" }));
     await screen.findByText(/What is mapped in each area/);
-    fireEvent.click(screen.getByText(/T Nagar: mapped competitors/));
+    fireEvent.click(screen.getByText(/Mapped competitors: 1/));
     fireEvent.change(screen.getByLabelText("Price note for Kaapi"), { target: { value: "about 120 per cup" } });
     fireEvent.click(screen.getByRole("button", { name: "Search the map" }));
     await waitFor(() => expect(mocked.searchLocations).toHaveBeenCalledTimes(2));

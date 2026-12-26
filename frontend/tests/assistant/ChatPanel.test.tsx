@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { axe } from "jest-axe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ChatPanel } from "../../src/components/assistant/ChatPanel";
@@ -73,21 +73,21 @@ describe("ChatPanel", () => {
 
   it("shows a welcome prompt for an empty conversation", async () => {
     renderPanel();
-    expect(await screen.findByText(/Tell me about your idea in your own words/)).toBeInTheDocument();
+    expect(await screen.findByText(/I can read what you have saved/)).toBeInTheDocument();
   });
 
   it("says what it can do today and what is not built, instead of promising more", async () => {
     renderPanel();
     const list = await screen.findByText("I can help with:");
     expect(list).toBeInTheDocument();
-    expect(screen.getByText(/Reads your saved idea analysis\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Strategy/ })).toBeInTheDocument();
     expect(screen.getByText(/Not built yet:/).closest("p")).toHaveTextContent("Design, Network");
   });
 
   it("still works when the capability list cannot be loaded", async () => {
     vi.mocked(api.listCapabilities).mockRejectedValue(new Error("down"));
     renderPanel();
-    expect(await screen.findByText(/Tell me about your idea/)).toBeInTheDocument();
+    expect(await screen.findByText(/I can read what you have saved/)).toBeInTheDocument();
     expect(screen.queryByText("I can help with:")).not.toBeInTheDocument();
   });
 
@@ -99,7 +99,7 @@ describe("ChatPanel", () => {
       await new Promise<void>((resolve) => (finish = resolve));
     });
     renderPanel();
-    await screen.findByText(/Tell me about your idea/);
+    await screen.findByText(/I can read what you have saved/);
     send("is 3 lakh enough?");
     expect(await screen.findByText("Working on your answer…")).toBeInTheDocument();
     vi.mocked(api.getConversation).mockResolvedValue(detail([]));
@@ -200,7 +200,7 @@ describe("ChatPanel", () => {
       await new Promise<void>((resolve) => (finish = resolve));
     });
     renderPanel();
-    await screen.findByText(/Tell me about your idea/);
+    await screen.findByText(/I can read what you have saved/);
     send("what about rent?");
     expect(await screen.findByText(/Not from your answers or a calculation/)).toBeInTheDocument();
     vi.mocked(api.getConversation).mockResolvedValue(detail([]));
@@ -216,7 +216,7 @@ describe("ChatPanel", () => {
       await new Promise<void>((resolve) => (finish = resolve));
     });
     const { onMemoryChanged } = renderPanel();
-    await screen.findByText(/Tell me about your idea/);
+    await screen.findByText(/I can read what you have saved/);
     send("I have 3 lakh");
 
     expect(await screen.findByText("I have 3 lakh")).toBeInTheDocument();
@@ -294,7 +294,7 @@ describe("ChatPanel", () => {
       await new Promise<void>((resolve) => (finish = resolve));
     });
     renderPanel();
-    await screen.findByText(/Tell me about your idea/);
+    await screen.findByText(/I can read what you have saved/);
     send("write a long checklist");
     fireEvent.click(await screen.findByRole("button", { name: "Stop" }));
     expect(api.cancelTurn).toHaveBeenCalledWith("c1");
@@ -310,7 +310,7 @@ describe("ChatPanel", () => {
     });
     renderPanel({ assistantOnline: false });
     expect(screen.getByRole("status")).toHaveTextContent(/local model is not running/);
-    await screen.findByText(/Tell me about your idea/);
+    await screen.findByText(/I can read what you have saved/);
     send("hello");
     expect(await screen.findByRole("alert")).toHaveTextContent("The local model server (Ollama) is not running.");
   });
@@ -318,17 +318,21 @@ describe("ChatPanel", () => {
   it("reports a network failure instead of hanging", async () => {
     vi.mocked(api.streamMessage).mockRejectedValue(new api.ApiError(0, "Could not reach the server. Check that the backend is running."));
     renderPanel();
-    await screen.findByText(/Tell me about your idea/);
+    await screen.findByText(/I can read what you have saved/);
     send("hello");
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server");
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled(); // the draft was cleared
   });
 
-  it("lets the user skip a question with one click", async () => {
+  it("lets the user skip a question with one click, once one was asked", async () => {
     vi.mocked(api.streamMessage).mockResolvedValue(undefined);
     renderPanel();
-    await screen.findByText(/Tell me about your idea/);
-    fireEvent.click(screen.getByRole("button", { name: "Skip this question" }));
+    await screen.findByText(/I can read what you have saved/);
+    expect(screen.queryByRole("button", { name: "Skip this question" })).toBeNull();
+    cleanup();
+    vi.mocked(api.getConversation).mockResolvedValue(detail([message({ role: "assistant", content: "Which city?" })]));
+    renderPanel();
+    fireEvent.click(await screen.findByRole("button", { name: "Skip this question" }));
     await waitFor(() => expect(api.streamMessage).toHaveBeenCalled());
     expect(vi.mocked(api.streamMessage).mock.calls[0][1]).toMatch(/Skip that question/);
   });

@@ -7,7 +7,7 @@ import { useGuide } from "../../hooks/useGuide";
 import type { CostLine, FinanceDocument, FinanceInputs, FinanceResult, VersionInfo } from "../../types/planning";
 import { CashChart } from "./CashChart";
 import { Loading, Figure, Meter, Panel } from "../../primitives/Workspace";
-import { Field, Notice, NumberInput, describeError, downloadText, inputClass, inr, toCsv } from "./ui";
+import { Field, Notice, NumberInput, describeError, downloadText, inputClass, inr, toCsv, shortDate } from "./ui";
 
 const EMPTY: FinanceInputs = {
   one_time_costs: [],
@@ -335,7 +335,7 @@ export function FinancePanel({ startupId, canWrite: mayWrite }: { startupId: str
               <ul className="space-y-1 text-forge-1 text-forge-text-secondary">
                 {versions.slice(1).map((v) => (
                   <li key={v.version} className="flex items-center justify-between gap-2">
-                    <span>v{v.version} · {new Date(v.created_at).toLocaleDateString()} · {v.summary.slice(0, 70)}</span>
+                    <span>v{v.version} · {shortDate(v.created_at)} · {v.summary.slice(0, 70)}</span>
                     <Button variant="ghost" type="button" onClick={() => restore(v.version)} disabled={busy}>{t("Restore")}</Button>
                   </li>
                 ))}

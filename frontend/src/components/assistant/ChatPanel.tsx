@@ -198,6 +198,8 @@ export function ChatPanel({
     }
   }
 
+  const last = messages[messages.length - 1];
+  const asked = last?.role === "assistant" && last.content.trimEnd().endsWith("?");
   const empty = loaded && messages.length === 0 && !pendingUser;
 
   return (
@@ -206,9 +208,7 @@ export function ChatPanel({
         {empty && <Orb className="mx-auto h-40 w-40" />}
         {empty && (
           <p className="mx-auto max-w-2xl text-center text-forge-3 text-forge-text-secondary">
-            {t(
-              "Tell me about your idea in your own words, for example: I want to build an appointment app for small clinics with about 3 lakh. I will ask only what I need and remember what you say.",
-            )}
+            {t("I can read what you have saved for this venture. Nothing in your plans changes until you approve it.")}
           </p>
         )}
         {empty && <CapabilityList capabilities={capabilities} guide={guide} onPick={canWrite && !sending ? (prompt) => void send(prompt) : undefined} />}
@@ -320,14 +320,11 @@ export function ChatPanel({
             <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2">
               <VoiceInput disabled={sending} onText={(said) => setDraft((d) => (d ? `${d} ${said}` : said).slice(0, MAX_CHARS))} />
               <div className="flex items-center gap-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={sending}
-                  onClick={() => void send("Skip that question for now, I am not sure yet.")}
-                >
-                  {t("Skip this question")}
-                </Button>
+                {asked && (
+                  <Button type="button" variant="ghost" disabled={sending} onClick={() => void send("Skip that question for now, I am not sure yet.")}>
+                    {t("Skip this question")}
+                  </Button>
+                )}
                 {sending ? (
                   <Button type="button" variant="secondary" disabled={stopping} onClick={() => void stop()}>
                     {stopping ? t("Stopping…") : t("Stop")}

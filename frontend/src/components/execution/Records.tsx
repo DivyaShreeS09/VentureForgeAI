@@ -1,3 +1,4 @@
+import { Icon } from "../../primitives/Icon";
 import { useState } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import type { CollectionName, ExecutionDoc, Row } from "../../types/execution";
@@ -104,7 +105,7 @@ export function Records({ doc, name, readOnly, edit }: Props) {
                   <span className="block text-forge-2 text-forge-text">{name === "actuals" ? `${t("Month")} ${title}: ${inr(Number(row.revenue))} ${t("in")}, ${inr(Number(row.expenses))} ${t("out")}` : title || t("Not filled in yet")}</span>
                   <span className="block text-forge-1 text-forge-text-tertiary">{[...facts.filter(Boolean).map((f) => t(f!)), date && shortDate(date)].filter(Boolean).join(" · ")}</span>
                 </span>
-                <span aria-hidden="true" className={`text-forge-text-tertiary transition-transform ${expanded ? "rotate-180" : ""}`}>⌄</span>
+                <Icon name="chevron" className={`h-4 w-4 text-forge-text-tertiary transition-transform ${expanded ? "rotate-180" : ""}`} />
               </button>
               {expanded && <div className="border-t border-forge-text/[.08] p-4"><RecordForm doc={doc} name={name} readOnly={readOnly} edit={edit} index={index} onClose={() => setOpen(null)} /></div>}
             </li>

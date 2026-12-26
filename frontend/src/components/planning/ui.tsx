@@ -6,9 +6,9 @@ export const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 /** Today where the person is, as the YYYY-MM-DD the records use. */
 export const today = () => new Date().toLocaleDateString("en-CA");
 
-/** "31 Jan 2027" for a YYYY-MM-DD record date. */
+/** "31 Jan 2027" for a YYYY-MM-DD record date or a full timestamp. */
 export const shortDate = (iso: string) => {
-  const day = new Date(`${iso}T00:00`);
+  const day = new Date(iso.length > 10 ? iso : `${iso}T00:00`);
   return Number.isNaN(day.getTime()) ? iso : day.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 };
 
@@ -86,7 +86,11 @@ export function describeError(error: unknown): string {
     const d = error.detail as unknown;
     if (typeof d === "string") return d;
     if (d && typeof d === "object" && "message" in d) return String((d as { message: unknown }).message);
-    if (Array.isArray(d)) return d.map((e) => (e as { msg?: string }).msg ?? "invalid").join("; ");
+    if (Array.isArray(d)) return (d as { msg?: string; loc?: (string | number)[] }[]).map(({ msg = "invalid", loc = [] }) => {
+      const field = loc.filter((x) => typeof x === "string" && x !== "body").pop();
+      const said = msg.replace(/^Value error, /, "");
+      return field ? `${String(field).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())}: ${said}` : said;
+    }).join("; ");
   }
   return "Something went wrong. Please try again.";
 }

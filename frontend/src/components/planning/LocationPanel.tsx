@@ -15,7 +15,7 @@ import type { LocationArea,
   Signals,
 } from "../../types/planning";
 import { coveringArea } from "./mapStyle";
-import { Field, Notice, describeError, inputClass } from "./ui";
+import { Field, Notice, describeError, inputClass, shortDate } from "./ui";
 
 const PlacesMap = lazy(() => import("./PlacesMap"));
 
@@ -140,13 +140,16 @@ export function LocationPanel({ startupId, canWrite }: { startupId: string; canW
   // Places the founder pressed on the map while answering the questions, by their name.
   const points = useRef(new Map<string, { lat?: number | null; lon?: number | null }>());
   const touched = useRef(false); // the person has edited the description, even to empty it
-  const loadSaved = useCallback(async () => setSaved(await api.listSavedSearches(startupId)), [startupId]);
+  const loadSaved = useCallback(async () => {
+    const list = await api.listSavedSearches(startupId);
+    setSaved(list);
+    return list;
+  }, [startupId]);
   useEffect(() => {
     void api.listPlaceCategories(startupId).then((r) => {
       setCategories(r.categories);
       setOfflineData(r.offline_data ?? null);
     }, () => undefined);
-    void loadSaved().catch(() => undefined);
     void api.listMemory(startupId).then(
       // A late answer must not replace what the person has already typed.
       async (facts) => {
@@ -216,9 +219,16 @@ export function LocationPanel({ startupId, canWrite }: { startupId: string; canW
       setMessage(
         s.outdated
           ? `${t("This saved search is")} ${s.age_days} ${t("days old; the map has probably changed. Search again to refresh it.")}`
-          : `${t("Showing the results saved on")} ${new Date(s.saved_at).toLocaleDateString()}.`,
+          : `${t("Showing the results saved on")} ${shortDate(s.saved_at)}.`,
       );
     });
+
+  // What was saved is shown at once, rather than an empty map.
+  useEffect(() => {
+    let current = true;
+    void loadSaved().then((list) => { if (current && list[0] && !touched.current) void open(list[0].name); }, () => undefined);
+    return () => { current = false; };
+  }, [loadSaved]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const remove = (n: string) => {
     if (!window.confirm(`${t("Delete the saved search")} “${n}” ${t("and all its versions?")}`)) return;
@@ -341,7 +351,7 @@ export function LocationPanel({ startupId, canWrite }: { startupId: string; canW
           {offlineData
             ? t("Searches inside southern India are answered from map data on this computer. Elsewhere, the place names and kinds of place are sent to OpenStreetMap services (nothing about you or your venture). Results show what has been listed or mapped, not customers, rent or sales.")
             : t("Searching sends the place names and the kinds of place to OpenStreetMap services (nothing about you or your venture). Results show what has been mapped, not customers, rent or sales.")}
-          {offlineData?.data_as_of && ` ${t("Map data on this computer is as of")} ${new Date(offlineData.data_as_of).toLocaleDateString()}.`}
+          {offlineData?.data_as_of && ` ${t("Map data on this computer is as of")} ${shortDate(offlineData.data_as_of)}.`}
         </p>
       </details>
     </section>
@@ -386,7 +396,7 @@ function MapStage({ children }: { children: ReactNode }) {
   );
 }
 
-/** A score either side of zero. The number beside it states the value, so the bar is not the only cue. */
+/** Which side of zero an area falls on. The order and the sentence below say the same in words. */
 function ScoreBar({ score, limit }: { score: number; limit: number }) {
   const half = `${(Math.abs(score) / limit) * 50}%`;
   return (
@@ -480,20 +490,28 @@ function Results({ startupId, result, notes, setNotes, canWrite, onWiden }: {
       ))}
       <div className="grid gap-4 lg:h-[calc(100dvh-15rem)] lg:min-h-[34rem] lg:grid-cols-[minmax(20rem,27rem)_minmax(0,1fr)]">
         <div className="metal-panel min-h-0 space-y-4 overflow-y-auto rounded-forge-lg p-4">
-          {result.areas.map((a) => {
+          {result.areas.map((a, index) => {
             const radius = a.profile.radius_m;
             const wider = RADII.find((r) => r > radius);
             const kinds = [...new Set([...a.competitors, ...(a.beyond ?? [])].flatMap((c) => c.categories))].join(", ");
             return (
-              <details key={a.label} open>
-                <summary className="cursor-pointer text-forge-4 font-semibold text-forge-text">{a.label}: {a.profile.roles.competitors?.count ?? 0} {t("mapped competitors")}</summary>
+              <details key={a.label} open={index === 0}>
+                <summary className="cursor-pointer text-forge-4 font-semibold text-forge-text">{a.label}<span className="block text-forge-2 font-normal text-forge-text-secondary">{t("Mapped competitors")}: {a.profile.roles.competitors?.count ?? 0}</span></summary>
                 <p className="mb-3 text-forge-1 text-forge-text-tertiary">
                   {t("Within")} {metres(radius)}{a.resolved.matched && ` ${t("of")} ${a.resolved.matched.split(", ").slice(0, 3).join(", ")}`}
                   {a.resolved.ambiguous && ` (${t("other matches exist")})`}. {(a.profile.roles.competitors?.to_check ?? 0) > 0 && `${a.profile.roles.competitors.to_check} ${t("may no longer exist")}. `}
                   {(a.profile.roles.competitors?.count ?? 0) > a.competitors.length && `${t("The nearest are listed")}: ${a.competitors.length}. `}
                   {t("Nobody has checked these in person.")}
                 </p>
-                {a.competitors.length > 0 ? <ul className="space-y-2">{a.competitors.map(card)}</ul> : (
+                {a.competitors.length > 0 ? <>
+                  <ul className="space-y-2">{a.competitors.slice(0, 8).map(card)}</ul>
+                  {a.competitors.length > 8 && (
+                    <details className="mt-2">
+                      <summary className="min-h-[44px] cursor-pointer py-3 text-forge-2 text-forge-text">{t("Show the rest")} ({a.competitors.length - 8})</summary>
+                      <ul className="space-y-2">{a.competitors.slice(8).map(card)}</ul>
+                    </details>
+                  )}
+                </> : (
                   <>
                     <p className="text-forge-2 text-forge-text-secondary">{t("None are listed inside this circle. That does not prove there are none.")}</p>
                     {!!a.beyond?.length && (
@@ -559,11 +577,11 @@ function Results({ startupId, result, notes, setNotes, canWrite, onWiden }: {
                   <td key={r} className="py-1 pr-3">
                     {v.count}
                     <span aria-hidden="true" className="mt-1 block h-1 rounded-full bg-[var(--chart-1)]" style={{ width: `${Math.max(4, (v.count / Math.max(1, ...result.areas.map((x) => x.profile.roles[r]?.count ?? 0))) * 100)}%` }} />
-                    {r === "competitors" && v.nearest && <span className="block text-forge-text-tertiary">{t("nearest")} {v.nearest.distance_m} m</span>}
+                    {r === "competitors" && v.nearest && <span className="block whitespace-nowrap text-forge-text-tertiary">{t("nearest")} {v.nearest.distance_m} m</span>}
                   </td>
                 ))}
                 <td className="py-1 pr-3 text-forge-text-tertiary">
-                  {a.profile.freshness.data_as_of ? new Date(a.profile.freshness.data_as_of).toLocaleDateString() : t("date not given")}
+                  {a.profile.freshness.data_as_of ? shortDate(a.profile.freshness.data_as_of) : t("date not given")}
                   {a.profile.freshness.stale ? ` · ${t("saved copy")}` : ""}
                   {a.profile.freshness.truncated ? ` · ${t("hit the size limit")}` : ""}
                 </td>
@@ -596,9 +614,8 @@ function Results({ startupId, result, notes, setNotes, canWrite, onWiden }: {
             {result.comparison.areas.map((c) => (
               <li key={c.label}>
                 <div className="flex items-center gap-3">
-                  <strong className="w-40 shrink-0 truncate text-forge-text">{c.rank}. {c.label}</strong>
+                  <strong className="w-40 shrink-0 text-balance text-forge-text">{c.rank}. {c.label}</strong>
                   <ScoreBar score={c.score} limit={Math.max(...result.comparison.areas.map((x) => Math.abs(x.score)), 0.01)} />
-                  <span className="w-14 shrink-0 text-right text-forge-text">{c.score >= 0 ? "+" : ""}{c.score.toFixed(2)}</span>
                 </div>
                 <p className="mt-0.5 pl-0 sm:pl-[10.75rem]">{c.explanation}</p>
               </li>

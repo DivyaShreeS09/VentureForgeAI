@@ -78,7 +78,7 @@ export function AboutModelModal({ open, onClose }: Props) {
                   <dt className="text-forge-1 uppercase tracking-[0.1em] text-forge-helper">Trained at</dt>
                   <dd className="mt-1 text-forge-2 font-semibold text-forge-heading">
                     {status.industry_classifier_trained_at
-                      ? new Date(status.industry_classifier_trained_at).toLocaleString()
+                      ? new Date(status.industry_classifier_trained_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
                       : "—"}
                   </dd>
                 </div>

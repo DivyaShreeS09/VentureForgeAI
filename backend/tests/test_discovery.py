@@ -317,3 +317,13 @@ def test_places_being_compared_and_reach_read_naturally():
     assert found["geography"] == "RS Puram; Race Course"
     assert discovery.place_in_words("My city") == "your city"
     assert discovery.place_in_words("Madurai") == "Madurai"
+
+
+def test_cooked_food_is_not_a_product_to_draw():
+    def draws(kind, sells):
+        seen = reading(kind=kind, sells=sells, physical_goods="makes", premises=True)
+        return nature.describe("An idea", {}, seen)["needs"]["product"]
+
+    assert not draws("physical_local_business", "Potted plants and coffee")
+    assert not draws("manufacturing_hardware", "Customised baked goods made to order")
+    assert draws("manufacturing_hardware", "Indoor garden towers")

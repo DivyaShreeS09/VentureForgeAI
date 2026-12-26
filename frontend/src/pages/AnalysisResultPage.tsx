@@ -6,22 +6,16 @@ import { Notice } from "../components/planning/ui";
 import { useAsync } from "../hooks/useAsync";
 import { Loading } from "../primitives/Workspace";
 import { getAnalysis, getStartup } from "../services/api";
-import { deleteHistoryEntry, recordAnalysis } from "../services/localHistory";
 
 export function AnalysisResultPage() {
   const { analysisId } = useParams<{ analysisId: string }>();
   const navigate = useNavigate();
-  const { data, loading, error, errorStatus, run } = useAsync(getAnalysis);
+  const { data, loading, error, run } = useAsync(getAnalysis);
   const [name, setName] = useState<string | null>(null);
 
   useEffect(() => {
     if (analysisId) void run(analysisId);
   }, [analysisId, run]);
-
-  // A history entry whose analysis no longer exists is removed.
-  useEffect(() => {
-    if (analysisId && errorStatus === 404) deleteHistoryEntry(analysisId);
-  }, [analysisId, errorStatus]);
 
   useEffect(() => {
     if (data?.status !== "COMPLETED") return;
@@ -29,7 +23,6 @@ export function AnalysisResultPage() {
     getStartup(data.startup_id).then(
       (startup) => {
         if (!current) return;
-        recordAnalysis(startup.name, data);
         setName(startup.name);
         setCurrentVenture(startup);
       },

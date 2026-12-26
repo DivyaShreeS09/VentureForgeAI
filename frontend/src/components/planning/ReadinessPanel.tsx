@@ -4,8 +4,9 @@ import { useLanguage } from "../../context/LanguageContext";
 import { Button } from "../../primitives/Button";
 import type { LevelClaim, ReadinessDoc, ReadinessLevel, ReadinessView } from "../../types/workspace";
 import { EvidencePanel } from "../evidence/EvidencePanel";
-import { Field, Notice, describeError, inputClass } from "./ui";
-import { Loading } from "../../primitives/Workspace";
+import { useGuide } from "../../hooks/useGuide";
+import { Field, Notice, describeError, inputClass, quietButton } from "./ui";
+import { EmptyState, Loading } from "../../primitives/Workspace";
 
 const EMPTY: LevelClaim = { met: [], note: "", links: [] };
 
@@ -19,6 +20,9 @@ export function ReadinessPanel({ startupId, canWrite, isOwner }: { startupId: st
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [wanted, setWanted] = useState(false);
+  const [allLevels, setAllLevels] = useState(false);
+  const guide = useGuide(startupId);
 
   // A superseded request must not overwrite what the person has typed since.
   useEffect(() => {
@@ -53,6 +57,19 @@ export function ReadinessPanel({ startupId, canWrite, isOwner }: { startupId: st
   // Attached files change the result but not what is being typed.
   const refresh = () => void api.getReadiness(startupId).then(setView, () => undefined);
   const { assessment } = view;
+  // A shop or a service has no technology to prove, so nine levels would only be in the way.
+  const fits = !guide?.workspaces.length || ["product", "software"].some((x) => guide.workspaces.includes(x));
+  if (!fits && !wanted && !view.saved) {
+    return (
+      <section aria-labelledby="readiness-heading">
+        <h2 id="readiness-heading" className="mb-4 font-semibold tracking-tight text-forge-4 text-forge-text">{t("Technology readiness")}</h2>
+        <EmptyState icon="research" action={<button type="button" className={quietButton} onClick={() => setWanted(true)}>{t("Assess a technology anyway")}</button>}>
+          {t("This is for a technology that still has to be proven, such as a new material or device. Your venture does not seem to depend on one.")}
+        </EmptyState>
+      </section>
+    );
+  }
+  const reach = Math.max(assessment.claimed_level, assessment.supported_level) + 2;
   return (
     <section aria-labelledby="readiness-heading" className="space-y-4">
       <h2 id="readiness-heading" className="font-semibold tracking-tight text-forge-4 text-forge-text">{t("Technology readiness")}</h2>
@@ -83,7 +100,7 @@ export function ReadinessPanel({ startupId, canWrite, isOwner }: { startupId: st
         <input className={inputClass} value={doc.technology} maxLength={300} disabled={!canWrite} onChange={(e) => edit({ ...doc, technology: e.target.value })} />
       </Field>
       <ol className="space-y-2">
-        {assessment.levels.map((row) => {
+        {assessment.levels.filter((row) => allLevels || row.level <= reach).map((row) => {
           const c = { ...EMPTY, ...doc.levels[row.level] };
           return (
             <li key={row.level} className="rounded-forge-md metal-panel px-4">
@@ -115,8 +132,9 @@ export function ReadinessPanel({ startupId, canWrite, isOwner }: { startupId: st
           );
         })}
       </ol>
+      {!allLevels && assessment.levels.length > reach && <button type="button" className={quietButton} onClick={() => setAllLevels(true)}>{t("Show the later levels")}</button>}
       {error && <Notice tone="error">{error}</Notice>}
-      {canWrite && <Button type="button" disabled={busy || !dirty} onClick={save}>{busy ? t("Working…") : t("Save assessment")}</Button>}
+      {canWrite && dirty && <Button type="button" disabled={busy} onClick={save}>{busy ? t("Working…") : t("Save assessment")}</Button>}
       {dirty && <p role="status" className="text-forge-1 text-forge-text-secondary">{t("The result above updates when you save.")}</p>}
     </section>
   );

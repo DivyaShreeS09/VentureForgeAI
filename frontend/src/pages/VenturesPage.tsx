@@ -94,10 +94,10 @@ export function VenturesPage() {
           const share = taskShare(progress[v.id]);
           return (
             <article key={v.id} className="metal-panel hover-lift panel-in flex flex-col overflow-hidden rounded-forge-lg">
-              <VentureCover id={v.id} name={v.name} className="h-32 w-full" />
+              <VentureCover id={v.id} name={v.name} className="h-24 w-full" />
               <div className="flex flex-1 flex-col p-5">
                 <div className="flex items-start justify-between gap-3">
-                  <h2 className="min-w-0 truncate text-forge-4 font-semibold tracking-tight">{v.name}</h2>
+                  <h2 className="min-w-0 text-balance text-forge-4 font-semibold leading-snug tracking-tight">{v.name}</h2>
                   <Pill tone={v.access === "owner" ? "good" : "neutral"}>{t(ACCESS_LABEL[v.access])}</Pill>
                 </div>
                 {progress[v.id] && <p className="mt-2 text-forge-1 text-forge-text-secondary">{progress[v.id]}</p>}
@@ -108,7 +108,7 @@ export function VenturesPage() {
                 )}
                 <div className="mt-auto flex flex-wrap items-center gap-1 pt-5">
                   <Link to={`/ventures/${v.id}/plan`} className="metal-gold inline-flex min-h-[40px] items-center rounded-forge-md px-4 text-forge-1 font-semibold">{t("Open venture")}</Link>
-                  <Link to={`/ventures/${v.id}/assistant`} className={quiet}>{t("Open the assistant")}</Link>
+                  <Link to={`/ventures/${v.id}/assistant`} className={quiet}>{t("Assistant")}</Link>
                   <a href={api.ventureExportUrl(v.id)} download className={quiet} aria-label={`${t("Export")} ${v.name} (JSON)`}>{t("Export")}</a>
                 </div>
               </div>

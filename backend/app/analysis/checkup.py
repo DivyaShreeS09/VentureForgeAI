@@ -116,7 +116,7 @@ def _finance_checks(inputs: dict, result: dict) -> list[dict]:
             _check(
                 "Break-even",
                 status,
-                f"Planned {planned:g} units a month against {needed:g} needed to break even.",
+                f"You plan {planned:,.0f} sales a month; {needed:,.0f} cover the costs.",
                 "Test the planned volume with real customers before spending on it."
                 if status != "ok"
                 else "Check the planned volume against early sales.",
@@ -229,11 +229,11 @@ def run(
         _check(
             "Evidence",
             "ok" if evidence_files else "gap",
-            f"{evidence_files} file(s) attached."
+            f"{evidence_files} file{'s' if evidence_files != 1 else ''} attached."
             if evidence_files
             else "No file is attached to support what the plan assumes.",
             "Attach quotes, interviews or test results to the record they support.",
-            "research",
+            "evidence",
         )
     )
     for area, kind, tab in (
@@ -248,7 +248,9 @@ def run(
             _check(
                 area,
                 "ok" if has else "not_started",
-                f"A saved {area.lower()} record exists."
+                "Your items and suppliers are saved."
+                if has and area == "Procurement"
+                else "Your design is saved."
                 if has
                 else f"No {area.lower()} record is saved.",
                 "Check its costs against quotes." if has else f"Start it in {area}.",

@@ -15,8 +15,10 @@ from sqlalchemy.orm import Session
 from app.analysis import network as rules
 from app.analysis.execution import Execution
 from app.analysis.financial_model import rupees_text
+from app.models.analysis import Analysis
 from app.models.network import NetworkFeedback, NetworkProfile
 from app.models.user import User
+from app.models.workspace import VentureDocument
 from app.schemas.sharing import StartupSummary
 from app.services import documents, network, sharing_service
 
@@ -28,6 +30,21 @@ PLANS = {
     "design_product": "product design",
     "design_software": "software design",
     "execution": "execution",
+}
+
+
+# The saved documents a person would recognise as their work, and where each one opens.
+SAVED = {
+    "finance": ("Finance plan", "finance"),
+    "procurement": ("Procurement list", "procurement"),
+    "design_scene": ("Space design", "design&studio=space"),
+    "design_product": ("Product design", "design&studio=product"),
+    "design_software": ("Software design", "design&studio=software"),
+    "execution": ("Launch plan", "launch"),
+    "location_search": ("Location search", "location"),
+    "readiness": ("Technology readiness", "readiness"),
+    "sources": ("Kept sources", "research"),
+    "blueprint": ("Blueprint version", "blueprint"),
 }
 
 
@@ -400,3 +417,46 @@ def home(db: Session, user: User, role: str) -> dict:
             status.HTTP_403_FORBIDDEN, "Your account does not have that role."
         )
     return {"role": role, "sections": _ROLES[role](_Person(db, user))}
+
+
+def history(db: Session, user: User, limit: int = 200) -> list[dict]:
+    """What was saved in every venture the person can open, newest first."""
+    names = {v.id: v.name for v in sharing_service.list_visible_startups(db, user, 100, 0)}
+    doc = VentureDocument
+    saved = db.execute(
+        select(doc.startup_id, doc.kind, doc.version, doc.summary, doc.created_at)
+        .where(doc.startup_id.in_(names), doc.kind.in_(SAVED))
+        .order_by(doc.created_at.desc())
+        .limit(limit)
+    )
+    rows = [
+        {
+            "startup_id": r.startup_id,
+            "venture": names[r.startup_id],
+            "what": SAVED[r.kind][0],
+            "version": r.version,
+            "detail": r.summary,
+            "at": r.created_at,
+            "to": _plan(r.startup_id, SAVED[r.kind][1]),
+        }
+        for r in saved
+    ]
+    assessed = db.execute(
+        select(Analysis.id, Analysis.startup_id, Analysis.created_at)
+        .where(Analysis.startup_id.in_(names), Analysis.status == "COMPLETED")
+        .order_by(Analysis.created_at.desc())
+        .limit(limit)
+    )
+    rows += [
+        {
+            "startup_id": a.startup_id,
+            "venture": names[a.startup_id],
+            "what": "First assessment",
+            "version": None,
+            "detail": "",
+            "at": a.created_at,
+            "to": f"/analyses/{a.id}",
+        }
+        for a in assessed
+    ]
+    return sorted(rows, key=lambda r: r["at"], reverse=True)[:limit]
