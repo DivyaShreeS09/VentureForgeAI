@@ -100,7 +100,7 @@ def _venture_grounding_block(context) -> str:
         state_region=context.state_region,
         city=context.city,
         location_context=context.location_context,
-        budget_amount=context.budget_amount,
+        budget=context.budget,
         currency=context.currency,
         stage=context.stage,
         # Not every context type carries every field below — getattr's default keeps this block
@@ -554,7 +554,7 @@ def build_venture_profile_prompt(context: VentureProfileContext) -> str:
         country=context.country,
         currency=context.currency,
         location_context=context.location_context,
-        budget_amount=context.budget_amount,
+        budget=context.budget,
         stage=context.stage,
         customer_context=context.customer_context,
         founder_priority_label=context.founder_priority_label,

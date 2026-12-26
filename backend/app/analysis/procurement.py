@@ -7,6 +7,7 @@ engine as one-time and monthly cost lines.
 """
 
 import math
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -46,6 +47,12 @@ class Item(BaseModel):
     options: list[Option] = Field(default_factory=list, max_length=6)
     # The option kind the person picked; without one the cheapest over the horizon is used.
     chosen: OptionKind | None = None
+
+
+def _priced(option: Option) -> bool:
+    """A price of zero is a form nobody has filled in yet, not something free. Only a rent
+    with a deposit can really cost nothing a month."""
+    return option.unit_price > 0 or option.deposit > 0
 
 
 def _costs(item: Item, option: Option, months: int) -> dict:
@@ -110,13 +117,11 @@ def _rent_vs_buy(costed: list[dict]) -> dict | None:
 
 
 def _item(item: Item, months: int) -> dict:
-    costed = [_costs(item, o, months) for o in item.options]
-    chosen = None
-    if costed:
-        by_kind = {c["kind"]: c for c in costed}
-        chosen = by_kind.get(item.chosen) or min(
-            costed, key=lambda c: c["total_over_horizon"]
-        )
+    costed = [_costs(item, o, months) for o in item.options if _priced(o)]
+    # Two quotes can share a kind ("new"): the cheaper one stands for it. A kind the person
+    # picked but has not priced stays open rather than quietly becoming another kind.
+    wanted = [c for c in costed if item.chosen in (None, c["kind"])]
+    chosen = min(wanted, key=lambda c: c["total_over_horizon"], default=None)
     return {
         "name": item.name,
         "quantity": item.quantity,
@@ -214,6 +219,27 @@ def summarize(result: dict) -> str:
     if result["needs_a_quote"]:
         text += " Needs a price: " + ", ".join(result["needs_a_quote"]) + "."
     return text
+
+
+_FILLER = frozenset("a an and the for of new used rent buy cost costs with".split())
+
+
+def _words(name: str) -> set[str]:
+    return {w.rstrip("s") for w in re.findall(r"[^\W\d_]+", name.casefold())} - _FILLER
+
+
+def counted_twice(inputs: FinanceInputs, items: list[Item]) -> list[dict]:
+    """Costs typed into Finance that look like an item Procurement already adds: every word of
+    one name is in the other. A possible match for the person to judge; nothing is removed."""
+    return [
+        {"cost": line.name, "item": item.name}
+        for line in inputs.one_time_costs
+        for item in items
+        if (a := _words(line.name))
+        and (b := _words(item.name))
+        and (a <= b or b <= a)
+        and any(_priced(o) for o in item.options)
+    ]
 
 
 def merged_inputs(inputs: FinanceInputs, result: dict) -> FinanceInputs:

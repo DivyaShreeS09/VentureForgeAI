@@ -94,19 +94,6 @@ def find_geography_violation(text: str) -> str | None:
     return None
 
 
-def format_inr(amount: float | int | None) -> str | None:
-    """Format a plain INR number using Indian lakh/crore convention: ₹50,000 / ₹1.5 lakh /
-    ₹10 lakh / ₹1 crore. Returns None for a missing amount rather than fabricating a figure."""
-    if amount is None:
-        return None
-    amount = float(amount)
-    if amount >= 1_00_00_000:
-        return f"₹{amount / 1_00_00_000:g} crore"
-    if amount >= 1_00_000:
-        return f"₹{amount / 1_00_000:g} lakh"
-    return f"₹{amount:,.0f}"
-
-
 def venture_facts_block(
     *,
     business_archetype_label: str | None,
@@ -115,7 +102,7 @@ def venture_facts_block(
     state_region: str | None = None,
     city: str | None = None,
     location_context: str | None = None,
-    budget_amount: float | None = None,
+    budget: str | None = None,
     currency: str = DEFAULT_CURRENCY,
     stage: str | None = None,
     customer_context: str | None = None,
@@ -140,9 +127,8 @@ def venture_facts_block(
         lines.append(f"- City: {location}")
     if location_context:
         lines.append(f"- Location context: {location_context}")
-    formatted_budget = format_inr(budget_amount)
-    if formatted_budget:
-        lines.append(f"- Founder's stated budget: {formatted_budget}")
+    if budget:
+        lines.append(f"- Spending limit the founder set (not confirmed cash): {budget}")
     if stage:
         lines.append(f"- Founder-reported stage: {stage}")
     if customer_context:

@@ -101,6 +101,18 @@ def get_procurement(
     return planning.procurement_view(db, startup_id)
 
 
+@router.post("/procurement/calculate")
+def calculate_procurement(
+    startup_id: uuid.UUID,
+    body: ProcurementDocument,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+) -> dict:
+    """The totals for what is on screen, saved nowhere."""
+    require_startup(db, startup_id, user, Access.VIEWER)
+    return {"result": planning.procurement_result(body)}
+
+
 @router.put("/procurement", response_model=PlanView)
 def save_procurement(
     startup_id: uuid.UUID,

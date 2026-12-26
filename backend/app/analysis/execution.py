@@ -267,11 +267,18 @@ def milestone_progress(doc: Execution) -> list[dict]:
     return out
 
 
-def blocked(doc: Execution) -> list[dict]:
-    """Tasks that cannot move: marked blocked, or waiting on a dependency that is not done."""
+def in_order(tasks: list[Task]) -> list[Task]:
+    """The order to do things in: earliest due date first, then priority."""
+    rank = {"high": 0, "medium": 1, "low": 2}
+    return sorted(tasks, key=lambda t: (_day(t.due) or date.max, rank[t.priority]))
+
+
+def stuck(doc: Execution) -> list[dict]:
+    """Open tasks that cannot move yet, each with its `kind`: "blocked" when the person marked
+    it so, "waiting" when an earlier task is not done. The two are counted apart."""
     by_id = {t.id: t for t in doc.tasks}
     out = []
-    for t in doc.tasks:
+    for t in in_order(doc.tasks):
         if t.status == "done":
             continue
         waiting = [
@@ -284,9 +291,10 @@ def blocked(doc: Execution) -> list[dict]:
                 {
                     "id": t.id,
                     "title": t.title,
-                    "reason": "marked blocked"
-                    if t.status == "blocked" and not waiting
-                    else "waiting for: " + ", ".join(waiting),
+                    "kind": "blocked" if t.status == "blocked" else "waiting",
+                    "reason": "waiting for: " + ", ".join(waiting)
+                    if waiting
+                    else "marked blocked",
                 }
             )
     return out
@@ -295,16 +303,14 @@ def blocked(doc: Execution) -> list[dict]:
 def this_week(doc: Execution, today: date | None = None) -> list[dict]:
     """Open, unblocked tasks that are already started or due within seven days, most urgent first."""
     today = today or date.today()
-    stuck = {b["id"] for b in blocked(doc)}
-    rank = {"high": 0, "medium": 1, "low": 2}
+    held = {b["id"] for b in stuck(doc)}
     picked = []
     for t in doc.tasks:
-        if t.status in ("done", "blocked") or t.id in stuck:
+        if t.status in ("done", "blocked") or t.id in held:
             continue
         due = _day(t.due)
         if t.status == "doing" or (due and (due - today).days <= 7):
             picked.append(t)
-    picked.sort(key=lambda t: (_day(t.due) or date.max, rank[t.priority]))
     return [
         {
             "id": t.id,
@@ -313,7 +319,7 @@ def this_week(doc: Execution, today: date | None = None) -> list[dict]:
             "priority": t.priority,
             "status": t.status,
         }
-        for t in picked
+        for t in in_order(picked)
     ]
 
 
@@ -363,7 +369,8 @@ def summary(
 ) -> dict:
     return {
         "this_week": this_week(doc, today),
-        "blocked": blocked(doc),
+        "blocked": [b for b in stuck(doc) if b["kind"] == "blocked"],
+        "waiting": [b for b in stuck(doc) if b["kind"] == "waiting"],
         "milestones": milestone_progress(doc),
         "risks": risk_order(doc)[:5],
         "variance": variance(doc, expected_months or []),

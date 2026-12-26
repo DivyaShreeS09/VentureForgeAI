@@ -342,7 +342,7 @@ def test_build_mentor_context_threads_archetype_and_location_budget():
     assert context.business_archetype_label == "Restaurant / Food & Beverage"
     assert context.business_track == "physical_local"
     assert context.location_context == "Chennai, Tamil Nadu, India"
-    assert context.budget_amount == 50000
+    assert context.budget == "₹50,000"
     assert context.country == "India"
     assert context.currency == "INR"
 

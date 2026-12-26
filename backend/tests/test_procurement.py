@@ -156,3 +156,30 @@ def test_the_plan_is_deterministic_and_says_prices_are_unverified():
 def test_invalid_items_are_rejected(bad):
     with pytest.raises(ValidationError):
         Item(**bad)
+
+
+def test_a_price_of_zero_still_needs_a_price():
+    item = Item(name="oven", options=[opt("new", 0), opt("used", 9000)], chosen="new")
+    result = pr.plan([item])
+    assert result["needs_a_quote"] == ["oven"] and result["totals"]["one_time"] == 0
+    # Not choosing lets the priced option stand.
+    free = pr.plan([item.model_copy(update={"chosen": None})])
+    assert free["totals"]["one_time"] == 9000
+
+
+def test_the_cheaper_of_two_quotes_of_one_kind_is_used():
+    item = Item(name="oven", options=[opt("new", 8000), opt("new", 9000)], chosen="new")
+    assert pr.plan([item])["totals"]["one_time"] == 8000
+
+
+def test_a_cost_entered_in_finance_and_procurement_is_pointed_out():
+    inputs = fm.FinanceInputs(
+        one_time_costs=[
+            fm.CostLine(name="Espresso machines", amount=1),
+            fm.CostLine(name="Rent deposit", amount=1),
+        ]
+    )
+    items = [Item(name="espresso machine", options=[opt("new", 5)]), Item(name="rent")]
+    assert pr.counted_twice(inputs, items) == [
+        {"cost": "Espresso machines", "item": "espresso machine"}
+    ]

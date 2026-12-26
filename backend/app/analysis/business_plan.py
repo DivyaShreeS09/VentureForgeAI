@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from app.analysis.discovery import stated_budget
 from app.analysis.finance import (
     build_revenue_formula,
 )
@@ -841,7 +842,7 @@ def build_business_plan(
 ) -> dict:
     """Build business plan."""
     track = business_archetype.get("question_track") or "general"
-    capital_amount = market_evidence.get("available_capital_amount")
+    capital_amount = stated_budget(market_evidence)["available"]
     currency = market_evidence.get("available_capital_currency")
     key_constraint = market_evidence.get("key_constraint")
     target_customer = (

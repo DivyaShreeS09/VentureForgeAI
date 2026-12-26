@@ -12,6 +12,7 @@ from app.ai.schemas import (
     IdeaExpansionContext,
 )
 from app.analysis.business_plan import founder_priority_label
+from app.analysis.discovery import stated_budget
 from app.analysis.vocabulary import confident_archetype_label
 from app.ml.business_archetype import track_of
 
@@ -82,7 +83,7 @@ def build_idea_expansion_context(
         business_archetype_label=confident_archetype_label(business_archetype),
         business_track=track,
         location_context=market_evidence.get("geography"),
-        budget_amount=market_evidence.get("available_capital_amount"),
+        budget=stated_budget(market_evidence)["text"],
         stage=market_evidence.get("startup_stage"),
         founder_priority_label=founder_priority_label(
             market_evidence.get("key_constraint")

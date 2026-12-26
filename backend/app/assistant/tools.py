@@ -1001,7 +1001,7 @@ def _execution_overview(ctx: ToolContext, args: NoInput) -> ToolOutput:
     return ToolOutput(
         summary=(
             f"Execution record version {version}.\n{execution.describe(doc)}\n"
-            f"This week: {shown['this_week']}\nBlocked: {shown['blocked']}\n"
+            f"This week: {shown['this_week']}\nBlocked: {shown['blocked']}\nWaiting for earlier tasks: {shown['waiting']}\n"
             f"Variance: {shown['variance']}\nChecks: {issues or 'none'}"
         ),
         data={"version": version, **shown},

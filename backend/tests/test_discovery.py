@@ -4,6 +4,7 @@ import pytest
 from app.ai.schemas import VentureReading
 from app.analysis import checkup, discovery, nature
 from app.analysis.execution import Execution
+from app.analysis.market import generate_market_analysis
 from app.schemas.discovery import Discovery
 from app.schemas.startup import MarketEvidence
 from pydantic import ValidationError
@@ -59,7 +60,7 @@ def test_an_undecided_answer_is_neither_zero_nor_a_requirement():
     ("budget", "figure", "words"),
     [
         ({"kind": "none"}, 0, "no initial budget; exploring free options"),
-        ({"kind": "range", "minimum": 0, "maximum": 10000}, None, "under ₹10,000"),
+        ({"kind": "range", "minimum": 0, "maximum": 10000}, 0, "under ₹10,000"),
         (
             {"kind": "range", "minimum": 50000, "maximum": 200000},
             50000,
@@ -80,8 +81,34 @@ def test_an_undecided_answer_is_neither_zero_nor_a_requirement():
 )
 def test_a_budget_keeps_its_bounds_and_its_words(budget, figure, words):
     d = Discovery.model_validate({"budget": budget})
-    assert discovery.evidence(d)["available_capital_amount"] == figure
+    # A budget is never recorded as money in hand.
+    assert discovery.evidence(d)["available_capital_amount"] is None
+    said = discovery.stated_budget({"discovery": d.model_dump()})
+    assert said["low"] == figure and said["available"] is None
     assert discovery.budget_text(d.budget) == words
+
+
+def test_a_budget_range_is_never_reported_as_money_the_founder_has():
+    d = Discovery.model_validate(
+        {"budget": {"kind": "range", "minimum": 1500000, "maximum": 2500000}}
+    )
+    # Ventures saved before this rule still hold the low end as capital: the answer wins.
+    stored = {"discovery": d.model_dump(), "available_capital_amount": 1500000}
+    found = generate_market_analysis(None, {}, stored)
+    assert found["available_capital_amount"] is None
+    assert "₹15 lakh to ₹25 lakh" in found["capital_context"]
+    assert "not money" in found["capital_context"]
+    assert "at this budget" in found["capital_guidance"].lower()
+
+
+def test_a_proposed_customer_group_is_an_assumption_until_the_venture_sells():
+    def standing(stage):
+        d = Discovery.model_validate({"stage": stage, "customers": ["consumers"]})
+        return next(
+            a["standing"] for a in discovery.answers(d) if a["topic"] == "Customers"
+        )
+
+    assert standing("idea") == "assumption" and standing("operating") == "confirmed"
 
 
 def test_knowing_investors_is_not_funding():

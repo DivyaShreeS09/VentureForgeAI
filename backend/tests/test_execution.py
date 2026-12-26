@@ -51,7 +51,10 @@ def sample():
 def test_progress_blockers_and_this_week_come_from_the_records():
     d = sample()
     assert ex.milestone_progress(d)[0]["percent"] == 50
-    assert [b["title"] for b in ex.blocked(d)] == ["Hire barista"]
+    # Waiting for earlier work is not the same as blocked, and is counted apart.
+    shown = ex.summary(d, today=TODAY)
+    assert [b["title"] for b in shown["waiting"]] == ["Hire barista"]
+    assert shown["blocked"] == []
     assert [t["title"] for t in ex.this_week(d, TODAY)] == ["Fit out"]
     assert any(i.code == "overdue" for i in ex.check(d, TODAY))
 

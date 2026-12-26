@@ -44,6 +44,9 @@ def finance_result(
             "procurement_included": {
                 **plan["totals"],
                 "needs_a_quote": plan["needs_a_quote"],
+                "counted_twice": procurement.counted_twice(
+                    document.inputs, procured.items
+                ),
             }
         }
     return {**financial_model.plan(inputs), **result_extra}

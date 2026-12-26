@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TypedDict
 
 from app.analysis.confidence_engine import label_confidence, propagate_confidence
+from app.analysis.discovery import stated_budget
 from app.analysis.financial_model import rupees_text
 
 DECISION_SYNTHESIS_VERSION = "v1"
@@ -69,8 +70,8 @@ def _budget_reality_check(
         "flagged": True,
         "flagged_fields": flagged_fields,
         "note": (
-            f"The founder reported roughly {rupees_text(budget_amount)} available, which is not enough "
-            "capital to fund rapid expansion or aggressive scaling. Treat the flagged "
+            f"The founder set a budget of at most {rupees_text(budget_amount)}, which is not enough "
+            "to fund rapid expansion or aggressive scaling. Treat the flagged "
             "recommendation(s) above as conditional on raising additional funding first, not as an "
             "immediate next step at the founder's current budget."
         ),
@@ -479,7 +480,7 @@ def build_decision_synthesis(
         readiness_hyp, unresolved, missing, corroborated_opportunity
     )
     budget_reality_check = _budget_reality_check(
-        opportunity, action, (market_evidence or {}).get("available_capital_amount")
+        opportunity, action, stated_budget(market_evidence)["high"]
     )
 
     return {

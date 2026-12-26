@@ -144,6 +144,27 @@ def budget_text(budget: Budget | None) -> str:
     )
 
 
+def stated_budget(market_evidence: dict | None) -> dict:
+    """What the founder said about money: `text` in words and the `low` and `high` ends of the
+    spending limit. `available` is money they said they have, which a budget answer never is."""
+    found = market_evidence or {}
+    nothing = {"text": None, "low": None, "high": None, "available": None}
+    if (found.get("discovery") or {}).get("budget"):
+        budget = Budget.model_validate(found["discovery"]["budget"])
+        free = budget.kind == "none"
+        return {
+            **nothing,
+            "text": budget_text(budget) or None,
+            "low": 0.0 if free else budget.minimum,
+            "high": 0.0 if free else budget.maximum,
+        }
+    amount = None if found.get("discovery") else found.get("available_capital_amount")
+    if amount is None:
+        return nothing
+    text = _money(amount, found.get("available_capital_currency") or "INR")
+    return {"text": text, "low": amount, "high": amount, "available": amount}
+
+
 def venture_types(d: Discovery) -> list[str]:
     if d.venture_type == "combination":
         return list(d.venture_types)
@@ -161,7 +182,8 @@ def _reach(d: Discovery) -> str:
 
 
 def answers(d: Discovery) -> list[dict]:
-    """Each answer in words with its standing: `confirmed` is something the founder said is so,
+    """Each answer in words with its standing: `confirmed` is something the founder knows about
+    themselves, `assumption` something about other people that still has to be tested,
     `preference` something they want, `open` something they have not decided."""
     kinds = [TYPES[t] for t in venture_types(d)] or [d.venture_type_other.strip()]
     rows = [
@@ -170,7 +192,7 @@ def answers(d: Discovery) -> list[dict]:
         (
             "Customers",
             _words(d.customers, CUSTOMERS, d.customers_other),
-            "confirmed",
+            "confirmed" if d.stage in ("operating", "expanding") else "assumption",
             True,
         ),
         (
@@ -226,12 +248,6 @@ def needs_place(d: Discovery) -> bool:
 def evidence(d: Discovery) -> dict:
     """The analysis pipeline's own fields, filled from the answers. Undecided ones stay None."""
     types = venture_types(d)
-    amount = None
-    if d.budget and d.budget.kind == "none":
-        amount = 0.0
-    elif d.budget and d.budget.minimum:
-        # The careful end of a range. "Under" some amount has no lower end, so gives no figure.
-        amount = d.budget.minimum
     place = _place(d) if d.location_need == "in_mind" else ""
     return {
         "founder_declared_business_type": _LEGACY_TYPE.get(types[0])
@@ -243,7 +259,8 @@ def evidence(d: Discovery) -> dict:
         "geography": (place or _LEGACY_REACH.get(d.coverage or "") or _reach(d))[:200]
         or None,
         "location_status": LOCATION_NEEDS.get(d.location_need or ""),
-        "available_capital_amount": amount,
+        # A budget is what the founder means to spend, never proof of money in hand.
+        "available_capital_amount": None,
         "available_capital_currency": d.budget.currency if d.budget else "INR",
         "key_constraint": next(
             (_LEGACY_CONSTRAINT[p] for p in d.priorities if p in _LEGACY_CONSTRAINT),

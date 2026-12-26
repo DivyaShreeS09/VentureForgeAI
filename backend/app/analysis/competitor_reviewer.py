@@ -9,6 +9,7 @@ from app.ai.grounding_validator import find_track_violation
 from app.ai.india_context import find_geography_violation
 from app.ai.optional_call import ask_optional
 from app.ai.schemas import CompetitorPossibilitiesContext
+from app.analysis.discovery import stated_budget
 from app.analysis.vocabulary import confident_archetype_label
 from app.ml.business_archetype import track_of
 
@@ -34,7 +35,7 @@ def suggest_competitor_possibilities_safely(
             business_archetype_label=confident_archetype_label(business_archetype),
             business_track=track,
             location_context=market_evidence.get("geography"),
-            budget_amount=market_evidence.get("available_capital_amount"),
+            budget=stated_budget(market_evidence)["text"],
             stage=market_evidence.get("startup_stage"),
         )
         return provider.suggest_competitor_possibilities(context)

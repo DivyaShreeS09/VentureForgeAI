@@ -334,7 +334,7 @@ def test_build_idea_expansion_context_threads_archetype_and_track():
     assert context.business_archetype_label == "Restaurant / Food & Beverage"
     assert context.business_track == "physical_local"
     assert context.location_context == "Chennai, Tamil Nadu, India"
-    assert context.budget_amount == 50000
+    assert context.budget == "₹50,000"
 
 
 def test_provider_partnership_recommending_cloud_infra_is_rejected_for_a_physical_local_business(

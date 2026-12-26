@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.analysis.discovery import stated_budget
 from app.analysis.founder_stage import normalize_founder_stage
 from app.ml.business_archetype import track_of
 
@@ -39,26 +40,26 @@ _CAPITAL_GUIDANCE_BY_TRACK: dict[str, str] = {
 
 _BUDGET_TIER_POSTURE: dict[str, str] = {
     "very_low": (
-        "At this capital level, treat every rupee as a validation budget, not a launch budget — "
+        "At this budget, treat every rupee as a validation budget, not a launch budget — "
         "avoid any fixed monthly commitment (rent, a long-term contract, bulk inventory) until you "
         "have real evidence people will pay, even if that means testing at a smaller scale than you "
         "originally pictured."
     ),
     "low": (
-        "At this capital level, a small, tightly scoped pilot is realistic — but keep it reversible: "
+        "At this budget, a small, tightly scoped pilot is realistic — but keep it reversible: "
         "prefer short-term or shared commitments over anything that locks you in for months before "
         "you've seen real demand."
     ),
     "medium": (
-        "At this capital level, a more complete first launch becomes realistic — you can afford a "
+        "At this budget, a more complete first launch becomes realistic — you can afford a "
         "proper (if still modest) setup, but it's still worth holding some of this back rather than "
         "spending all of it before your first real customer feedback."
     ),
     "high": (
-        "At this capital level, you can realistically afford a fuller launch and even a second "
+        "At this budget, you can realistically afford a fuller launch and even a second "
         "parallel test (a different location, price point, or channel) rather than betting "
         "everything on one untested approach — the risk is moving too fast on unvalidated "
-        "assumptions just because the capital allows it, not moving too slow."
+        "assumptions just because the budget allows it, not moving too slow."
     ),
 }
 _BUDGET_TIER_THRESHOLDS_INR = (
@@ -113,7 +114,7 @@ def generate_market_analysis(
     geography = (market_evidence or {}).get("geography")
     customer_type = (market_evidence or {}).get("customer_type")
     startup_stage = (market_evidence or {}).get("startup_stage")
-    available_capital_amount = (market_evidence or {}).get("available_capital_amount")
+    budget = stated_budget(market_evidence)
     available_capital_currency = (market_evidence or {}).get(
         "available_capital_currency"
     )
@@ -218,22 +219,34 @@ def generate_market_analysis(
         evidence_gaps.append("startup_stage")
 
     track = track_of(business_archetype)
-    if available_capital_amount is not None:
-        currency_label = available_capital_currency or "(currency not specified)"
-        capital_context = f"You told me you have {available_capital_amount:,.0f} {currency_label} available to start with."
-        amount_phrase = f"{available_capital_amount:,.0f} {currency_label}"
+    if budget["low"] is not None or budget["high"] is not None:
+        if budget["available"] is not None:
+            capital_context = f"You told me you have {budget['text']} to start with."
+        elif budget["high"] == 0:
+            capital_context = "You are planning without a starting budget."
+        else:
+            capital_context = (
+                f"You plan to spend {budget['text']}. That is a limit you set, not money "
+                "shown to be available; enter what you have in Finance."
+            )
+        amount_phrase = (
+            "your budget" if budget["high"] == 0 else f"your {budget['text']} budget"
+        )
         capital_guidance = _CAPITAL_GUIDANCE_BY_TRACK.get(
             track, _CAPITAL_GUIDANCE_BY_TRACK["general"]
         ).format(amount=amount_phrase)
-        tier = _budget_tier(available_capital_amount, available_capital_currency)
+        # The careful end of the range decides how cautious the advice is.
+        tier = _budget_tier(
+            budget["low"] or budget["high"] or 0, available_capital_currency
+        )
         if tier:
             capital_guidance = f"{capital_guidance} {_BUDGET_TIER_POSTURE[tier]}"
     else:
-        capital_context = "You haven't told me what capital you have available yet."
+        capital_context = "You haven't set a starting budget yet."
         capital_guidance = _NO_CAPITAL_GUIDANCE
         evidence_gaps.append("available_capital")
         recommended_validation_actions.append(
-            "State roughly how much capital is available to start with, even a rough figure."
+            "Decide roughly how much you can spend on starting, even as a range."
         )
 
     known_fields_present = sum(
@@ -253,14 +266,14 @@ def generate_market_analysis(
         "market_maturity": market_maturity,
         "capital_context": capital_context,
         "capital_guidance": capital_guidance,
-        "available_capital_amount": available_capital_amount,
+        "available_capital_amount": budget["available"],
         "available_capital_currency": available_capital_currency,
         "confidence": confidence,
         "source_attribution": {
             "market_summary": "user-submitted market_evidence + industry classifier output",
             "opportunity_drivers_constraints": "deterministic funding-readiness rubric breakdown (market_size_evidence, customer_pain_evidence)",
             "market_maturity": "user-submitted startup_stage",
-            "capital_context": "user-submitted market_evidence.available_capital_amount/currency, quoted verbatim",
+            "capital_context": "user-submitted budget answer, in the founder's own bounds",
             "capital_guidance": "deterministic, archetype-track-aware planning framing — never a fabricated cost estimate, see app.ml.business_archetype.track_of",
         },
         "recommended_validation_actions": recommended_validation_actions,

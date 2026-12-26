@@ -46,8 +46,7 @@ def test_market_analysis_quotes_available_capital_verbatim_never_converts():
     )
     assert result["available_capital_amount"] == 30000
     assert result["available_capital_currency"] == "INR"
-    assert "30,000" in result["capital_context"]
-    assert "INR" in result["capital_context"]
+    assert "₹30,000" in result["capital_context"]
     assert "available_capital" not in result["evidence_gaps"]
 
 
@@ -74,7 +73,7 @@ def test_market_analysis_capital_guidance_is_archetype_aware_not_a_fabricated_nu
         business_archetype={"archetype": "restaurant_food_beverage"},
     )
     assert "pilot" in physical["capital_guidance"].lower()
-    assert "30,000 INR" in physical["capital_guidance"]
+    assert "₹30,000" in physical["capital_guidance"]
 
     digital = generate_market_analysis(
         industry_prediction=None,

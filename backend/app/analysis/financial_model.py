@@ -164,7 +164,7 @@ def _cash_flow(inputs: FinanceInputs, factor: float) -> dict:
                 "revenue": rupees(revenue),
                 "variable_costs": rupees(variable),
                 "fixed_costs": rupees(fixed),
-                "operating_profit": rupees(operating),
+                "operating_profit": rupees(revenue) - rupees(variable) - rupees(fixed),
                 "tax": rupees(tax),
                 "cash_at_end": rupees(cash),
             }
@@ -192,15 +192,19 @@ def capital_needed(inputs: FinanceInputs) -> dict:
         )
     working = inputs.working_capital_months * (fixed + variable)
     reserve = inputs.emergency_reserve_months * fixed
-    total = one_time + working + reserve
-    return {
+    # The total is the sum of the rounded parts, so what is shown always adds up.
+    parts = {
         "one_time_costs": rupees(one_time),
         "working_capital": rupees(working),
         "emergency_reserve": rupees(reserve),
-        "total": rupees(total),
+    }
+    total = sum(parts.values())
+    return {
+        **parts,
+        "total": total,
         "available": rupees(inputs.opening_cash),
         # Positive: money left over; negative: how much more is needed.
-        "surplus_or_shortfall": rupees(inputs.opening_cash - total),
+        "surplus_or_shortfall": rupees(inputs.opening_cash) - total,
         "monthly_fixed_costs": rupees(fixed),
     }
 
@@ -344,7 +348,7 @@ def steady_month(inputs: FinanceInputs) -> dict:
         "revenue": rupees(revenue),
         "variable_costs": rupees(variable),
         "fixed_costs": rupees(fixed),
-        "left": rupees(revenue - variable - fixed),
+        "left": rupees(revenue) - rupees(variable) - rupees(fixed),
     }
 
 
