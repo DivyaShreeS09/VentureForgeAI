@@ -21,7 +21,10 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.analysis.design_scene import Issue
 
-Shape = Literal["box", "cylinder", "sphere", "cone"]
+# A tray is an open-topped round vessel (a pot, bowl or cup); a ring is a round frame.
+Shape = Literal["box", "cylinder", "sphere", "cone", "tray", "ring", "plant"]
+_TAPERED = ("cylinder", "tray", "plant")
+_ROUND = (*_TAPERED, "cone", "ring")
 Source = Literal["quote", "estimate", "unknown"]
 Side = Literal["top", "bottom", "left", "right", "front", "back", "inside"]
 Joint = Literal[
@@ -50,10 +53,14 @@ MATERIALS = {
     "glass": "#bfe3ee",
     "fabric": "#7a8fb5",
     "ceramic": "#ece7df",
+    "light": "#fff4d6",  # a lamp or LED panel
 }
 Material = Literal[
-    "plastic", "aluminium", "steel", "wood", "rubber", "glass", "fabric", "ceramic"
-]
+    "plastic", "aluminium", "steel", "wood", "rubber", "glass", "fabric", "ceramic",
+    "light",
+]  # fmt: skip
+
+Colour = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
 
 _OPS = {
     ast.Add: operator.add,
@@ -110,6 +117,8 @@ class Part(BaseModel):
         default_factory=lambda: [0.0, 0.0, 0.0], min_length=3, max_length=3
     )
     material: Material = "plastic"
+    # Its finish; None shows the material's own colour.
+    color: Colour | None = None
     quantity: int = Field(default=1, ge=1, le=1000)
     step: int = Field(default=1, ge=1, le=99)
     # How far the part moves away in the exploded view, mm.
@@ -145,6 +154,7 @@ def check(product: Product) -> list[Issue]:
             Issue(severity=severity, code=code, message=message, ids=list(ids))
         )
 
+    unpriced: list[Part] = []
     by_id = {p.id: p for p in product.parts}
     if len(by_id) != len(product.parts):
         add("error", "duplicate_id", "Two parts share an id.")
@@ -171,7 +181,7 @@ def check(product: Product) -> list[Issue]:
                 [p.id],
             )
         if p.unit_cost is None:
-            add("warning", "no_cost", f"{p.name} has no cost yet.", [p.id])
+            unpriced.append(p)
         elif p.cost_source == "unknown":
             add(
                 "warning",
@@ -196,10 +206,23 @@ def check(product: Product) -> list[Issue]:
                 "did not say where it belongs. Check it, or choose its parent.",
                 [p.id],
             )
+    if unpriced:
+        names = list(dict.fromkeys(p.name for p in unpriced))
+        shown = ", ".join(names[:4]) + (", …" if len(names) > 4 else "")
+        add("warning", "no_cost", f"No cost yet: {shown}.", [p.id for p in unpriced])
     steps = sorted({p.step for p in product.parts})
     if steps and steps != list(range(1, steps[-1] + 1)):
         add("warning", "step_gap", "Assembly steps skip a number.")
     if not any(i.severity == "error" for i in issues):
+        clashes = {(a.name, b.name): (a, b) for a, b in _overlapping(product)}
+        for a, b in clashes.values():
+            add(
+                "warning",
+                "overlap",
+                f"{a.name} and {b.name} take up the same space. Move one, or make it "
+                "smaller.",
+                [a.id, b.id],
+            )
         for p in _loose(product):
             add("warning", "loose", f"{p.name} does not touch any other part.", [p.id])
     return issues
@@ -227,13 +250,13 @@ _FACES = {
 def _half(product: Product, part: Part) -> list[float]:
     """Half the part's extent along its own x, y (height) and z (depth)."""
     w, d, h = sizes(product, part)
-    if part.shape == "cylinder":
+    if part.shape in _TAPERED:
         w = d = max(w, d)
-    elif part.shape == "cone":
+    elif part.shape in ("cone", "ring"):
         d = w
     elif part.shape == "sphere":
         d = h = w
-    if part.shape in ("cylinder", "cone"):
+    if part.shape in _ROUND:
         if part.axis == "left_right":
             w, h = h, w
         elif part.axis == "front_back":
@@ -316,6 +339,35 @@ def _loose(product: Product) -> list[Part]:
     ]
 
 
+def _overlapping(product: Product) -> list[tuple[Part, Part]]:
+    """Pairs that could not both be built where they are: neither holds the other, and they
+    share over a third of the smaller one. Tilted and hollow parts are left out, because
+    their boxes overlap without the parts touching."""
+    boxes = bounds(product)
+    solid = [
+        p
+        for p in product.parts
+        if p.shape not in ("tray", "ring", "plant") and not any(p.rotate)
+    ]
+    holds = {p.parent for p in product.parts if p.side == "inside"}
+
+    def volume(box) -> float:
+        return math.prod(max(0.0, high - low) for low, high in box)
+
+    found = []
+    for n, a in enumerate(solid):
+        for b in solid[n + 1 :]:
+            if a.parent == b.id or b.parent == a.id or {a.id, b.id} & holds:
+                continue
+            shared = [
+                (max(x[0], y[0]), min(x[1], y[1]))
+                for x, y in zip(boxes[a.id], boxes[b.id])
+            ]
+            if volume(shared) > min(volume(boxes[a.id]), volume(boxes[b.id])) / 3:
+                found.append((a, b))
+    return found[:20]
+
+
 def bill(product: Product) -> dict:
     """Parts grouped by name, material and unit cost, with totals that never guess a price."""
     rows: dict[tuple, dict] = {}
@@ -364,6 +416,7 @@ class AddPart(BaseModel):
     joint: Joint = "unspecified"
     axis: Axis = "upright"
     material: Material = "plastic"
+    color: Colour | None = None
     quantity: int = Field(default=1, ge=1, le=1000)
     step: int = Field(default=1, ge=1, le=99)
 
@@ -383,6 +436,7 @@ class UpdatePart(BaseModel):
     joint: Joint | None = None
     axis: Axis | None = None
     material: Material | None = None
+    color: Colour | None = None
     quantity: int | None = Field(default=None, ge=1, le=1000)
     step: int | None = Field(default=None, ge=1, le=99)
     explode: list[float] | None = Field(default=None, min_length=3, max_length=3)
@@ -570,6 +624,17 @@ class AssemblyPart(BaseModel):
     tilt_forward: float = Field(ge=-90, le=90)
     tilt_sideways: float = Field(ge=-90, le=90)
     joint: Joint
+    color: str | None = None
+
+    # The model has to choose a colour too, while a brief written elsewhere may leave it out.
+    model_config = {
+        "json_schema_extra": lambda schema: schema["required"].append("color")
+    }
+
+    @field_validator("color")
+    @classmethod
+    def _usable_colour(cls, value: str | None) -> str | None:
+        return value if value and re.fullmatch(r"#[0-9a-fA-F]{6}", value) else None
 
     @field_validator("attached_to")
     @classmethod
@@ -680,12 +745,108 @@ def starter(brief: Brief) -> Product:
             for copy in copies:
                 copy.placement_assumed = spec.name.casefold() in assumed
             made.setdefault(spec.name.casefold(), copies)
+    _spread(product)
+    standing = _stand_beside_posts(product)
     _fit_stated_sizes(product, brief)
+    for part in standing:  # down into the tray, not on its rim
+        tray = _part(product, part.parent)
+        part.at = [0.0, round(-0.6 * float(tray.size[2]), 1), 0.0]
     _name_overall_sizes(product)
     errors = [i.message for i in check(product) if i.severity == "error"]
     if errors:
         raise ValueError(errors[0])
     return product
+
+
+def _spread(product: Product) -> None:
+    """Give parts the model put in one and the same place their own places. Parts wider than
+    the post they are on sit around it at even heights; others move out to the edges."""
+    by_id = {p.id: p for p in product.parts}
+    places: dict[tuple, list[Part]] = {}
+    for part in product.parts:
+        if part.parent and part.side not in (None, "inside"):
+            places.setdefault((part.parent, part.side), []).append(part)
+    for (parent_id, side), group in places.items():
+        parent = by_id[parent_id]
+        width, height, _ = _half(product, parent)
+        if side not in ("top", "bottom"):
+            # Drawers and doors named onto the middle of one face go one above another.
+            same = [
+                p
+                for p in group
+                if p.slide == [0.0, 0.0] and _half(product, p)[1] <= height
+            ]
+            for n, part in enumerate(same if len(same) > 1 else []):
+                part.slide = [0.0, round(1 - 2 * n / (len(same) - 1), 3)]
+            continue
+        around = [p for p in group if _half(product, p)[0] > 1.5 * width]
+        if side == "top" and parent.shape != "box" and parent.axis == "upright":
+            for part in around:
+                if part.shape == "ring":  # a hoop over a post lies flat
+                    part.axis = "upright"
+        if height > 2 * width and len(around) > 1:
+            # The last one named, such as a lamp over the trays, stays at the top.
+            for part in around:
+                part.axis = "upright"
+            for n, part in enumerate(around[:-1]):
+                part.side, part.slide = "inside", [0.0, -0.8 + 1.5 * n / len(around)]
+            around[-1].slide = [0.0, 0.0]
+            group = [p for p in group if p not in around]
+        taken = [p.slide for p in group]
+        edges = ([0.0, 1.0], [1.0, 0.0], [-1.0, 0.0], [0.0, -1.0])
+        free = [edge for edge in edges if edge not in taken]
+        for n, part in enumerate(group):
+            if any(part.slide == other.slide for other in group[:n]) and free:
+                part.slide = free.pop(0)
+
+
+def _stand_beside_posts(product: Product) -> list[Part]:
+    """A pot cannot stand where a post runs through its tray: four smaller ones stand around
+    the post, each with whatever was on the first. Returns the parts standing in trays."""
+    by_id = {p.id: p for p in product.parts}
+    standing: list[Part] = []
+    for part in list(product.parts):
+        tray = by_id.get(part.parent)
+        post = by_id.get(tray.parent) if tray else None
+        if post is None or tray.side != "inside" or tray.shape != "tray":
+            continue
+        if part.side not in ("top", "inside") or part.slide != [0.0, 0.0]:
+            continue
+        room = _half(product, tray)[0] - _half(product, post)[0]
+        ratio = min(1.0, 0.85 * room / (2 * _half(product, part)[0]))
+        if room <= 0 or len(product.parts) > 150:
+            continue
+        family = [part]
+        for other in family:
+            family += [p for p in product.parts if p.parent == other.id]
+        for member in family:
+            member.size = [round(float(s) * ratio, 1) for s in member.size]
+        part.side = "top"
+        for slide in ([1.0, 1.0], [-1.0, 1.0], [1.0, -1.0]):
+            new_ids: dict[str, str] = {}
+            for member in family:
+                copy = member.model_copy(deep=True, update={"id": _new_id(product)})
+                new_ids[member.id] = copy.id
+                copy.parent = new_ids.get(member.parent, member.parent)
+                product.parts.append(copy)
+                if member is part:
+                    copy.slide = slide
+                    standing.append(copy)
+        part.slide = [-1.0, -1.0]
+        standing.append(part)
+    return standing
+
+
+_POST = re.compile(r"(column|mast|pillar|pole|post|stem|leg|legs)$", re.I)
+_VESSEL = re.compile(r"\b(pot|planter|bowl|bucket)$", re.I)
+_TRAY = re.compile(r"\btray$", re.I)
+_GREENERY = re.compile(r"\b(plants?|foliage|herbs?|seedlings?|leaves|greenery)$", re.I)
+
+
+def _readable(name: str) -> str:
+    """ "planting_tray" as a person would write it."""
+    words = name.replace("_", " ").strip()
+    return words[:1].upper() + words[1:] if "_" in name else name
 
 
 def _is_open_vessel(name: str) -> bool:
@@ -697,7 +858,17 @@ def _copies(product: Product, spec: AssemblyPart, made: dict, step: int) -> list
     added = []
     shape, width = spec.shape, spec.width
     depth = spec.depth if shape == "box" else width
-    if shape == "cylinder" and spec.bottom_diameter:
+    if _GREENERY.search(_readable(spec.name)):
+        # Leaves, not a ball; one plant fills a pot that has no room for a row of them.
+        shape = "plant"
+        spec = spec.model_copy(
+            update={"count": 1, "placement": "center"} if spec.count > 1 else {}
+        )
+    if _VESSEL.search(_readable(spec.name)) or (
+        shape != "box" and _TRAY.search(_readable(spec.name))
+    ):
+        shape = "tray"
+    if shape in _TAPERED and spec.bottom_diameter:
         depth = spec.bottom_diameter
     elif shape == "cone" and _is_open_vessel(spec.name):
         # The model often draws a shade or cup as a pointed cone; these are truncated.
@@ -708,11 +879,15 @@ def _copies(product: Product, spec: AssemblyPart, made: dict, step: int) -> list
                 raise ValueError("The suggestion has too many parts. Ask for fewer.")
             part = Part(
                 id=_new_id(product),
-                name=spec.name,
+                name=_readable(spec.name),
                 shape=shape,
                 size=[width, depth, spec.height],
-                axis=spec.axis,
+                # A post that something stands on is never lying down.
+                axis="upright"
+                if shape in ("tray", "plant") or _POST.search(spec.name)
+                else spec.axis,
                 material=spec.material,
+                color=spec.color,
                 step=step,
             )
             if parent is not None:
@@ -732,6 +907,15 @@ def overall(product: Product) -> list[float]:
     return [span[0], span[2], span[1]]
 
 
+def _sizes_along(part: Part, axis: int) -> tuple[int, ...]:
+    """Which of a part's sizes run along the product's width (0), depth (1) or height (2).
+    Round parts stay round, so both diameters change together."""
+    if part.shape == "box":
+        return (axis,)
+    lengthwise = {"left_right": 0, "front_back": 1}.get(part.axis, 2)
+    return (2,) if axis == lengthwise else (0, 1)
+
+
 def _fit_stated_sizes(product: Product, brief: Brief) -> None:
     """Scale part sizes until the whole matches the overall sizes the person gave. Mated
     parts stay in contact, so only sizes change. A few passes settle tilted parts."""
@@ -742,10 +926,8 @@ def _fit_stated_sizes(product: Product, brief: Brief) -> None:
                 continue
             ratio = target / overall(product)[axis]
             for part in product.parts:
-                # Round parts stay round: width and depth are both diameters.
-                round_part = part.shape != "box" and axis < 2
-                for k in (0, 1) if round_part else (axis,):
-                    part.size[k] = round(part.size[k] * ratio, 1)
+                for k in _sizes_along(part, axis):
+                    part.size[k] = max(1.0, round(part.size[k] * ratio, 1))
 
 
 def _name_overall_sizes(product: Product) -> None:

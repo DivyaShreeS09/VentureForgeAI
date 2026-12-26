@@ -146,6 +146,7 @@ export interface Brief {
   seats: number;
   kitchen: boolean;
   min_aisle_m: number;
+  include?: string[];
 }
 
 export interface ProcurementChange {

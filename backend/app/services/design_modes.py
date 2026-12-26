@@ -4,6 +4,7 @@ Each mode supplies its model, checks and typed operations; this module supplies 
 
 import json
 import uuid
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -63,12 +64,15 @@ SOFTWARE = Mode(
         "action (at most 6). summary is one sentence on what the app does for a person. "
         "sample_entries are up to three realistic example rows for its lists, in the app's "
         "own subject (a tutoring app: 'Algebra revision, 45 min'); never invent people, "
-        "prices or statistics."
+        "prices or statistics. records are the things the app keeps (at most 4, the main one "
+        "first), each a singular name with 2 to 6 short field names a person would fill in "
+        "('Appointment': patient name, phone, date, time)."
     ),
     edit_prompt=(
         "Turn the request into editing operations on the app design. Use only screen and "
         "component ids that appear below. To make a button open a screen, add it with a "
-        "target or use link_component. Return no operation for something you cannot do.\n\n"
+        "target or use link_component. state 'empty' or 'error' is only for words shown when "
+        "there is nothing yet or something failed. Return no operation for something you cannot do.\n\n"
     ),
 )
 PRODUCT = Mode(
@@ -84,7 +88,8 @@ PRODUCT = Mode(
     extra=lambda doc, db, startup_id: {"bill": product.bill(doc)},
     brief_prompt=(
         "Design the requested physical product as a concept assembly of simple shapes: box, "
-        "cylinder, sphere, cone. name is a short product name. stated_width, stated_depth and "
+        "cylinder, sphere, cone, tray (an open-topped round pot, planter, bowl or bin), ring "
+        "(a round frame or hoop) and plant (greenery growing in a pot). name is a short product name. stated_width, stated_depth and "
         "stated_height are the overall sizes in millimetres the person gave, else null. List "
         "2 to 8 kinds of part that make the product recognisable from outside; leave out "
         "screws, threads, gaskets and labels. The main body or base comes first with "
@@ -97,15 +102,19 @@ PRODUCT = Mode(
         "height is its length along axis: upright, left_right for wheels and axles of "
         "something that rolls forward, front_back for a lens or a pipe pointing at the "
         "viewer. bottom_diameter is null unless the cylinder tapers. A shade, cup or bowl is a "
-        "tapered cylinder; use cone only for something that ends in a point. A flat panel on the "
-        "front has a small depth. Tilt, in degrees, only parts that lean. Parts on a "
+        "tapered cylinder or a tray; use cone only for something that ends in a point. A flat panel on the "
+        "front has a small depth. color is a hex colour that suits the part, so that "
+        "neighbouring parts can be told apart and the whole looks like one product. Tilt, in degrees, only parts that lean. Parts on a "
         "repeated part repeat with it.\n"
         "Examples. Chair: seat box 420x420x40; leg 40x40x430 on seat bottom, corners; "
         "backrest box 420x30x450 on seat top, back. Desk lamp: base cylinder 160x160x20; stem "
         "cylinder 15x15x300 on base top; arm cylinder 12x12x200 on stem top, tilt_sideways "
         "60; shade cylinder 60x60x110 with bottom_diameter 150 on arm top. Cabinet: body box "
         "800x400x1800; door box 390x18x1750 on body front, left_and_right; handle 12x20x150 "
-        "on door front, center; shelf box 760x360x18 inside body, stack, count 3. Bottle: "
+        "on door front, center; shelf box 760x360x18 inside body, stack, count 3. Garden "
+        "tower: base tray 360x360x180; post cylinder 60x60x900 on base top; planter tray "
+        "340x340x110 on post, inside, stack, count 3; plant 200x200x140 on planter top; lamp "
+        "ring 320x320x25, material light, on post top. Bottle: "
         "body cylinder 75x75x200; neck cylinder 28x28x25 on body top; cap cylinder 32x32x20 "
         "on neck top. Toy car: body box 80x180x40; axle cylinder 6x6x90 left_right on body "
         "bottom, front; wheel cylinder 30x30x12 left_right on axle left and on axle right.\n"
@@ -288,7 +297,11 @@ def propose_start(mode: Mode, db, startup_id, user, brief, instruction: str) -> 
         )
         applied = [
             f"Drafted {doc.name}",
-            f"{label}: {', '.join(i.name for i in items)}",
+            f"{label}: "
+            + ", ".join(
+                f"{name} ×{n}" if n > 1 else name
+                for name, n in Counter(i.name for i in items).items()
+            ),
         ]
     return _store(
         mode, db, startup_id, user, doc, kind="starter", instruction=instruction,

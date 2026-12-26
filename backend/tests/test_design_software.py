@@ -64,7 +64,7 @@ def test_removing_a_screen_clears_links_navigation_and_journeys():
     out = ds.apply_operations(d, [{"op": "remove_screen", "id": target}]).document
     assert target not in {c.target for s in out.screens for c in s.components}
     assert target not in {i.screen for i in out.navigation.items}
-    assert out.journeys == []
+    assert out.journeys and all(target not in j.steps for j in out.journeys)
     assert "broken_link" not in codes(out)
 
 
@@ -166,3 +166,36 @@ def test_the_build_plan_counts_the_data_model_and_services_as_assumptions():
     assert any(
         m["title"] == "Build the data model and services" for m in plan["milestones"]
     )
+
+
+def test_starter_draws_each_feature_by_what_a_person_does_there():
+    d = ds.starter(
+        ds.Brief(
+            name="CareQueue",
+            kind="booking",
+            features=["Book an appointment", "Track the queue", "Weekly reports",
+                      "Get reminders by SMS"],
+            records=[
+                ds.Record(name="Appointment", fields=["patient name", "phone number",
+                                                      "date", "time"]),
+                ds.Record(name="Doctor", fields=["name", "speciality"]),
+            ],
+        )
+    )  # fmt: skip
+    assert not ds.check(d), [i.message for i in ds.check(d)]
+    by_name = {s.name: [c.type for c in s.components] for s in d.screens}
+    assert by_name["Book an appointment"].count("input") == 4
+    assert "list" in by_name["Track the queue"]
+    assert "table" in by_name["Weekly reports"]
+    booked = next(j for j in d.journeys if j.name == "Book an appointment")
+    assert booked.steps[-1] == next(s.id for s in d.screens if s.name == "Confirmation")
+    fields = d.entities[1].fields
+    assert "phone number: text" in fields and "date: date" in fields
+    assert "Message sender" in [v.name for v in d.services]
+
+
+def test_lists_and_forms_must_say_what_happens_when_empty_or_failed():
+    d = doc()
+    for screen in d.screens:
+        screen.components = [c for c in screen.components if not c.state]
+    assert {"no_empty_state", "no_error_state"} <= codes(d)

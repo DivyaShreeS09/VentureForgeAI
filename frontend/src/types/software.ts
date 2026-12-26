@@ -15,6 +15,8 @@ export interface UiComponent {
   width: Width;
   style: "primary" | "secondary" | "plain";
   required: boolean;
+  /** Shows only while the screen has nothing yet, or something failed. */
+  state?: "" | "empty" | "error";
 }
 export interface Screen { id: string; name: string; route: string; components: UiComponent[] }
 export interface Journey { id: string; name: string; steps: string[] }

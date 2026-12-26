@@ -249,3 +249,79 @@ def test_a_shade_drawn_as_a_cone_becomes_a_truncated_cylinder():
     tip = next(p for p in product.parts if p.name == "tip")
     assert shade.shape == "cylinder" and shade.size[0] < shade.size[1] == 150
     assert tip.shape == "cone"  # a pointed part stays pointed
+
+
+def test_parts_named_onto_one_spot_are_given_their_own_places():
+    """The model often puts every tier of a tower on top of the same post."""
+    tiers = [spec(f"tier {n}", "tray", (300, 300, 90), "post") for n in range(3)]
+    product = build(
+        spec("base", "tray", (380, 380, 200)),
+        spec("post", "cylinder", (60, 60, 900), "base"),
+        spec("pump", "cylinder", (50, 50, 80), "base"),
+        *tiers,
+        spec("lamp", "ring", (300, 300, 25), "post", material="light"),
+        stated_width=380,
+        stated_height=1200,
+    )
+    at = {p.name: dp.absolute_positions(product)[p.id] for p in product.parts}
+    heights = [at[f"tier {n}"][1] for n in range(3)]
+    assert heights[0] + 90 < heights[1] and heights[1] + 90 < heights[2]
+    assert at["lamp"][1] > heights[2] + 90
+    assert at["pump"] != at["post"] and at["pump"][2] > 0
+    assert dp.overall(product) == pytest.approx([380, 380, 1200], abs=2)
+    assert {i.code for i in dp.check(product)} == {"no_cost"}
+
+
+def test_parts_in_the_same_place_are_pointed_out():
+    product = build(
+        spec("board", size=(400, 400, 20)),
+        spec("motor", size=(80, 80, 80), to="board"),
+        spec("battery", size=(80, 80, 80), to="board"),
+    )
+    assert "overlap" not in {i.code for i in dp.check(product)}
+    product.parts[2].slide = product.parts[1].slide
+    assert "overlap" in {i.code for i in dp.check(product)}
+
+
+def test_drawers_named_onto_one_face_go_one_above_another():
+    drawers = [
+        spec(f"drawer {n}", size=(580, 20, 240), to="body", side="front")
+        for n in range(3)
+    ]
+    product = build(spec("body", size=(600, 400, 800)), *drawers)
+    heights = [dp.absolute_positions(product)[p.id][1] for p in product.parts[1:]]
+    assert heights[0] - heights[1] >= 240 and heights[1] - heights[2] >= 240
+    assert "overlap" not in {i.code for i in dp.check(product)}
+
+
+def test_stated_sizes_also_fit_a_product_with_parts_lying_down():
+    product = build(
+        spec("base", size=(300, 200, 40)),
+        spec("roller", "cylinder", (50, 50, 280), "base", axis="left_right"),
+        spec("centre_column", "cylinder", (40, 40, 500), "base", axis="front_back"),
+        stated_width=600,
+        stated_height=900,
+    )
+    assert product.parts[2].axis == "upright"
+    assert dp.overall(product)[0] == pytest.approx(600, abs=2)
+    assert dp.overall(product)[2] == pytest.approx(900, abs=2)
+
+
+def test_pots_stand_around_the_post_that_runs_through_their_tray():
+    product = build(
+        spec("base", "tray", (380, 380, 200)),
+        spec("post", "cylinder", (60, 60, 900), "base"),
+        spec("tier", "tray", (340, 340, 110), "post", "inside", placement="stack", count=2),
+        spec("pot", "tray", (200, 200, 140), "tier"),
+        spec("herbs", "sphere", (180, 180, 120), "pot"),
+    )  # fmt: skip
+    pots = [p for p in product.parts if p.name == "pot"]
+    herbs = [p for p in product.parts if p.name == "herbs"]
+    assert len(pots) == 8 and len(herbs) == 8
+    assert {h.parent for h in herbs} == {p.id for p in pots}
+    at = dp.absolute_positions(product)
+    post = next(p for p in product.parts if p.name == "post")
+    for pot in pots:
+        gap = abs(at[pot.id][0] - at[post.id][0]) + abs(at[pot.id][2] - at[post.id][2])
+        assert gap > 60
+    assert {i.code for i in dp.check(product)} == {"no_cost"}

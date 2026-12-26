@@ -3,7 +3,7 @@ import * as api from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
 import type { ComponentType, SoftwareDoc, SoftwareView, UiComponent, Width } from "../../types/software";
 import { describeError, inputClass, primaryButton, quietButton } from "../planning/ui";
-import { ScreenCanvas, type Device } from "./SoftwareCanvas";
+import { ScreenCanvas, type Device, type ShownState } from "./SoftwareCanvas";
 import { begin, commit, redo, undo, type History } from "./history";
 import { EditorFrame } from "./EditorFrame";
 import { ProposalBanner } from "./ProposalBanner";
@@ -56,6 +56,15 @@ function ComponentInspector({ c, doc, readOnly, onChange }: { c: UiComponent; do
           </select>
         </label>
       )}
+      {c.type === "text" && (
+        <label className="block text-forge-1 text-forge-text-secondary">{t("Shown when")}
+          <select className={inputClass} value={c.state ?? ""} disabled={readOnly} onChange={(e) => onChange({ state: e.target.value as ShownState })}>
+            <option value="">{t("Always")}</option>
+            <option value="empty">{t("Nothing yet")}</option>
+            <option value="error">{t("Something failed")}</option>
+          </select>
+        </label>
+      )}
       <label className="block text-forge-1 text-forge-text-secondary">{t("Width")}
         <select className={inputClass} value={c.width} disabled={readOnly} onChange={(e) => onChange({ width: e.target.value as Width })}>
           {WIDTHS.map((w) => <option key={w} value={w}>{t(w)}</option>)}
@@ -81,6 +90,7 @@ export function SoftwareStudio({ startupId, canWrite, switcher }: { startupId: s
   const [screenId, setScreenId] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [device, setDevice] = useState<Device>("mobile");
+  const [shown, setShown] = useState<ShownState>("");
   const [page, setPage] = useState<"screens" | "plan" | "build">("screens");
   const [prototype, setPrototype] = useState(false);
   const [here, setHere] = useState<string | null>(null);
@@ -152,6 +162,7 @@ export function SoftwareStudio({ startupId, canWrite, switcher }: { startupId: s
 
   if (!view) return error ? <p role="alert" className="text-forge-risk">{error}</p> : <Loading />;
 
+  const has = (state: string) => Boolean(state && screen?.components.some((c) => c.state === state));
   const issues = previewing && proposal ? proposal.issues : view.issues;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -289,6 +300,7 @@ export function SoftwareStudio({ startupId, canWrite, switcher }: { startupId: s
               {page === "screens" && (
                 <>
                   <Segmented label={t("Screen size")} options={(["mobile", "tablet", "desktop"] as Device[]).map((d) => ({ id: d, label: t(d) }))} value={device} onChange={(d) => setDevice(d as Device)} />
+                  <Segmented label={t("Screen state")} options={[{ id: "", label: t("In use") }, { id: "empty", label: t("Nothing yet"), disabled: !has("empty") }, { id: "error", label: t("Something failed"), disabled: !has("error") }]} value={has(shown) ? shown : ""} onChange={(v) => setShown(v as ShownState)} />
                   <button type="button" className={quietButton} aria-pressed={prototype} onClick={() => (prototype ? setPrototype(false) : play(screen.id))}>{prototype ? t("Back to editing") : t("Try the prototype")}</button>
                 </>
               )}
@@ -302,7 +314,7 @@ export function SoftwareStudio({ startupId, canWrite, switcher }: { startupId: s
             </div>
             <div className="min-h-0 flex-1 overflow-auto bg-forge-text/[.05] p-4">
               {page === "screens" && (
-                <ScreenCanvas doc={doc} screen={screen} device={device} selectedId={selected} onSelect={prototype ? null : setSelected} go={go}
+                <ScreenCanvas doc={doc} screen={screen} device={device} selectedId={selected} onSelect={prototype ? null : setSelected} go={go} shown={has(shown) ? shown : ""}
                   onDrop={readOnly ? undefined : (id, before) => change((d) => placeComponent(d, screen.id, id, before))} />
               )}
               {page === "plan" && <ArchitecturePlan doc={doc} readOnly={readOnly} change={change} />}

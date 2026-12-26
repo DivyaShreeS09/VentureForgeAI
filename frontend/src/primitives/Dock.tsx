@@ -48,7 +48,7 @@ function VentureSection({ id, name }: { id: string; name: string }) {
       <button type="button" aria-expanded={unfolded} aria-label={t("Design studios")} title={t("Design studios")} onClick={() => setUnfolded(!unfolded)} className={`${ROW} ${at === "design" ? HERE : REST}`}>
         <Icon name="design" />
         <span className={`flex-1 ${CAPTION}`}>{t("Design studios")}</span>
-        <span aria-hidden="true" className={`transition-transform ${CAPTION} ${unfolded ? "" : "rotate-180"}`}>⌃</span>
+        <Icon name="chevron" className={`h-4 w-4 transition-transform ${CAPTION} ${unfolded ? "rotate-180" : ""}`} />
       </button>
       {unfolded && <div className="ml-5 border-l border-forge-surface-border pl-2 group-data-[slim]/side:ml-0 group-data-[slim]/side:border-0 group-data-[slim]/side:pl-0">{studios.map((p) => row(p, true))}</div>}
       {after.map((p) => row(p))}

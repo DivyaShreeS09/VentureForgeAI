@@ -6,7 +6,8 @@ import type { Axis, CostSource, Joint, Material, Part, PartShape, Product, Produ
 import { describeError, inputClass, inr, primaryButton, quietButton } from "../planning/ui";
 import { begin, commit, redo, undo, type History } from "./history";
 import { addPart, billCsv, canReparent, duplicatePart, removePart, updatePart } from "./productEdit";
-import { evaluate, overallSize, positions, sizeOf } from "./productMath";
+import { LOOK } from "./productGeometry";
+import { ROUND, TAPERED, evaluate, overallSize, positions, sizeOf } from "./productMath";
 import type { Tool } from "./ProductViewport";
 import { ProductVariants } from "./ProductVariants";
 import { EditorFrame } from "./EditorFrame";
@@ -18,8 +19,8 @@ import { Examples, StudioStart } from "./StudioStart";
 
 const ProductViewport = lazy(() => import("./ProductViewport"));
 
-const SHAPES: PartShape[] = ["box", "cylinder", "sphere", "cone"];
-const MATERIALS: Material[] = ["plastic", "aluminium", "steel", "wood", "rubber", "glass", "fabric", "ceramic"];
+const SHAPES: PartShape[] = ["box", "cylinder", "sphere", "cone", "tray", "ring", "plant"];
+const MATERIALS: Material[] = ["plastic", "aluminium", "steel", "wood", "rubber", "glass", "fabric", "ceramic", "light"];
 const AXES = ["x", "y", "z"];
 const SIDES: Record<Side, string> = { top: "Top", bottom: "Bottom", left: "Left side", right: "Right side", front: "Front", back: "Back", inside: "Inside" };
 const JOINTS: Record<Joint, string> = { unspecified: "not stated", fixed: "fixed", screwed: "screwed", glued: "glued", welded: "welded", hinged: "hinged", sliding: "sliding", press_fit: "press fit" };
@@ -50,17 +51,20 @@ function PartInspector({ part, product, readOnly, onChange }: { part: Part; prod
         <label className="text-forge-1 text-forge-text-secondary">{t("Material")}
           <select className={inputClass} value={part.material} disabled={readOnly} onChange={(e) => onChange({ material: e.target.value as Material })}>{MATERIALS.map((m) => <option key={m} value={m}>{t(m)}</option>)}</select>
         </label>
+        <label className="text-forge-1 text-forge-text-secondary">{t("Colour")}
+          <input type="color" className={`${inputClass} p-1`} value={part.color ?? LOOK[part.material].color} disabled={readOnly} onChange={(e) => onChange({ color: e.target.value })} />
+        </label>
       </div>
       <fieldset className="grid grid-cols-3 gap-2">
         <legend className="text-forge-1 text-forge-text-secondary">{t("Size in mm (a number or a formula such as width - 2 * wall)")}</legend>
-        {(part.shape === "cylinder" ? ["top diameter", "bottom diameter", "length"] : ["width", "depth", "height"]).map((label, i) => (
+        {(TAPERED.includes(part.shape) ? ["top diameter", "bottom diameter", "length"] : ["width", "depth", "height"]).map((label, i) => (
           <label key={label} className="text-forge-1 text-forge-text-secondary">{t(label)}
             <input className={`${inputClass} ${bad[i] ? "border-forge-risk" : ""}`} aria-invalid={bad[i]} value={String(part.size[i])} disabled={readOnly}
               onChange={(e) => { const raw = e.target.value.trim(); const size = [...part.size]; size[i] = raw !== "" && /^-?\d+\.?\d*$/.test(raw) ? Number(raw) : e.target.value; onChange({ size }); }} />
           </label>
         ))}
       </fieldset>
-      {(part.shape === "cylinder" || part.shape === "cone") && (
+      {ROUND.includes(part.shape) && (
         <label className="block text-forge-1 text-forge-text-secondary">{t("Direction")}
           <select className={inputClass} value={part.axis} disabled={readOnly} onChange={(e) => onChange({ axis: e.target.value as Axis })}>{options(DIRECTIONS, t)}</select>
         </label>

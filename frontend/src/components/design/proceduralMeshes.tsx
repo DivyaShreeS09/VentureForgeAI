@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { RoundedBox } from "@react-three/drei";
+import { DoubleSide } from "three";
 import type { SceneObject } from "../../types/design";
+import { leaves } from "./leafGeometry";
 import { grainTexture } from "./surfaces";
 
 /** Built-in shapes for every catalogue asset, used when no realistic model is installed or one
@@ -434,18 +436,101 @@ function Cabinet({ o, glow }: P) {
   );
 }
 
+const LEAVES = { bush: leaves(46, 0.9, 5), tall: leaves(30, 0.6, 11), trailing: leaves(54, 1.5, 17) };
+
+function Foliage({ glow, pos, size, kind = "bush", color = "#4c8a54" }: { glow?: string; pos: V3; size: V3; kind?: keyof typeof LEAVES; color?: string }) {
+  return (
+    <mesh geometry={LEAVES[kind]} position={pos} scale={size} castShadow receiveShadow>
+      <meshStandardMaterial color={color} side={DoubleSide} roughness={0.7} emissive={glow ?? "#000000"} emissiveIntensity={glow ? 0.5 : 0} />
+    </mesh>
+  );
+}
+
 function Plant({ o, glow }: P) {
   const { w, h } = o;
-  const r = w / 2;
+  const pot = Math.min(0.3, h * 0.28);
   return (
     <group>
-      <Cyl o={o} glow={glow} pos={[0, 0.13, 0]} r={r * 0.55} h={0.26} color="#8a5a3c" tone="light" seg={16} />
-      {[[0, 0.62, 0, 0.5], [0.12, 0.52, 0.08, 0.38], [-0.1, 0.5, -0.07, 0.4], [0.05, 0.78, -0.05, 0.3]].map(([x, yy, z, s], i) => (
-        <mesh key={i} position={[x * w, 0.26 + (yy * (h - 0.26)), z * w]} scale={[s * w * 1.1, s * (h - 0.26), s * w * 1.1]} castShadow>
-          <sphereGeometry args={[0.5, 14, 10]} />
-          <meshStandardMaterial color={i % 2 ? "#4c8a54" : "#3b7a47"} roughness={0.9} emissive={glow ?? "#000000"} emissiveIntensity={glow ? 0.5 : 0} />
-        </mesh>
+      <mesh position={[0, pot / 2, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[w * 0.27, w * 0.2, pot, 28]} />
+        <meshStandardMaterial color="#c9a27e" roughness={0.8} emissive={glow ?? "#000000"} emissiveIntensity={glow ? 0.5 : 0} />
+      </mesh>
+      <Cyl o={o} glow={glow} pos={[0, pot - 0.012, 0]} r={w * 0.24} h={0.03} color="#4a3a2c" tone="light" seg={24} />
+      {h > 1.4 && <Cyl o={o} glow={glow} pos={[0, pot + h * 0.18, 0]} r={0.022} h={h * 0.4} color="#6b5138" tone="light" seg={8} />}
+      <Foliage glow={glow} pos={[0, h > 1.4 ? h * 0.42 : pot, 0]} size={[w * 0.62, h > 1.4 ? h * 0.58 : h - pot, w * 0.62]} kind={h > 1.4 ? "tall" : "bush"} color={o.color} />
+      {h > 1.4 && <Foliage glow={glow} pos={[0, h * 0.34, 0]} size={[w * 0.6, h * 0.34, w * 0.6]} color="#5b9660" />}
+    </group>
+  );
+}
+
+/** A slatted timber trough with a row of plants. */
+function Planter({ o, glow }: P) {
+  const { w, d, h } = o;
+  const box = h * 0.5;
+  const plants = Math.max(1, Math.round(w / 0.32));
+  return (
+    <group>
+      <Box o={o} glow={glow} pos={[0, 0.03, 0]} size={[w - 0.06, 0.06, d - 0.06]} tone="dark" />
+      {[0, 1, 2].map((i) => <RBox key={i} o={o} glow={glow} pos={[0, 0.06 + (i + 0.5) * ((box - 0.06) / 3), 0]} size={[w, (box - 0.06) / 3 - 0.012, d]} r={0.008} />)}
+      <Box o={o} glow={glow} pos={[0, box - 0.01, 0]} size={[w - 0.05, 0.02, d - 0.05]} color="#4a3a2c" tone="light" />
+      {Array.from({ length: plants }, (_, i) => (
+        <Foliage key={i} glow={glow} pos={[-w / 2 + ((i + 0.5) * w) / plants, box, 0]} size={[0.24, (h - box) * (i % 2 ? 1 : 0.8), 0.22]} kind={i % 3 === 1 ? "tall" : "bush"} color={["#4c8a54", "#6f9f58", "#3b7a47"][i % 3]} />
       ))}
+    </group>
+  );
+}
+
+function HangingPlant({ o, glow }: P) {
+  const { w, h } = o;
+  return (
+    <group>
+      <Cyl o={o} glow={glow} pos={[0, h * 0.72, 0]} r={0.004} h={h * 0.56} tone="dark" seg={6} />
+      <mesh position={[0, h * 0.4, 0]} castShadow>
+        <cylinderGeometry args={[w * 0.24, w * 0.15, h * 0.2, 24]} />
+        <meshStandardMaterial color="#d8c3a5" roughness={0.8} emissive={glow ?? "#000000"} emissiveIntensity={glow ? 0.5 : 0} />
+      </mesh>
+      <Foliage glow={glow} pos={[0, h * 0.48, 0]} size={[w * 0.5, h * 0.34, w * 0.5]} color={o.color} />
+      {/* Upside down, so the outer leaves trail over the rim. */}
+      <Foliage glow={glow} pos={[0, h * 0.52, 0]} size={[w * 0.5, -h * 0.5, w * 0.5]} kind="trailing" color="#5f9a5d" />
+    </group>
+  );
+}
+
+/** A framed board with chalk lines; it carries no words, so none are invented. */
+function MenuBoard({ o, glow }: P) {
+  const { w, d, h } = o;
+  const columns = Math.max(2, Math.round(w / 0.65));
+  return (
+    <group>
+      <Box o={o} glow={glow} pos={[0, h / 2, 0]} size={[w, h, d]} color="#8a6140" tone="light" />
+      <Box o={o} glow={glow} pos={[0, h / 2, d / 2]} size={[w - 0.07, h - 0.07, 0.01]} />
+      {Array.from({ length: columns * 6 }, (_, i) => {
+        const cw = (w - 0.2) / columns;
+        const [col, row] = [Math.floor(i / 6), i % 6];
+        const length = cw * (row ? 0.45 + ((i * 7) % 4) * 0.09 : 0.5);
+        return <Box key={i} o={o} glow={glow} pos={[-w / 2 + 0.1 + col * cw + length / 2, h * 0.84 - row * h * 0.125, d / 2 + 0.007]} size={[length, row ? 0.012 : 0.026, 0.003]} color={row ? "#cfd3cd" : "#e6c98a"} tone="light" />;
+      })}
+    </group>
+  );
+}
+
+/** A shelf-deep bar on brackets, for sitting at a window. */
+function WindowBar({ o, glow }: P) {
+  const { w, d, h } = o;
+  const legs = Math.max(2, Math.round(w / 1.3) + 1);
+  return (
+    <group>
+      <RBox o={o} glow={glow} pos={[0, h - 0.025, 0]} size={[w, 0.05, d]} r={0.014} />
+      {Array.from({ length: legs }, (_, i) => {
+        const x = -w / 2 + 0.08 + (i * (w - 0.16)) / (legs - 1);
+        return (
+          <group key={i}>
+            <Box o={o} glow={glow} pos={[x, (h - 0.05) / 2, -d / 2 + 0.05]} size={[0.035, h - 0.05, 0.035]} tone="dark" />
+            <Box o={o} glow={glow} pos={[x, h - 0.07, 0]} size={[0.03, 0.035, d - 0.06]} tone="dark" />
+          </group>
+        );
+      })}
+      <Box o={o} glow={glow} pos={[0, 0.25, -d / 2 + 0.05]} size={[w - 0.12, 0.025, 0.025]} tone="dark" />
     </group>
   );
 }
@@ -556,7 +641,8 @@ const SHAPES: Record<string, (p: P) => JSX.Element> = {
   display_case: DisplayCase, fridge: Fridge, display_fridge: Fridge, freezer: Fridge, oven: Oven, range: Oven, sink: Sink,
   espresso_machine: Espresso, grinder: Grinder, pos_terminal: Terminal, printer_3d: Machine, drill_press: Machine,
   exam_bed: ExamBed, shelf_wall: Shelving, gondola: Shelving, rack: Shelving, crate: Block, cabinet: Cabinet,
-  plant: Plant, rug: Rug, pendant_light: Pendant, whiteboard: Board, fire_extinguisher: Extinguisher,
+  plant: Plant, tall_plant: Plant, planter: Planter, hanging_plant: HangingPlant, menu_board: MenuBoard, window_bar: WindowBar,
+  rug: Rug, pendant_light: Pendant, whiteboard: Board, fire_extinguisher: Extinguisher,
   tool_cart: Cart, partition: Partition,
 };
 

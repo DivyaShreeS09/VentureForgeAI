@@ -18,6 +18,9 @@ from app.analysis.design_scene import (
     add_tables_for_two,
     check,
     corners,
+    door_rect,
+    errors,
+    polygons_overlap,
 )
 
 
@@ -145,6 +148,33 @@ CATALOGUE: dict[str, Asset] = _assets(
     ),
     A("whiteboard", "Whiteboard", "fixture", 2.0, 0.08, 1.1, "#f4f4f4", "plastic", 1.0),
     A("plant", "Plant", "decor", 0.6, 0.6, 1.0, "#4f7a4a", "fabric"),
+    A("tall_plant", "Tall plant", "decor", 0.7, 0.7, 1.9, "#3f6f45", "fabric"),
+    A("planter", "Planter box", "decor", 1.2, 0.35, 0.95, "#8a6a4a"),
+    A(
+        "hanging_plant",
+        "Hanging plant",
+        "decor",
+        0.5,
+        0.5,
+        0.8,
+        "#4c8a54",
+        "fabric",
+        2.2,
+        False,
+    ),
+    A(
+        "menu_board",
+        "Menu board",
+        "fixture",
+        2.0,
+        0.05,
+        0.8,
+        "#2c2f2e",
+        "paint",
+        1.6,
+        False,
+    ),
+    A("window_bar", "Window bar", "table", 1.8, 0.4, 1.05, "#7a5236"),
     A("rug", "Rug", "decor", 2.0, 1.4, 0.02, "#a05a4a", "fabric", 0.0, False),
     A(
         "pendant_light",
@@ -194,6 +224,8 @@ class Plan:
     def __init__(self, scene: Scene):
         self.scene = scene
         self.counts: dict[str, int] = {}
+        self.missing: list[str] = []  # areas asked for that did not fit
+        self.clear: list[list[tuple[float, float]]] = []  # floor in front of doorways
 
     def put(
         self, asset: str, x: float, z: float, rotation: float = 0, **over
@@ -290,6 +322,8 @@ def _partition(plan: Plan, z: float, width: float, gap_at: float, gap: float = 1
     """A wall across the room at `z` with a doorway, so the space behind it stays reachable."""
     left = gap_at - gap / 2
     right = width - (gap_at + gap / 2)
+    x0, x1 = gap_at - gap / 2, gap_at + gap / 2
+    plan.clear.append([(x0, z), (x1, z), (x1, z + 1.1), (x0, z + 1.1)])
     if left > 0.3:
         plan.put("partition", left / 2, z, 0, w=left)
     if right > 0.3:
@@ -309,6 +343,124 @@ def _zone(plan: Plan, ident, name, x, z, w, d):
             d=round(d, 2),
         )
     )
+
+
+def _lounge(plan: Plan, x: float, z: float) -> None:
+    """A sofa against the east wall, two armchairs facing it and a low table between them.
+    `x` is the wall and `z` the middle of the group."""
+    plan.put("rug", x - 1.6, z, 90, w=2.3, d=2.6)
+    plan.put("sofa", x - 0.45, z, 90)
+    plan.put("coffee_table", x - 1.45, z, 90, w=1.1)
+    for side in (-1, 1):
+        plan.put("armchair", x - 2.55, z + side * 0.55, 270)
+    plan.put("tall_plant", x - 0.4, z + 1.35)
+
+
+def _window_bar(plan: Plan, seats: int, top: float, green: bool) -> None:
+    """Stools along a bar on the west wall, up to the front of the room."""
+    front = plan.scene.room.depth - 0.8
+    count = min(max(seats, 0), max(0, int((front - top) // 0.65)), 6)
+    if count < 2:
+        return
+    length = count * 0.65
+    z0 = front - length
+    plan.put("window_bar", 0.22, z0 + length / 2, 270, w=length)
+    for i in range(count):
+        plan.put("stool", 0.72, z0 + (i + 0.5) * 0.65, 270)
+    if green:
+        for i in range(1, count, 2):
+            plan.put("hanging_plant", 0.3, z0 + i * 0.65)
+    _zone(plan, "bar", "Window bar", 0, z0, 1.0, length)
+
+
+def _shared_table(plan: Plan, seats: int, x: float, z: float) -> None:
+    plan.put("meeting_table", x, z, label="Shared table")
+    for i in range(min(8, seats)):
+        side = -1 if i % 2 == 0 else 1
+        chair_x = x - 0.87 + (i // 2) * 0.58
+        plan.put("chair", chair_x, z + side * 0.83, 180 if side < 0 else 0)
+    for side in (-1, 1):
+        plan.put("pendant_light", x + side * 0.65, z)
+
+
+def _guest_areas(plan: Plan, seats: int, include: tuple[str, ...], top: float) -> int:
+    """The areas a person asked for, then tables for two for the seats still missing."""
+    scene, green = plan.scene, "greenery" in include
+    W, D = scene.room.width, scene.room.depth
+
+    def lounge():
+        _lounge(plan, W, D - 1.95)
+        # A low hedge sets the lounge apart without closing it off.
+        for i in range(2 if green else 0):
+            plan.put("planter", W - 0.65 - i * 1.25, D - 3.55)
+        _zone(plan, "lounge", "Lounge", W - 3.2, D - 3.4, 3.2, 3.4)
+
+    areas = {
+        "lounge": lounge,
+        "window_bar": lambda: _window_bar(plan, seats - _seats(scene), top, green),
+        "shared_table": lambda: _shared_table(
+            plan, seats - _seats(scene), W / 2, top + 0.95
+        ),
+    }
+    for name, place in areas.items():
+        if name not in include:
+            continue
+        objects, zones = list(scene.objects), list(scene.zones)
+        before = len(errors(check(scene)))
+        place()
+        # An area stands complete or not at all: half a lounge is no use to anyone.
+        if len(errors(check(scene))) > before:
+            scene.objects, scene.zones = objects, zones
+            plan.missing.append(name.replace("_", " "))
+    # The floor beside the counter is free too; whatever stands there is stepped around.
+    _tables_between(plan, seats - _seats(scene), top - 1.2, D - 0.6)
+    return _seats(scene)
+
+
+def _tables_between(plan: Plan, seats: int, top: float, bottom: float) -> None:
+    """Straight rows of tables for two in the floor the other areas leave free, with a
+    passage beside every table. The start of the rows is moved until enough of them fit."""
+    room, aisle = plan.scene.room, plan.scene.min_aisle + 0.1
+    table, chair = CATALOGUE["table_2"], CATALOGUE["chair"]
+    off = table.d / 2 + chair.d / 2 + 0.05
+    deep = table.d + 2 * (chair.d + 0.05)
+    wanted = math.ceil(seats / 2)
+    taken = [corners(o) for o in plan.scene.objects if o.solid] + plan.clear
+    for op in plan.scene.openings:
+        if op.kind == "door":
+            x0, z0, x1, z1 = door_rect(op, room, 1.8)
+            taken.append([(x0, z0), (x1, z0), (x1, z1), (x0, z1)])
+
+    def free(x: float, z: float) -> bool:
+        w, d = table.w / 2 + aisle / 2, deep / 2 + 0.25
+        spot = [(x - w, z - d), (x + w, z - d), (x + w, z + d), (x - w, z + d)]
+        return not any(polygons_overlap(spot, other) for other in taken)
+
+    def rows(dx: float, dz: float) -> list[tuple[float, float]]:
+        xs = _steps(
+            0.4 + table.w / 2 + dx, room.width - 0.4 - table.w / 2, table.w + aisle
+        )
+        zs = _steps(top + deep / 2 + dz, bottom - deep / 2, deep + aisle * 0.6)
+        return [(x, z) for z in zs for x in xs if free(x, z)]
+
+    shifts = [(i * 0.2, j * 0.2) for j in range(11) for i in range(8)]
+    for x, z in max((rows(*s) for s in shifts), key=len)[: max(wanted, 0)]:
+        plan.put("table_2", x, z)
+        plan.put("chair", x, z - off, 180)
+        if seats > 1:
+            plan.put("chair", x, z + off, 0)
+        seats -= 2
+    repair(plan.scene)
+
+
+def _steps(first: float, last: float, by: float) -> list[float]:
+    return [first + i * by for i in range(max(0, int((last - first) / by + 1e-6) + 1))]
+
+
+def _seats(scene: Scene) -> int:
+    """How many people can sit down, counting a sofa as the three it holds."""
+    holds = {"chair": 1, "stool": 1, "armchair": 1, "office_chair": 1, "sofa": 3}
+    return sum(holds.get(o.asset, 0) for o in scene.objects)
 
 
 def _bakery(plan: Plan, seats: int, aisle: float, kitchen: bool, extra: list[str]):
@@ -369,10 +521,20 @@ def _cafe(
     _zone(
         plan, "seating", "Seating", 0, seat_top - 0.4, W, seat_bottom - seat_top + 0.4
     )
-    seated = _seating_grid(plan, 0.3, W - 0.3, seat_top, seat_bottom, seats, aisle)
-    plan.put("plant", W - 0.4, D - 0.4)
+    if kitchen and W >= 5:
+        plan.put("menu_board", W * 0.4, kitchen_depth + 0.09)
     for i in range(2):
         plan.put("pendant_light", W * (i + 1) / 3, counter_z + 0.9)
+    if "greenery" in extra:
+        # Above the counter, clear of the lights, and in the corner customers see first.
+        for i in range(3):
+            plan.put("hanging_plant", W * (2 * i + 1) / 6, counter_z)
+        plan.put("tall_plant", 0.4, D - 0.4)
+        plan.put("tall_plant", W - 0.4, counter_z)
+    if extra:
+        return _guest_areas(plan, seats, tuple(extra), seat_top)
+    seated = _seating_grid(plan, 0.3, W - 0.3, seat_top, seat_bottom, seats, aisle)
+    plan.put("plant", W - 0.4, D - 0.4)
     return seated
 
 
@@ -389,8 +551,14 @@ def _restaurant(plan: Plan, seats: int, aisle: float, kitchen: bool, extra: list
         plan.put(asset, x + w / 2, CATALOGUE[asset].d / 2 + 0.05)
         x += w + 0.1
     _partition(plan, kd, W, W - 1.2)
-    plan.put("reception_desk", W - 1.2, D - 1.0, 0)
+    # Beside the door when a lounge takes the corner.
+    plan.put(
+        "reception_desk", W * 0.3 + 2 if "lounge" in extra else W - 1.2, D - 1.0, 0
+    )
     seat_top, seat_bottom = kd + 0.6, D - 2.0
+    if extra:
+        _zone(plan, "dining", "Dining", 0, kd + 0.2, W, seat_bottom - kd)
+        return _guest_areas(plan, seats, tuple(extra), seat_top)
     _zone(plan, "dining", "Dining", 0, kd + 0.2, W, seat_bottom - kd)
     return _seating_grid(
         plan, 0.3, W - 0.3, seat_top, seat_bottom, seats, aisle, "table_4", 4
@@ -643,6 +811,20 @@ def generate(
                 sill=0.9,
             )
         )
+    if "window_bar" in (extra or []):
+        # A window bar needs windows to look out of.
+        for i in range(max(1, int(depth // 4))):
+            scene.openings.append(
+                Opening(
+                    id=f"window-west-{i + 1}",
+                    kind="window",
+                    wall="west",
+                    offset=round(depth - 2.6 - i * 2.0, 2),
+                    width=1.6,
+                    height=1.4,
+                    sill=1.1,
+                )
+            )
     plan = Plan(scene)
     # Recipes leave a little more than the narrowest passage so that nothing sits exactly on
     # the limit.
@@ -659,7 +841,7 @@ def generate(
     dropped = repair(scene)
     if kind in ("bakery", "cafe", "restaurant"):
         # The rows leave corners free: fill them, from whichever end of the room holds more.
-        short = seats - sum(1 for o in scene.objects if o.asset == "chair")
+        short = seats - _seats(scene)
         best = scene.objects
         for near in ((width, depth), (0, depth), (width / 2, depth / 2)):
             if short <= 0 or len(best) > len(scene.objects) + short:
@@ -668,7 +850,7 @@ def generate(
             add_tables_for_two(trial, short, CATALOGUE, near, by_person=False)
             best = max(best, trial.objects, key=len)
         scene.objects = best
-    chairs = sum(1 for o in scene.objects if o.asset in ("chair", "office_chair"))
+    chairs = _seats(scene)
     placed = chairs if chairs or dropped else placed
     notes = []
     if venue not in RECIPES:
@@ -682,6 +864,8 @@ def generate(
         )
     if dropped:
         notes.append("Left out because they did not fit: " + ", ".join(dropped) + ".")
+    if plan.missing:
+        notes.append(f"No room was found for: {', '.join(plan.missing)}.")
     note = " ".join(notes) or None
     return scene, {
         "venue": kind,

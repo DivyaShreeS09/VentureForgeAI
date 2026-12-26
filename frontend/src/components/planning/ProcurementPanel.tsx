@@ -119,7 +119,7 @@ export function ProcurementPanel({ startupId, canWrite: mayWrite }: { startupId:
   return (
     <section aria-labelledby="procurement-heading" className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="max-w-2xl">
+        <div className="min-w-0 flex-1 basis-72">
           <h2 id="procurement-heading" className="text-forge-4 font-semibold tracking-tight text-forge-text lg:sr-only">{t("Procurement")}</h2>
           <p className="text-forge-1 text-forge-text-tertiary">
             {t("List what you need and the prices you were quoted or expect. The totals feed Finance.")}

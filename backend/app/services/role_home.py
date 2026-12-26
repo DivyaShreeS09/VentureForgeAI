@@ -421,7 +421,9 @@ def home(db: Session, user: User, role: str) -> dict:
 
 def history(db: Session, user: User, limit: int = 200) -> list[dict]:
     """What was saved in every venture the person can open, newest first."""
-    names = {v.id: v.name for v in sharing_service.list_visible_startups(db, user, 100, 0)}
+    names = {
+        v.id: v.name for v in sharing_service.list_visible_startups(db, user, 100, 0)
+    }
     doc = VentureDocument
     saved = db.execute(
         select(doc.startup_id, doc.kind, doc.version, doc.summary, doc.created_at)

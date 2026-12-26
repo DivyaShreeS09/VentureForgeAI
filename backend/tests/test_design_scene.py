@@ -363,3 +363,43 @@ def test_an_office_fits_the_desks_asked_for_before_a_meeting_table():
     assert info["seats_placed"] == 6
     assert sum(o.asset == "desk" for o in scene.objects) == 6
     assert not [i for i in ds.check(scene) if i.severity == "error"]
+
+
+def test_guest_areas_never_cost_a_restaurant_its_kitchen():
+    scene, _ = layouts.generate("restaurant", 12, 10, 40, True, ["window_bar"])
+    assert {"range", "fridge", "sink", "window_bar"} <= {o.asset for o in scene.objects}
+
+
+def test_a_cafe_gets_the_guest_areas_asked_for_and_counts_every_seat():
+    areas = ["lounge", "window_bar", "shared_table", "greenery"]
+    scene, info = layouts.generate("cafe", 9, 11, 30, True, areas)
+    have = {o.asset for o in scene.objects}
+    assert {
+        "sofa",
+        "armchair",
+        "window_bar",
+        "stool",
+        "meeting_table",
+        "planter",
+    } <= have
+    assert not ds.errors(ds.check(scene)) and not info["dropped"]
+    assert info["seats_placed"] == layouts._seats(scene) >= 28
+    assert {z.id for z in scene.zones} >= {"lounge", "bar"}
+
+
+def test_areas_that_do_not_fit_a_small_room_leave_a_valid_scene():
+    areas = ["lounge", "window_bar", "shared_table", "greenery"]
+    for size in ((4, 5), (6, 6), (7, 8)):
+        for venue in ("cafe", "bakery", "restaurant"):
+            scene, _ = layouts.generate(venue, *size, 24, True, areas)
+            assert not ds.errors(ds.check(scene)), (venue, size)
+            have = {o.asset for o in scene.objects}
+            assert ("armchair" in have) == ("sofa" in have)
+            assert ("stool" in have) == ("window_bar" in have)
+
+
+def test_areas_are_read_from_the_request():
+    from app.services.design import stated_areas
+
+    said = "A plant-filled cafe with a lounge and a window bar, no shared table"
+    assert stated_areas(said) == ["lounge", "window_bar", "greenery"]

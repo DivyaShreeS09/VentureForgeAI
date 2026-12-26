@@ -45,22 +45,22 @@ function LineEditor({
     <fieldset className="space-y-2">
       <legend className="text-forge-2 text-forge-text">{title}</legend>
       {lines.map((line, i) => (
-        <div key={i} className="grid grid-cols-[minmax(0,1fr)_7.5rem_2.25rem] items-center gap-x-2">
-          <Field label={t("Item")} hideLabel>
+        <div key={i} className="grid grid-cols-[minmax(0,1fr)_8rem_2.25rem] items-center gap-x-2 gap-y-1 border-b border-forge-text/[.08] pb-3">
+          <div className="col-span-3"><Field label={t("Item")} hideLabel>
             <input className={inputClass} placeholder={t("Item")} disabled={disabled} value={line.name} onChange={(e) => set(i, { name: e.target.value })} />
-          </Field>
-          <Field label={`${t("Amount (₹)")}: ${line.name}`} hideLabel>
-            <input type="number" min={0} className={`${inputClass} text-right tabular-nums`} placeholder="₹" disabled={disabled} value={line.amount || ""} onChange={(e) => set(i, { amount: Number(e.target.value) })} />
-          </Field>
-          <button type="button" disabled={disabled} className="min-h-[44px] text-forge-text-tertiary hover:text-forge-text disabled:opacity-50" onClick={() => onChange(lines.filter((_, j) => j !== i))} aria-label={`${t("Remove")} ${line.name || t("item")}`}>✕</button>
-          <label className="col-span-3 -mt-0.5 text-forge-1 text-forge-text-tertiary">
+          </Field></div>
+          <label className="text-forge-1 text-forge-text-tertiary">
             <span className="sr-only">{t("Source")}: {line.name}</span>
-            <select className="min-h-[28px] bg-transparent disabled:opacity-60" disabled={disabled} value={line.source} onChange={(e) => set(i, { source: e.target.value as CostLine["source"] })}>
+            <select className="min-h-[44px] w-full bg-transparent disabled:opacity-60" disabled={disabled} value={line.source} onChange={(e) => set(i, { source: e.target.value as CostLine["source"] })}>
               <option value="user_entered">{t("My figure")}</option>
               <option value="estimate">{t("My estimate")}</option>
               <option value="quote">{t("Supplier quote")}</option>
             </select>
           </label>
+          <Field label={`${t("Amount (₹)")}: ${line.name}`} hideLabel>
+            <input type="number" min={0} className={`${inputClass} text-right tabular-nums`} placeholder="₹" disabled={disabled} value={line.amount || ""} onChange={(e) => set(i, { amount: Number(e.target.value) })} />
+          </Field>
+          <button type="button" disabled={disabled} className="min-h-[44px] text-forge-text-tertiary hover:text-forge-text disabled:opacity-50" onClick={() => onChange(lines.filter((_, j) => j !== i))} aria-label={`${t("Remove")} ${line.name || t("item")}`}>✕</button>
         </div>
       ))}
       <Button variant="secondary" type="button" disabled={disabled} onClick={() => onChange([...lines, { name: "", amount: 0, essential: true, source: "user_entered" }])}>

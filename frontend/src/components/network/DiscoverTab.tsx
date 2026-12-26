@@ -58,7 +58,7 @@ function RequestForm({ target, ventures, onDone }: { target: Target; ventures: V
 }
 
 /** People and listings found by search, and the people whose profiles overlap with yours. */
-export function DiscoverTab({ role, ventures, kind: initialKind = "" }: { role: string; ventures: VentureSummary[]; kind?: string }) {
+export function DiscoverTab({ role, ventures, kind: initialKind = "", onOpen }: { role: string; ventures: VentureSummary[]; kind?: string; onOpen: (tab: "listings" | "profile") => void }) {
   const { t } = useLanguage();
   const [q, setQ] = useState("");
   const [kind, setKind] = useState(initialKind);
@@ -71,7 +71,9 @@ export function DiscoverTab({ role, ventures, kind: initialKind = "" }: { role: 
   const [note, setNote] = useState("");
   const [target, setTarget] = useState<Target | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [searched, setSearched] = useState(Boolean(initialKind));
   const search = useCallback(async () => {
+    setSearched(Boolean(q || industry || location || kind || roleFilter));
     try {
       const [p, l] = await Promise.all([api.findPeople({ q, industry, location, role: roleFilter }), api.findListings({ q, industry, location, kind })]);
       setPeople(p);
@@ -113,7 +115,9 @@ export function DiscoverTab({ role, ventures, kind: initialKind = "" }: { role: 
         </div>
       )}
       <h3 className="pt-3 text-forge-4 font-semibold tracking-tight text-forge-text">{t("Listings")}</h3>
-      {listings?.length === 0 && <EmptyState icon="procurement">{t("No listings match. Nothing has been listed yet, or nothing fits your search.")}</EmptyState>}
+      {listings?.length === 0 && (searched
+        ? <EmptyState icon="procurement">{t("No listing fits this search. Try fewer filters.")}</EmptyState>
+        : <EmptyState icon="procurement" action={<button type="button" className={quietButton} onClick={() => onOpen("listings")}>{t("Add a listing")}</button>}>{t("Nobody has listed anything yet. Say what you need or offer, and people who join can find it.")}</EmptyState>)}
       <ul className="grid gap-3 xl:grid-cols-2">
         {listings?.map((l) => (
           <li key={l.id} className="flex flex-col rounded-forge-lg metal-panel p-4 text-forge-2">
@@ -143,7 +147,9 @@ export function DiscoverTab({ role, ventures, kind: initialKind = "" }: { role: 
         ))}
       </ul>
       <h3 className="pt-3 text-forge-4 font-semibold tracking-tight text-forge-text">{t("People")}</h3>
-      {people?.length === 0 && <EmptyState icon="network">{t("Nobody has listed a profile that fits yet.")}</EmptyState>}
+      {people?.length === 0 && (searched
+        ? <EmptyState icon="network">{t("No profile fits this search. Try fewer filters.")}</EmptyState>
+        : <EmptyState icon="network" action={<button type="button" className={quietButton} onClick={() => onOpen("profile")}>{t("Complete my profile")}</button>}>{t("Nobody else has a public profile yet. Complete yours so that others can find you.")}</EmptyState>)}
       <ul className="grid gap-3 xl:grid-cols-2">
         {people?.map((p) => (
           <li key={p.user_id} className="relative rounded-forge-lg metal-panel p-4 pl-16 text-forge-2">

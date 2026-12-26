@@ -31,6 +31,9 @@ class StaleProposal(ValueError):
     pass
 
 
+Area = Literal["lounge", "window_bar", "shared_table", "greenery"]
+
+
 class Brief(BaseModel):
     """What a first layout is built from. The model fills this in; code places the objects."""
 
@@ -57,6 +60,8 @@ class Brief(BaseModel):
     )
     kitchen: bool = True
     min_aisle_m: float = Field(default=0.8, ge=0.5, le=1.5)
+    # Areas for guests in a cafe, bakery or restaurant.
+    include: list[Area] = Field(default_factory=list, max_length=4)
 
 
 def dimensions(brief: Brief) -> tuple[float, float] | None:
@@ -217,7 +222,7 @@ def propose_layout(
         sides[1],
         brief.seats,
         brief.kitchen,
-        None,
+        list(brief.include),
         brief.min_aisle_m,
     )
     scene, no_room = _with_named_objects(scene, instruction)
@@ -344,7 +349,9 @@ async def brief_from_text(model: ChatModel, text: str, known: str) -> Brief | No
             continue
         # A size the person typed is read by code; a small model can drop or alter it.
         seats = brief.seats or stated_seats(text, brief.venue)
-        return brief.model_copy(update={**stated_size(text), "seats": seats})
+        return brief.model_copy(
+            update={**stated_size(text), "seats": seats, "include": stated_areas(text)}
+        )
     return None
 
 
@@ -389,6 +396,24 @@ def stated_size(text: str) -> dict:
                 "depth_m": None,
             }
     return {}
+
+
+_AREAS: dict[Area, str] = {
+    "lounge": r"lounge|sofa (?:corner|area|seating)|soft seating",
+    "window_bar": r"window (?:bar|seats?|seating|counter)|bar stools?|laptop (?:bar|counter)",
+    "shared_table": r"(?:shared|communal|long|large) table",
+    "greenery": r"plants?|plant-filled|greenery|garden|hanging plants",
+}
+
+
+def stated_areas(text: str) -> list[Area]:
+    """The guest areas a request names, unless it says it does not want them."""
+    said = text.lower()
+    return [
+        area
+        for area, words in _AREAS.items()
+        if re.search(rf"(?<!no )(?<!without )(?<!without a )\b(?:{words})\b", said)
+    ]
 
 
 _SMALL = "one two three four five six seven eight nine ten eleven twelve".split()

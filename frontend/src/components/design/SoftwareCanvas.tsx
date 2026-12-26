@@ -1,81 +1,137 @@
+import type { SyntheticEvent } from "react";
 import type { Screen, SoftwareDoc, UiComponent } from "../../types/software";
 
 export type Device = "mobile" | "tablet" | "desktop";
 export const DEVICE_WIDTH: Record<Device, number> = { mobile: 375, tablet: 768, desktop: 1100 };
 
-const button = (c: UiComponent) =>
-  c.style === "primary" ? "bg-neutral-900 text-white" : c.style === "secondary" ? "border border-slate-400 text-slate-800" : "text-slate-800 underline";
+export type ShownState = "" | "empty" | "error";
+
+const BUTTON = {
+  primary: "w-full bg-teal-800 font-medium text-white hover:bg-teal-900",
+  secondary: "w-full border border-slate-300 bg-white font-medium text-slate-800 hover:bg-slate-50",
+  plain: "text-teal-800 underline underline-offset-2",
+};
+
+/** The keyboard and checks a field needs, from its label. */
+function inputType(label: string): string {
+  const says = (...words: string[]) => words.some((w) => new RegExp(`\\b${w}`, "i").test(label));
+  if (says("password")) return "password";
+  if (says("e-?mail")) return "email";
+  if (says("phone", "mobile")) return "tel";
+  if (says("date\\b", "birthday")) return "date";
+  if (says("time\\b")) return "time";
+  if (says("search")) return "search";
+  if (says("price", "amount", "quantity", "age\\b", "seats", "cost")) return "number";
+  return "text";
+}
 
 /** One component drawn as a wireframe. In the prototype, links work; while editing, they only select. */
 function Piece({ c, doc, go, editing }: { c: UiComponent; doc: SoftwareDoc; go: (id: string) => void; editing: boolean }) {
   const link = c.target && !editing ? () => go(c.target!) : undefined;
-  const items = c.items.length ? c.items : [];
+  const tab = editing ? -1 : 0;
   const nav = (labels: string[], targets?: string[]) =>
     labels.map((l, i) => (
-      <button key={i} type="button" tabIndex={editing ? -1 : 0} className="min-h-[36px] px-2 text-sm text-slate-800 underline-offset-2 hover:underline" onClick={targets?.[i] && !editing ? () => go(targets[i]) : undefined}>{l}</button>
+      <button key={i} type="button" tabIndex={tab} className="min-h-[36px] px-2 text-sm text-slate-800 underline-offset-2 hover:underline" onClick={targets?.[i] && !editing ? () => go(targets[i]) : undefined}>{l}</button>
     ));
   const menuTargets = doc.navigation.items.map((i) => i.screen);
+  if (c.state) {
+    return (
+      <p className={`rounded-lg px-3 py-3 text-sm ${c.state === "error" ? "border-l-4 border-red-700 bg-red-50 text-red-900" : "border border-dashed border-slate-300 text-center text-slate-600"}`}>{c.text}</p>
+    );
+  }
   switch (c.type) {
-    case "heading": return <h2 className="text-xl font-semibold text-slate-900">{c.text}</h2>;
-    case "text": return <p className="text-sm text-slate-700">{c.text}</p>;
+    case "heading": return <h2 className="text-2xl font-semibold leading-tight tracking-tight text-slate-900">{c.text}</h2>;
+    case "text": {
+      // "Date: 4 March" is a fact about an item, so its name and value stand apart.
+      const [name, value] = c.width === "full" ? [] : c.text.split(/:\s+/, 2);
+      return value ? <p className="text-sm text-slate-900"><span className="block text-xs text-slate-500">{name}</span>{value}</p> : <p className="text-sm leading-relaxed text-slate-600">{c.text}</p>;
+    }
     case "button":
-      return <button type="button" tabIndex={editing ? -1 : 0} onClick={link} className={`min-h-[40px] rounded px-4 text-sm ${button(c)}`}>{c.text || "Button"}</button>;
+      return <button type={c.style === "primary" ? "submit" : "button"} tabIndex={tab} onClick={c.style === "primary" ? undefined : link} className={`min-h-[44px] rounded-lg px-4 text-sm ${BUTTON[c.style]}`} value={c.target ?? ""}>{c.text || "Button"}</button>;
     case "input":
       return (
-        <label className="block text-sm text-slate-700">
-          {c.text}{c.required && <span aria-hidden> *</span>}
-          <input readOnly={editing} tabIndex={editing ? -1 : 0} placeholder={c.placeholder} className="mt-1 block min-h-[40px] w-full rounded border border-slate-300 px-2" />
+        <label className="block text-sm font-medium text-slate-700">
+          {c.text}{!c.required && inputType(c.text) !== "search" && <span className="font-normal text-slate-500"> (optional)</span>}
+          <input type={inputType(c.text)} required={c.required && !editing} readOnly={editing} tabIndex={tab} placeholder={c.placeholder} autoComplete="off" className="mt-1 block min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 font-normal text-slate-900" />
         </label>
       );
-    case "image": return <div role="img" aria-label={c.text} className="grid h-32 w-full place-items-center rounded bg-slate-200 text-xs text-slate-500">{c.text || "Image"}</div>;
+    case "image":
+      return (
+        <div role="img" aria-label={c.text} className="grid h-40 w-full place-items-center rounded-lg bg-slate-100 text-xs text-slate-600">
+          <span className="grid justify-items-center gap-1">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7 fill-none stroke-slate-400" strokeWidth="1.5"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="M4 18l5-4 3 2 4-5 5 6" /></svg>
+            {c.text || "Image"}
+          </span>
+        </div>
+      );
     case "list":
       return (
-        <div><p className="text-sm font-medium text-slate-900">{c.text}</p>
-          <ul className="mt-1 divide-y divide-slate-200 rounded border border-slate-200">
-            {items.map((it, i) => <li key={i}><button type="button" tabIndex={editing ? -1 : 0} onClick={link} className="min-h-[40px] w-full px-3 text-left text-sm text-slate-800">{it}</button></li>)}
+        <div><h3 className="text-sm font-semibold text-slate-900">{c.text}</h3>
+          <ul className="mt-2 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200">
+            {c.items.map((it, i) => {
+              const [name, ...rest] = it.split(", ");
+              return (
+                <li key={i}><button type="button" tabIndex={tab} onClick={link} className="flex min-h-[52px] w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-slate-50">
+                  <span><span className="block font-medium text-slate-900">{name}</span>{rest.length > 0 && <span className="block text-xs text-slate-600">{rest.join(", ")}</span>}</span>
+                  {c.target && <span aria-hidden="true" className="text-slate-400">›</span>}
+                </button></li>
+              );
+            })}
           </ul></div>
       );
     case "card":
-      return <button type="button" tabIndex={editing ? -1 : 0} onClick={link} className="block w-full rounded border border-slate-300 bg-white p-3 text-left text-sm text-slate-800 shadow-sm">{c.text}</button>;
+      return <button type="button" tabIndex={tab} onClick={link} className="flex min-h-[64px] w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-left text-sm font-medium text-slate-900 hover:bg-slate-100">{c.text}{c.target && <span aria-hidden="true" className="text-slate-400">›</span>}</button>;
     case "table":
       return (
-        <table className="w-full border-collapse text-sm text-slate-800"><thead><tr>{items.map((h, i) => <th key={i} className="border-b border-slate-300 px-2 py-1 text-left">{h}</th>)}</tr></thead>
-          <tbody>{[1, 2].map((r) => <tr key={r}>{items.map((_, i) => <td key={i} className="border-b border-slate-100 px-2 py-1 text-slate-400">—</td>)}</tr>)}</tbody></table>
+        <table className="w-full border-collapse text-sm text-slate-800">{c.text && <caption className="pb-1 text-left font-semibold text-slate-900">{c.text}</caption>}<thead><tr>{c.items.map((h, i) => <th key={i} className="border-b border-slate-300 bg-slate-50 px-2 py-2 text-left text-xs">{h}</th>)}</tr></thead>
+          <tbody>{[1, 2, 3].map((r) => <tr key={r}>{c.items.map((_, i) => <td key={i} className="border-b border-slate-100 px-2 py-2 text-slate-400">—</td>)}</tr>)}</tbody></table>
       );
-    case "form": return <div className="rounded border border-dashed border-slate-400 p-2 text-xs text-slate-500">{c.text || "Form"} — inputs that follow belong to it</div>;
-    case "tabs": return <div role="tablist" className="flex gap-1 border-b border-slate-300">{items.map((t, i) => <span key={i} role="tab" aria-selected={i === 0} className={`px-3 py-2 text-sm ${i === 0 ? "border-b-2 border-slate-800 font-medium" : "text-slate-500"}`}>{t}</span>)}</div>;
-    case "navbar": return <nav aria-label={c.text} className="flex flex-wrap items-center gap-2 rounded bg-slate-100 px-3"><strong className="mr-2 text-sm text-slate-900">{c.text}</strong>{nav(items, menuTargets)}</nav>;
-    case "sidebar": return <aside className="flex flex-col rounded bg-slate-100 p-2">{nav(items, menuTargets)}</aside>;
+    case "form": return <h3 className="border-b border-slate-200 pb-1 text-sm font-semibold text-slate-900">{c.text || "Form"}</h3>;
+    case "tabs": return <div role="tablist" className="flex gap-1 border-b border-slate-300">{c.items.map((t, i) => <span key={i} role="tab" aria-selected={i === 0} className={`px-3 py-2 text-sm ${i === 0 ? "border-b-2 border-teal-800 font-medium text-teal-900" : "text-slate-500"}`}>{t}</span>)}</div>;
+    case "navbar": return <nav aria-label={c.text} className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-100 px-3"><strong className="mr-2 text-sm text-slate-900">{c.text}</strong>{nav(c.items, menuTargets)}</nav>;
+    case "sidebar": return <aside className="flex flex-col rounded-lg bg-slate-100 p-2">{nav(c.items, menuTargets)}</aside>;
     case "dialog":
       return (
-        <div role="dialog" aria-label={c.text} className="mx-auto max-w-sm rounded-lg border border-slate-300 bg-white p-4 shadow-lg">
+        <div role="dialog" aria-label={c.text} className="mx-auto max-w-sm rounded-xl border border-slate-300 bg-white p-4 shadow-lg">
           <p className="mb-3 text-sm text-slate-900">{c.text}</p>
-          <div className="flex justify-end gap-2">{items.map((it, i) => <button key={i} type="button" tabIndex={editing ? -1 : 0} onClick={i === items.length - 1 ? link : undefined} className={`min-h-[36px] rounded px-3 text-sm ${i === items.length - 1 ? "bg-neutral-900 text-white" : "border border-slate-400 text-slate-800"}`}>{it}</button>)}</div>
+          <div className="flex justify-end gap-2">{c.items.map((it, i) => <button key={i} type="button" tabIndex={tab} onClick={i === c.items.length - 1 ? link : undefined} className={`min-h-[40px] rounded-lg px-3 text-sm ${i === c.items.length - 1 ? "bg-teal-800 text-white" : "border border-slate-300 text-slate-800"}`}>{it}</button>)}</div>
         </div>
       );
   }
 }
 
 /** A screen in a device frame. Half and third widths sit side by side except on a phone. */
-export function ScreenCanvas({ doc, screen, device, selectedId, onSelect, go, onDrop }: {
+export function ScreenCanvas({ doc, screen, device, selectedId, onSelect, go, onDrop, shown = "" }: {
   doc: SoftwareDoc; screen: Screen; device: Device; selectedId: string | null;
   onSelect: ((id: string) => void) | null; go: (id: string) => void;
   /** Dropping one component on another puts it just before that one. */
   onDrop?: (id: string, before: string) => void;
+  /** Which of the screen's states is drawn: with content, before there is any, or after a failure. */
+  shown?: ShownState;
 }) {
   const narrow = device === "mobile";
   const basis = (c: UiComponent) => (narrow || c.width === "full" ? "100%" : c.width === "half" ? "calc(50% - 0.5rem)" : "calc(33.33% - 0.67rem)");
   const editing = onSelect !== null;
+  // An empty screen has no entries; a failure is shown with the form still filled in.
+  const visible = screen.components.filter((c) => (c.state ?? "") === "" ? !(shown === "empty" && ["list", "table"].includes(c.type)) : c.state === shown);
+  const topMenu = doc.navigation.kind === "top" && doc.navigation.items.length > 0 && !screen.components.some((c) => c.type === "navbar");
+  // Like a real form, a main button only goes on once the required fields are filled in.
+  const submit = (e: SyntheticEvent<HTMLFormElement, SubmitEvent>) => {
+    e.preventDefault();
+    const target = (e.nativeEvent.submitter as HTMLButtonElement | null)?.value;
+    if (!editing && target) go(target);
+  };
   return (
-    <div style={{ width: DEVICE_WIDTH[device], maxWidth: "100%" }} className={`mx-auto border-[6px] border-neutral-800 bg-white p-4 shadow-xl ${narrow ? "min-h-[34rem] rounded-[2rem]" : "min-h-[26rem] rounded-xl"}`} data-testid="screen-frame" aria-label={`${screen.name}, ${device} layout`}>
-      {doc.navigation.kind === "top" && doc.navigation.items.length > 0 && !screen.components.some((c) => c.type === "navbar") && (
-        <nav aria-label="Main" className="mb-3 flex flex-wrap gap-1 rounded bg-slate-100 px-2">
-          {doc.navigation.items.map((i) => <button key={i.screen} type="button" tabIndex={editing ? -1 : 0} onClick={editing ? undefined : () => go(i.screen)} className={`min-h-[36px] px-2 text-sm text-slate-800 ${i.screen === screen.id ? "font-semibold underline" : ""}`}>{i.label}</button>)}
+    <form onSubmit={submit} style={{ width: DEVICE_WIDTH[device], maxWidth: "100%" }} className={`mx-auto flex flex-col overflow-hidden border-[6px] border-neutral-800 bg-white shadow-xl ${narrow ? "min-h-[38rem] rounded-[2.25rem]" : "min-h-[30rem] rounded-xl"}`} data-testid="screen-frame" aria-label={`${screen.name}, ${device} layout`}>
+      {topMenu && (
+        <nav aria-label="Main" className={`flex items-center gap-1 border-b border-slate-200 bg-slate-50 px-4 py-1 ${narrow ? "overflow-x-auto whitespace-nowrap" : "flex-wrap"}`}>
+          {!narrow && <strong className="mr-3 text-sm text-slate-900">{doc.name}</strong>}
+          {doc.navigation.items.map((i) => <button key={i.screen} type="button" tabIndex={editing ? -1 : 0} aria-current={i.screen === screen.id ? "page" : undefined} onClick={editing ? undefined : () => go(i.screen)} className={`min-h-[40px] rounded px-2 text-sm ${i.screen === screen.id ? "font-semibold text-teal-900" : "text-slate-600"}`}>{i.label}</button>)}
         </nav>
       )}
-      <div className="flex flex-wrap items-start gap-4">
+      <div className={`flex w-full flex-wrap content-start items-start gap-4 p-5 ${narrow ? "" : "mx-auto max-w-3xl"}`}>
         {screen.components.length === 0 && <p className="w-full py-8 text-center text-sm text-slate-400">Empty screen. Add components from the palette.</p>}
-        {screen.components.map((c) => (
+        {visible.map((c) => (
           <div
             key={c.id}
             style={{ flexBasis: basis(c) }}
@@ -93,10 +149,10 @@ export function ScreenCanvas({ doc, screen, device, selectedId, onSelect, go, on
         ))}
       </div>
       {doc.navigation.kind === "tabs" && doc.navigation.items.length > 0 && (
-        <nav aria-label="Tabs" className="mt-4 flex justify-around border-t border-slate-300 pt-2">
-          {doc.navigation.items.map((i) => <button key={i.screen} type="button" tabIndex={editing ? -1 : 0} onClick={editing ? undefined : () => go(i.screen)} className={`min-h-[40px] text-xs ${i.screen === screen.id ? "font-bold text-slate-900" : "text-slate-500"}`}>{i.label}</button>)}
+        <nav aria-label="Tabs" className="mt-auto flex justify-around border-t border-slate-200 bg-slate-50 px-2 py-1">
+          {doc.navigation.items.map((i) => <button key={i.screen} type="button" tabIndex={editing ? -1 : 0} onClick={editing ? undefined : () => go(i.screen)} aria-current={i.screen === screen.id ? "page" : undefined} className={`min-h-[44px] flex-1 px-1 text-xs ${i.screen === screen.id ? "font-semibold text-teal-900" : "text-slate-600"}`}>{i.label}</button>)}
         </nav>
       )}
-    </div>
+    </form>
   );
 }

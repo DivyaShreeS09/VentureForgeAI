@@ -57,7 +57,7 @@ export function NetworkPage() {
           ))}
         </div>
         <div className="min-w-0">
-          {tab === "discover" && <DiscoverTab role={role} ventures={ventures} kind={params.get("kind") ?? ""} />}
+          {tab === "discover" && <DiscoverTab role={role} ventures={ventures} kind={params.get("kind") ?? ""} onOpen={setTab} />}
           {tab === "requests" && <RequestsTab role={role} ventures={ventures} openId={params.get("open")} />}
           {tab === "suppliers" && <SuppliersTab />}
           {tab === "listings" && <ListingsTab role={role} ventures={ventures} />}

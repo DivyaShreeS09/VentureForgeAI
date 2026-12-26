@@ -45,6 +45,9 @@ export function sizeOf(p: Product, part: Part): [number, number, number] {
 
 type Vec = [number, number, number];
 
+export const TAPERED = ["cylinder", "tray", "plant"];
+export const ROUND = [...TAPERED, "cone", "ring"];
+
 /** Three.js XYZ Euler order: z first, then y, then x. */
 function turn([x, y, z]: Vec, degrees: number[]): Vec {
   const [a, b, c] = degrees.map((d) => (d * Math.PI) / 180);
@@ -64,10 +67,10 @@ const FACES: Record<Side, [number, number, [number, number]]> = {
 /** Half the part's extent along its own x, y (height) and z (depth). */
 function half(p: Product, part: Part): Vec {
   let [w, d, h] = sizeOf(p, part);
-  if (part.shape === "cylinder") w = d = Math.max(w, d);
-  else if (part.shape === "cone") d = w;
+  if (TAPERED.includes(part.shape)) w = d = Math.max(w, d);
+  else if (part.shape === "cone" || part.shape === "ring") d = w;
   else if (part.shape === "sphere") d = h = w;
-  if (part.shape === "cylinder" || part.shape === "cone") {
+  if (ROUND.includes(part.shape)) {
     if (part.axis === "left_right") [w, h] = [h, w];
     else if (part.axis === "front_back") [d, h] = [h, d];
   }
@@ -113,6 +116,15 @@ export function bounds(p: Product): Record<string, [Vec, Vec]> {
     const edges = h.map((v, k) => turn([0, 1, 2].map((i) => (i === k ? v : 0)) as Vec, part.rotate));
     const reach = [0, 1, 2].map((k) => edges.reduce((sum, e) => sum + Math.abs(e[k]), 0));
     return [id, [centre.map((c, k) => c - reach[k]) as Vec, centre.map((c, k) => c + reach[k]) as Vec]];
+  }));
+}
+
+/** Parts with something smaller inside them. A part centred on a post is around it, not in it. */
+export function holdsParts(p: Product): Set<string> {
+  const byId = new Map(p.parts.map((x) => [x.id, x]));
+  return new Set(p.parts.flatMap((part) => {
+    const parent = part.side === "inside" && part.parent ? byId.get(part.parent) : undefined;
+    return parent && half(p, part)[0] <= half(p, parent)[0] ? [parent.id] : [];
   }));
 }
 

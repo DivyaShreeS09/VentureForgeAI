@@ -1,7 +1,7 @@
 import type { Issue } from "./design";
 
-export type PartShape = "box" | "cylinder" | "sphere" | "cone";
-export type Material = "plastic" | "aluminium" | "steel" | "wood" | "rubber" | "glass" | "fabric" | "ceramic";
+export type PartShape = "box" | "cylinder" | "sphere" | "cone" | "tray" | "ring" | "plant";
+export type Material = "plastic" | "aluminium" | "steel" | "wood" | "rubber" | "glass" | "fabric" | "ceramic" | "light";
 export type Side = "top" | "bottom" | "left" | "right" | "front" | "back" | "inside";
 export type Joint = "unspecified" | "fixed" | "screwed" | "glued" | "welded" | "hinged" | "sliding" | "press_fit";
 export type Axis = "upright" | "left_right" | "front_back";
@@ -24,6 +24,8 @@ export interface Part {
   rotate: number[];
   at: number[];
   material: Material;
+  /** Its finish; without one the material's own colour is shown. */
+  color?: string | null;
   quantity: number;
   step: number;
   explode: number[];
