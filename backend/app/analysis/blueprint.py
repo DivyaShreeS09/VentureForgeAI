@@ -104,7 +104,7 @@ def _building(r: dict) -> dict:
             _block(
                 "Designs",
                 [
-                    say(d["text"], "user", d["detail"], f"design&studio={d['studio']}")
+                    say(d["text"], "calculation", d["detail"], f"design&studio={d['studio']}")
                     for d in r["designs"]
                 ],
                 "",

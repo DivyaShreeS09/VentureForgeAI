@@ -17,6 +17,9 @@ export function PitchDeck({ doc, introduction, onBack, onWrite }: { doc: Bluepri
   const shown = (i: number) => (i === at ? "" : "hidden print:flex");
   return (
     <section aria-label={t("Pitch deck")} className="space-y-4">
+      {/* Set here, not in the stylesheet: only the deck prints in landscape, and switching page
+          types mid-document leaves blank pages. */}
+      <style>{"@media print { @page { size: A4 landscape; margin: 8mm; } }"}</style>
       <div className="flex flex-wrap items-center gap-2 print:hidden">
         <button type="button" className={quietButton} onClick={onBack}>{t("Back to the Blueprint")}</button>
         <button type="button" className={primaryButton} onClick={() => window.print()}>{t("Print or save as PDF")}</button>

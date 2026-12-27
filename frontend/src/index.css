@@ -643,6 +643,6 @@ input[type="file"]::file-selector-button {
 
 /* The pitch deck prints one slide to a landscape page. */
 @media print {
-  @page deck { size: A4 landscape; margin: 8mm; }
-  .deck-slide { page: deck; break-after: page; }
+  .deck-slide { width: 100%; max-width: none; break-inside: avoid; break-after: page; }
+  .deck-slide:last-of-type { break-after: auto; }
 }
