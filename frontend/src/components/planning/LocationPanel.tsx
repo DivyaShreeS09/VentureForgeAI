@@ -21,7 +21,7 @@ const PlacesMap = lazy(() => import("./PlacesMap"));
 
 const ROLES: { id: Role; label: string; help: string; defaultWeight: number }[] = [
   { id: "competitors", label: "Competitors", help: "Places that sell what you would sell", defaultWeight: -1 },
-  { id: "substitutes", label: "Indirect competitors", help: "Places that could take the same spend", defaultWeight: -0.25 },
+  { id: "substitutes", label: "Indirect competitors", help: "Places that could take the same spend", defaultWeight: -0.5 },
   { id: "demand", label: "Where customers are", help: "Colleges, offices, homes, anything that brings your customers", defaultWeight: 1 },
   { id: "complements", label: "Complementary businesses", help: "Places that bring customers to your kind of business", defaultWeight: 0.5 },
   { id: "access", label: "Transport and access", help: "Bus stops, stations, parking", defaultWeight: 0.5 },
@@ -161,7 +161,7 @@ export function LocationPanel({ startupId, canWrite }: { startupId: string; canW
         setAreas((typed) => (typed.some((a) => a.trim()) ? typed : [...wanted, ...typed.slice(wanted.length)]));
         const { signals: suggested, description: idea } = await api.suggestSignals(startupId);
         if (!touched.current) setDescription(idea ?? "");
-        setSignals((now) => (Object.values(now).some((x) => x.length) ? now : suggested));
+        setSignals((now) => (Object.values(now).some((x) => x.length) ? now : { ...EMPTY_SIGNALS, ...suggested }));
       },
     ).catch(() => undefined);
   }, [startupId, loadSaved]);
@@ -204,13 +204,13 @@ export function LocationPanel({ startupId, canWrite }: { startupId: string; canW
       const r = await api.suggestSignals(startupId, text);
       if (Object.values(r.signals).every((s) => s.length === 0)) {
         setMessage(t("No place kinds could be suggested from that description. Choose them yourself below."));
-      } else setSignals(r.signals);
+      } else setSignals({ ...EMPTY_SIGNALS, ...r.signals });
     });
   const open = (n: string) =>
     run(async () => {
       const s = await api.getSavedSearch(startupId, n);
       setName(n);
-      setSignals(s.request.signals);
+      setSignals({ ...EMPTY_SIGNALS, ...s.request.signals });
       setRadius(s.request.radius_m);
       setWeights(s.request.weights);
       setNotes(s.request.competitor_notes);

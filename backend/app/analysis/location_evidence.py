@@ -34,7 +34,7 @@ DEFAULT_WEIGHTS = {
     "access": 0.5,
     "suppliers": 0.5,
     "competitors": -1.0,
-    "substitutes": -0.25,
+    "substitutes": -0.5,
 }
 
 MEASUREMENT_NOTE = (
