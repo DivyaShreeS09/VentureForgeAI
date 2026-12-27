@@ -183,3 +183,12 @@ conditions differed, so how much of the drop at 220 objects comes from the redes
   viruses. Investor packs copy finance figures at approval time; later edits stay private.
 - No email service (recovery uses a one-time code), a single free API instance, no load test.
 - The logo's source file gives an emblem about 680 px wide, so very large displays would soften it.
+
+## Funding, pitch deck and café fixes (28 Dec 2026, local branch)
+
+- Finance records carry `opening_cash_confirmed`: a 0 counts as no funds only when confirmed, so
+  earlier saved zeros read as "Funding not yet confirmed". Deck slides carry `written`.
+- Research > Publications opens its own tab. Café layouts add planting when the description asks.
+- Pitch decks show a design picture, money charts and milestone progress.
+- Checked: related backend suites, frontend tests, build, founder journey. The full backend suite
+  was not rerun after the funding change.
