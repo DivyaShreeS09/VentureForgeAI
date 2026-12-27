@@ -172,7 +172,7 @@ def system_prompt(preferences: dict) -> str:
         "it is not saved, say in one sentence that they have not told you yet.\n"
         "- Asked what you can do, answer in two sentences: you answer from the saved plan, "
         "calculate costs and break-even, research an area, and draft designs and tasks for "
-        "approval.\n"
+        "approval. Never say this unless asked.\n"
         "- To explain a term or an idea, explain it in plain words; ask for the venture's "
         "numbers only when asked to calculate.\n"
         "- Be honest. Never promise profit, funding or success. Say when you are unsure.\n"
@@ -945,7 +945,11 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                 # Whether money is enough, buy or rent, and where to start are decided
                 # by code, so the model cannot guess them.
                 decided = False
-                if not edited and not awaiting:
+                if refusal := verdicts.claim(turn.text, _script_of(turn.text)):
+                    edited, statement, decided = refusal, None, True
+                    reply_parts[:] = [refusal]
+                    yield {"type": "replace", "text": refusal}
+                elif not edited and not awaiting:
                     language = _script_of(turn.text)
                     if saved:
                         result = planning.finance_view(db, conversation.startup_id)
@@ -1094,6 +1098,11 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                         "code": "empty_reply",
                         "message": "The model gave no answer this time. Please ask again.",
                     }
+                # Some hosted models leak their own channel markers into the text.
+                if "<|channel" in reply or "<channel|>" in reply:
+                    reply = re.sub(r"<\|?channel\|?>(?:thought)?", "", reply).strip()
+                    reply_parts[:] = [reply]
+                    yield {"type": "replace", "text": reply}
                 # Validate: money figures in the reply must trace to the user or a tool.
                 if reply and not decided:
                     texts = _supplied_texts(db, conversation, records)

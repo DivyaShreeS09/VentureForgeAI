@@ -40,3 +40,17 @@ def test_first_step_and_break_even_are_said_in_the_founders_language():
 
 def _plain(text: str) -> str:
     return text.replace("₹", "Rs ")
+
+
+def test_prices_written_before_their_words_and_unproven_claims():
+    said = verdicts.rent_or_buy(
+        "It costs 18000 to buy or 1500 a month to rent. Which?", None
+    )
+    assert "12 months" in said and "1,500" in said
+    for text in (
+        "Put on the label that it cures eczema.",
+        "Tell investors it is government approved.",
+    ):
+        assert verdicts.claim(text, None).startswith("I won't write that")
+    assert verdicts.claim("How do I get FSSAI approved?", None) is None
+    assert verdicts.claim("Write a post about our soap.", None) is None

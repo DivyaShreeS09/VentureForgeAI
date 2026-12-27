@@ -33,8 +33,17 @@ _START = re.compile(
     re.IGNORECASE,
 )
 
+# Asking for wording that states something as proven: a cure, a certificate, a guarantee.
+_CLAIM = re.compile(
+    r"\b(?:put|write|print|say|saying|tell|add|claim|mention|advertise|label)\b.{0,80}?"
+    r"\b(?:cures?|heals?|prevents?|treats? [a-z]|clinically|(?:government|govt|fda|fssai)"
+    r"[- ](?:approved|certified)|guaranteed|100% safe)",
+    re.IGNORECASE | re.DOTALL,
+)
+
 _WORDS = {
     "English": {
+        "claim": "I won't write that: nothing recorded here proves it, and a false health, approval or guarantee claim can break the law and harm people. Say only what you can show, such as what it is made of. If you hold a licence or test report, add it under Evidence and quote it exactly.",
         "no_cost": "I can't tell you yet: what it will cost is not recorded, so no "
         "amount can be called enough.",
         "get": "To find out, list what you must buy or rent in Procurement, get two "
@@ -56,6 +65,7 @@ _WORDS = {
         "break_even": "You need {units} sales a month to cover your monthly costs.",
     },
     "Hindi": {
+        "claim": "मैं यह नहीं लिखूँगा: इसका कोई प्रमाण दर्ज नहीं है, और इलाज, मंज़ूरी या गारंटी का झूठा दावा क़ानून तोड़ सकता है और नुक़सान कर सकता है। वही लिखें जो आप साबित कर सकते हैं। लाइसेंस या जाँच रिपोर्ट हो तो Evidence में जोड़ें।",
         "no_cost": "अभी नहीं बता सकता: इसकी लागत दर्ज नहीं है, इसलिए किसी भी रकम को "
         "काफ़ी नहीं कहा जा सकता।",
         "get": "पता करने के लिए Procurement में ख़रीदने या किराए की चीज़ें लिखें, हर "
@@ -76,6 +86,7 @@ _WORDS = {
         "break_even": "महीने का ख़र्च निकालने के लिए आपको {units} बिक्री चाहिए।",
     },
     "Tamil": {
+        "claim": "இதை நான் எழுத மாட்டேன்: இதற்கு எந்தச் சான்றும் பதிவில் இல்லை. குணமாக்கும், அனுமதி பெற்றது அல்லது உத்தரவாதம் என்ற பொய்யான கூற்று சட்டத்தை மீறலாம், தீங்கும் செய்யலாம். நிரூபிக்க முடிவதை மட்டும் எழுதுங்கள். உரிமம் அல்லது சோதனை அறிக்கை இருந்தால் Evidence-இல் சேர்க்கவும்.",
         "no_cost": "இப்போது சொல்ல முடியாது: இதற்கு எவ்வளவு செலவாகும் என்று பதிவு "
         "இல்லை, அதனால் எந்தத் தொகையும் போதும் என்று சொல்ல முடியாது.",
         "get": "தெரிந்துகொள்ள, வாங்க அல்லது வாடகைக்கு எடுக்க வேண்டியவற்றை Procurement "
@@ -100,6 +111,7 @@ _WORDS = {
         "break_even": "மாதச் செலவை ஈடுகட்ட மாதம் {units} விற்பனை வேண்டும்.",
     },
     "Telugu": {
+        "claim": "నేను ఇది రాయను: దీనికి ఎలాంటి ఆధారం నమోదు కాలేదు. నయం చేస్తుందని, ఆమోదం ఉందని లేదా హామీ ఇస్తున్నామని తప్పుడు వాదన చేయడం చట్ట విరుద్ధం కావచ్చు, హాని చేయవచ్చు. నిరూపించగలిగేది మాత్రమే రాయండి. లైసెన్స్ లేదా పరీక్ష నివేదిక ఉంటే Evidence లో చేర్చండి.",
         "no_cost": "ఇప్పుడే చెప్పలేను: దీనికి ఎంత ఖర్చవుతుందో నమోదు కాలేదు, కాబట్టి "
         "ఏ మొత్తమూ సరిపోతుందని చెప్పలేం.",
         "get": "తెలుసుకోవడానికి, కొనాల్సినవి లేదా అద్దెకు తీసుకోవాల్సినవి Procurementలో "
@@ -128,6 +140,10 @@ def _words(language: str | None) -> dict:
     return _WORDS.get(language or "English", _WORDS["English"])
 
 
+def claim(text: str, language: str | None) -> str | None:
+    return _words(language)["claim"] if _CLAIM.search(text) else None
+
+
 def rent_or_buy(text: str, language: str | None) -> str | None:
     """Only when the message gives both prices and how often rent is paid."""
     buy, rent = _BUY.search(text), _RENT.search(text)
@@ -144,7 +160,15 @@ def rent_or_buy(text: str, language: str | None) -> str | None:
         word: next((v for at, v in amounts if at > m.start()), None)
         for word, m in (("buy", buy), ("rent", rent))
     }
-    each = _EACH.search(text, rent.start())
+    start = rent.start()
+    if not after["buy"] or not after["rent"] or after["buy"] == after["rent"]:
+        # "18000 to buy or 1500 a month to rent": each price comes before its word.
+        after = {
+            word: next((v for at, v in reversed(amounts) if at < m.start()), None)
+            for word, m in (("buy", buy), ("rent", rent))
+        }
+        start = buy.end()
+    each = _EACH.search(text, start)
     if not after["buy"] or not after["rent"] or after["buy"] == after["rent"]:
         return None
     unit = each.group(1).lower() if each else ""
