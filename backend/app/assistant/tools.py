@@ -225,6 +225,10 @@ class AreaEvidenceInput(BaseModel):
         default_factory=list,
         description="Kinds of place that compete with this venture",
     )
+    substitutes: list[CategoryId] = Field(
+        default_factory=list,
+        description="Places that do not sell the same but can take the same spend",
+    )
     demand: list[CategoryId] = Field(
         default_factory=list, description="Places that bring this venture its customers"
     )
@@ -618,6 +622,11 @@ def _area_evidence(ctx: ToolContext, args: AreaEvidenceInput) -> ToolOutput:
     chosen["competitors"] = (
         categories.suggest_roles(ctx.user_text)["competitors"] or chosen["competitors"]
     )
+    chosen["substitutes"] = chosen["substitutes"] or [
+        c
+        for c in categories.suggest_roles(ctx.user_text).get("substitutes", [])
+        if not any(c in ids for ids in chosen.values())
+    ]
     if not any(chosen.values()):
         startup = ctx.db.get(Startup, ctx.startup_id)
         chosen = guidance.place_kinds(ctx.db, startup)["signals"]

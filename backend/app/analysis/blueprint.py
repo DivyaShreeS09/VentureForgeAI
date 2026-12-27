@@ -208,6 +208,7 @@ def _map_block(searches: list[dict]) -> list[dict]:
                 )
                 for role, words in (
                     ("competitors", "competitors"),
+                    ("substitutes", "indirect competitors"),
                     ("complements", "complementary businesses"),
                     ("demand", "customer sources"),
                     ("suppliers", "suppliers"),

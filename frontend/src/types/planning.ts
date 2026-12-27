@@ -125,10 +125,11 @@ export interface ProcurementResult {
   note: string;
 }
 
-export type Role = "competitors" | "complements" | "demand" | "access" | "suppliers";
+export type Role = "competitors" | "substitutes" | "complements" | "demand" | "access" | "suppliers";
 
 export interface Signals {
   competitors: string[];
+  substitutes: string[];
   complements: string[];
   demand: string[];
   access: string[];

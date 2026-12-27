@@ -265,7 +265,19 @@ _NAME_SAYS = {
 }
 _FOOD_AMENITIES = {"cafe", "restaurant", "fast_food"}
 
-ROLES = ("competitors", "complements", "demand", "access", "suppliers")
+ROLES = ("competitors", "substitutes", "complements", "demand", "access", "suppliers")
+# Places that do not sell the same thing but can take the same spend.
+_SUBSTITUTES: dict[str, tuple[str, ...]] = {
+    "cafe": ("tea_shop", "bakery", "fast_food", "ice_cream"),
+    "restaurant": ("fast_food", "food_court", "caterer"),
+    "bakery": ("confectionery", "supermarket"),
+    "tea_shop": ("cafe", "ice_cream"),
+    "gym": ("park", "sports"),
+    "clothes": ("tailor", "mall"),
+    "florist": ("gift_toys",),
+    "tutoring": ("library",),
+    "laundry": (),
+}
 Role = Literal["competitors", "complements", "demand", "access", "suppliers"]
 
 assert set(get_args(CategoryId)) == set(CATEGORIES), "CategoryId and CATEGORIES differ"
@@ -505,10 +517,14 @@ def suggest_roles(
             if c not in taken
         ]
 
-    return {
+    roles = {
         "competitors": competitors,
         "complements": near(0),
         "demand": demand or list(_DEFAULT_DEMAND),
         "access": [] if software_only else list(_DEFAULT_ACCESS),
         "suppliers": ["wholesale", "industrial"] if manufactures else near(1),
     }
+    used = {c for chosen in roles.values() for c in chosen}
+    substitutes = (s for c in competitors for s in _SUBSTITUTES.get(c, ()))
+    roles["substitutes"] = [s for s in dict.fromkeys(substitutes) if s not in used]
+    return roles

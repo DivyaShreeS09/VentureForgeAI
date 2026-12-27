@@ -21,6 +21,7 @@ const PlacesMap = lazy(() => import("./PlacesMap"));
 
 const ROLES: { id: Role; label: string; help: string; defaultWeight: number }[] = [
   { id: "competitors", label: "Competitors", help: "Places that sell what you would sell", defaultWeight: -1 },
+  { id: "substitutes", label: "Indirect competitors", help: "Places that could take the same spend", defaultWeight: -0.25 },
   { id: "demand", label: "Where customers are", help: "Colleges, offices, homes, anything that brings your customers", defaultWeight: 1 },
   { id: "complements", label: "Complementary businesses", help: "Places that bring customers to your kind of business", defaultWeight: 0.5 },
   { id: "access", label: "Transport and access", help: "Bus stops, stations, parking", defaultWeight: 0.5 },
@@ -71,7 +72,7 @@ function PreferenceFields({ value, onChange }: { value: Preferences; onChange: (
 
 const RADII = [500, 1000, 1500, 2500, 5000];
 const metres = (m: number) => (m >= 1000 ? `${Math.round(m / 100) / 10} km` : `${m} m`);
-const EMPTY_SIGNALS: Signals = { competitors: [], complements: [], demand: [], access: [], suppliers: [] };
+const EMPTY_SIGNALS: Signals = { competitors: [], substitutes: [], complements: [], demand: [], access: [], suppliers: [] };
 
 function RolePicker({
   role,

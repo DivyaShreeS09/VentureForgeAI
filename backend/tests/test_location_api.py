@@ -291,6 +291,7 @@ def test_categories_and_suggestions_come_from_fixed_lists(client):
     assert {"id": "cafe", "label": "Cafe"} in listed["categories"]
     assert listed["roles"] == [
         "competitors",
+        "substitutes",
         "complements",
         "demand",
         "access",
@@ -300,6 +301,11 @@ def test_categories_and_suggestions_come_from_fixed_lists(client):
         url(sid, "suggest"), json={"description": "a bakery near a college"}
     ).json()
     assert suggestion["signals"]["competitors"] == ["bakery"]
+    cafe = client.post(url(sid, "suggest"), json={"description": "a cafe"}).json()
+    # Indirect competitors never repeat a kind already used for something else.
+    assert "tea_shop" in cafe["signals"]["substitutes"]
+    assert "bakery" not in cafe["signals"]["substitutes"]
+    assert "bakery" in cafe["signals"]["suppliers"]
     nothing = client.post(
         url(sid, "suggest"), json={"description": "interplanetary freight"}
     ).json()

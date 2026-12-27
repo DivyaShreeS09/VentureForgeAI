@@ -7,6 +7,8 @@ import type { OptionKind, ProcurementDocument, ProcurementItem, ProcurementOptio
 import { Field, Notice, describeError, downloadText, inputClass, inr, toCsv } from "./ui";
 
 const newOption = (): ProcurementOption => ({ kind: "new", unit_price: 0, deposit: 0, delivery: 0, supplier: "", source: "estimate" });
+/** Rows shown before "Show all": long lists open on what still needs a price. */
+const FIRST_ROWS = 8;
 const newItem = (): ProcurementItem => ({ name: "", quantity: 1, essential: true, options: [newOption()], chosen: null });
 
 type Costed = ProcurementResult["items"][number];
@@ -31,6 +33,8 @@ export function ProcurementPanel({ startupId, canWrite: mayWrite }: { startupId:
   const [notice, setNotice] = useState<string | null>(null);
   // Saved items fold to one line, where the price can be typed; a newly added item opens.
   const [closed, setClosed] = useState<Set<number>>(new Set());
+  // Fixed when the list loads, so a row does not jump away while its price is typed.
+  const [first, setFirst] = useState<Set<number> | null>(null);
   const fold = (i: number, shut: boolean) =>
     setClosed((prev) => (prev.has(i) === shut ? prev : new Set(shut ? [...prev, i] : [...prev].filter((x) => x !== i))));
 
@@ -45,6 +49,9 @@ export function ProcurementPanel({ startupId, canWrite: mayWrite }: { startupId:
       setDoc(view.document);
       setClosed(new Set(view.document.items.keys()));
       setResult(view.result);
+      const unpriced = view.document.items.map((it) => !it.options.some((o) => o.unit_price > 0));
+      const order = [...unpriced.keys()].sort((a, b) => Number(unpriced[b]) - Number(unpriced[a]) || a - b);
+      setFirst(order.length > FIRST_ROWS ? new Set(order.slice(0, FIRST_ROWS)) : null);
       setSaved(view.saved?.version ?? null);
     } catch (e) {
       setError(describeError(e));
@@ -150,7 +157,7 @@ export function ProcurementPanel({ startupId, canWrite: mayWrite }: { startupId:
           </p>
         )}
         {doc.items.map((item, i) => (
-          <div key={i} className="relative">
+          <div key={i} className={first && !first.has(i) ? "hidden" : "relative"}>
           <details open={!closed.has(i)} onToggle={(e) => fold(i, !e.currentTarget.open)} className="group space-y-3 rounded-forge-lg metal-panel px-4 py-1 open:pb-4">
             <summary className="flex min-h-[48px] cursor-pointer items-center pr-44 text-forge-2 text-forge-text sm:pr-80">
               <span className="flex min-w-0 items-center gap-3">
@@ -170,7 +177,7 @@ export function ProcurementPanel({ startupId, canWrite: mayWrite }: { startupId:
                 <input type="checkbox" disabled={!canWrite} checked={item.essential} onChange={(e) => setItem(i, { essential: e.target.checked })} />
                 {t("Essential")}
               </label>
-              <Button variant="ghost" type="button" disabled={!canWrite} onClick={() => { setDoc((d) => ({ ...d, items: d.items.filter((_, j) => j !== i) })); setClosed((prev) => new Set([...prev].filter((x) => x !== i).map((x) => (x > i ? x - 1 : x)))); }}>{t("Remove item")}</Button>
+              <Button variant="ghost" type="button" disabled={!canWrite} onClick={() => { setFirst(null); setDoc((d) => ({ ...d, items: d.items.filter((_, j) => j !== i) })); setClosed((prev) => new Set([...prev].filter((x) => x !== i).map((x) => (x > i ? x - 1 : x)))); }}>{t("Remove item")}</Button>
             </div>
             {item.options.map((o, k) => (
               <div key={k} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1.1fr_1fr_1fr_1.1fr_1.3fr_auto]">
@@ -235,8 +242,11 @@ export function ProcurementPanel({ startupId, canWrite: mayWrite }: { startupId:
           </div>
           </div>
         ))}
+        {first && doc.items.length > first.size && (
+          <Button variant="ghost" type="button" onClick={() => setFirst(null)}>{t("Show all")} ({doc.items.length})</Button>
+        )}
         <div className="flex flex-wrap items-end justify-between gap-3 pt-2">
-          <Button variant="secondary" type="button" disabled={!canWrite} onClick={() => setDoc((d) => ({ ...d, items: [...d.items, newItem()] }))}>{t("Add an item")}</Button>
+          <Button variant="secondary" type="button" disabled={!canWrite} onClick={() => { setFirst(null); setDoc((d) => ({ ...d, items: [...d.items, newItem()] })); }}>{t("Add an item")}</Button>
           <Field label={t("Compare over (months)")}>
             <input type="number" min={1} max={60} className={`${inputClass} w-24`} disabled={!canWrite} value={doc.horizon_months} onChange={(e) => setDoc({ ...doc, horizon_months: Number(e.target.value) })} />
           </Field>
@@ -244,7 +254,7 @@ export function ProcurementPanel({ startupId, canWrite: mayWrite }: { startupId:
       </div>
       {result && (
         <div className="space-y-4 lg:sticky lg:top-6" aria-live="polite">
-          {result.needs_a_quote.length > 0 && <Notice tone="warn">{t("Needs a price")}: {result.needs_a_quote.join(", ")}.</Notice>}
+          {result.needs_a_quote.length > 0 && <Notice tone="warn">{t("Needs a price")}: {result.needs_a_quote.slice(0, 4).join(", ")}{result.needs_a_quote.length > 4 ? ` +${result.needs_a_quote.length - 4}` : ""}.</Notice>}
           {chosen.length > 0 && <Panel title={t("Where the money goes")}><UpfrontBars rows={chosen} /></Panel>}
           {chosen.some((r) => r.rent_vs_buy) && (
             <Panel title={t("Rent or buy")}>
@@ -277,10 +287,13 @@ function Subtotal({ costed }: { costed?: Costed }) {
 /** Each chosen item's up-front cost as a share of the largest, so the heavy items stand out. */
 function UpfrontBars({ rows }: { rows: ProcurementResult["items"] }) {
   const { t } = useLanguage();
+  const [all, setAll] = useState(false);
   const top = Math.max(1, ...rows.map((r) => r.chosen!.upfront));
+  const ranked = [...rows].sort((a, b) => b.chosen!.upfront - a.chosen!.upfront);
   return (
+    <>
     <ul className="space-y-1.5" aria-label={t("Up-front cost by item")}>
-      {rows.map((r) => (
+      {(all ? ranked : ranked.slice(0, 5)).map((r) => (
         <li key={r.name} className="grid grid-cols-[minmax(0,8rem)_1fr_auto] items-center gap-2 text-forge-1">
           <span className="truncate text-forge-text-secondary" title={`${t(r.chosen!.kind)} · ${t(r.chosen_by === "the person" ? "your choice" : "lowest total cost")}`}>{r.name} <span className="text-forge-text-tertiary">· {t(r.chosen!.kind)}</span></span>
           <span className="h-2 rounded-full bg-forge-text/[.08]">
@@ -290,5 +303,7 @@ function UpfrontBars({ rows }: { rows: ProcurementResult["items"] }) {
         </li>
       ))}
     </ul>
+    {ranked.length > 5 && <Button variant="ghost" type="button" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t("Show fewer") : `${t("Show all")} (${ranked.length})`}</Button>}
+    </>
   );
 }

@@ -20,6 +20,7 @@ from app.geo import categories
 
 ROLE_TITLES = {
     "competitors": "mapped competitors",
+    "substitutes": "mapped indirect competitors",
     "complements": "mapped complementary businesses",
     "demand": "mapped customer sources",
     "access": "mapped transport and access points",
@@ -33,6 +34,7 @@ DEFAULT_WEIGHTS = {
     "access": 0.5,
     "suppliers": 0.5,
     "competitors": -1.0,
+    "substitutes": -0.25,
 }
 
 MEASUREMENT_NOTE = (
@@ -65,6 +67,7 @@ class Signals(BaseModel):
     """Which map categories play which part for this venture."""
 
     competitors: list[str] = Field(default_factory=list)
+    substitutes: list[str] = Field(default_factory=list)
     complements: list[str] = Field(default_factory=list)
     demand: list[str] = Field(default_factory=list)
     access: list[str] = Field(default_factory=list)
