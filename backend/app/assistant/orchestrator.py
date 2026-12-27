@@ -806,7 +806,7 @@ _MULTIPLIER = {
 }
 _FIGURE = re.compile(
     r"(?P<cur>₹|(?<![a-z])rs\.?|(?<![a-z])inr)?[ \t]*(?P<num>\d(?:[\d,]*\d)?(?:\.\d+)?)\s*"
-    r"(?P<unit>crores?|cr|lakhs?|lacs?|thousand|k)?\b",
+    r"(?P<unit>crores?|cr|lakhs?|lacs?|thousand|k|rupees?)?\b",
     re.IGNORECASE,
 )
 # How far a figure may be from a supplied one and still count as the same number: rounding

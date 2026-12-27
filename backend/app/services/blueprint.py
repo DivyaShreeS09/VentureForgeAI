@@ -266,6 +266,10 @@ def gather(db: Session, startup: Startup) -> dict:
         "designs": _designs(db, sid),
         "finance": finance,
         "ideas": ideas.current(db, sid),
+        "growth": ((analysis.strategic_opportunity if analysis else None) or {}).get(
+            "future_expansion"
+        )
+        or [],
         "units_per_month": units,
         "procurement": planning.procurement_result(procured) if procured else None,
         "plan": plan,

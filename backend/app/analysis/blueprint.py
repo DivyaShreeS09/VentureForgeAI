@@ -175,6 +175,16 @@ def _worth(r: dict) -> dict:
                 "finance",
             ),
             _block(
+                "Where it could grow",
+                [
+                    say(x["opportunity"], "suggestion", x.get("reason", ""))
+                    for x in r.get("growth", [])[:3]
+                ],
+                "",
+                "",
+                optional=True,
+            ),
+            _block(
                 "Ways to improve it",
                 [
                     say(x["idea"], "suggestion", f"{x['why']} Check: {x['test']}")

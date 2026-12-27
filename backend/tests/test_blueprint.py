@@ -1,11 +1,14 @@
 """The Blueprint: read from saved records, labelled by where each statement comes from."""
 
+import asyncio
+import json
 import uuid
 from datetime import UTC, datetime
 
 from app.analysis.financial_model import rupees_text
 from app.models.assistant import VentureFact
-from app.services import blueprint
+from app.models.startup import Startup
+from app.services import blueprint, ideas
 from test_support import share, venture
 from tests.test_planning_api import url
 
@@ -202,3 +205,32 @@ def test_setbacks_and_cheaper_routes_come_from_the_founders_own_figures(client):
     assert "buying used needs ₹25,000" in other and "₹60,000" in other
     assert "still missing" in block(view, "If money is short")["statements"][-1]["text"]
 
+
+
+def test_ideas_with_figures_nobody_gave_are_dropped(client, db_session):
+    class Model:
+        async def complete_json(self, messages, schema):
+            item = {"idea": "Sell filter coffee early", "why": "Commuters pass by"}
+            made_up = {"idea": "Raise the price", "why": "It adds 40,000 rupees"}
+            lesson = {"topic": "Food licence", "why": "Needed to sell", "how": "Ask the food office"}
+            return json.dumps(
+                {
+                    "improvements": [
+                        {**item, "test": "Count early walkers"},
+                        {**made_up, "test": "Ask ten buyers first"},
+                    ],
+                    "to_learn": [lesson],
+                }
+            )
+
+    sid = venture(client)
+    startup = db_session.get(Startup, uuid.UUID(sid))
+    asyncio.run(
+        ideas.write(db_session, startup, Model(), "No records.", startup.owner_id)
+    )
+    db_session.commit()
+    view = client.get(url(sid, "blueprint")).json()
+    shown = block(view, "Ways to improve it")["statements"]
+    assert [s["text"] for s in shown] == ["Sell filter coffee early"]
+    assert shown[0]["basis"] == "suggestion"
+    assert [s["title"] for s in view["document"]["deck"]]
