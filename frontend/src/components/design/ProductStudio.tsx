@@ -36,6 +36,9 @@ function save(name: string, text: string, type: string) {
   URL.revokeObjectURL(url);
 }
 
+/* These three size the largest single part, which can be smaller than the whole product. */
+const PARAMETER: Record<string, string> = { width: "Widest part", depth: "Deepest part", height: "Tallest part" };
+
 function PartInspector({ part, product, readOnly, onChange }: { part: Part; product: Product; readOnly: boolean; onChange: (c: Partial<Part>) => void }) {
   const { t } = useLanguage();
   const bad = part.size.map((s) => { try { return evaluate(s, product.parameters) <= 0; } catch { return true; } });
@@ -348,9 +351,9 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
                     </>
                   ) : (
                     <>
-                      <p className="text-forge-1 text-forge-text-tertiary">{t("Use these names in size formulas. Changing one resizes every part that uses it.")}</p>
+                      <p className="text-forge-1 text-forge-text-tertiary">{t("These size single parts; changing one resizes every part that shares it. The size of the whole product is shown under the model.")}</p>
                       {Object.entries(product.parameters).map(([name, value]) => (
-                        <label key={name} className="flex items-center justify-between gap-2 text-forge-2">{name} (mm)
+                        <label key={name} className="flex items-center justify-between gap-2 text-forge-2">{PARAMETER[name] ? t(PARAMETER[name]) : name} (mm)
                           <input type="number" min={0.1} className={`${inputClass} max-w-[8rem]`} value={value} disabled={readOnly} onChange={(e) => { const v = Number(e.target.value); if (v > 0) change((p) => ({ ...p, parameters: { ...p.parameters, [name]: v } })); }} />
                         </label>
                       ))}

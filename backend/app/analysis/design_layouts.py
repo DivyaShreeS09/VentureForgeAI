@@ -15,11 +15,13 @@ from app.analysis.design_scene import (
     Scene,
     SceneObject,
     Zone,
+    _replace_with_load,
     add_tables_for_two,
     check,
     corners,
     door_rect,
     errors,
+    find_spot,
     polygons_overlap,
 )
 
@@ -718,6 +720,66 @@ RECIPES = {
     "classroom": _classroom,
     "generic": _generic,
 }
+
+
+# What a person would stand against a wall; tables, seats and counters stay where they are.
+_BY_THE_WALL = {
+    "shelf_wall", "rack", "cabinet", "fridge", "display_fridge", "freezer", "oven",
+    "range", "sink", "workbench",
+}  # fmt: skip
+
+
+def arrange(scene: Scene) -> tuple[Scene, list[str]]:
+    """Tidy a room: storage and appliances against the nearest wall, then anything that
+    overlaps, blocks a door or cannot be reached to the closest place where it does not.
+    Returns the new scene and what moved."""
+    new = scene.model_copy(deep=True)
+    room, moved = new.room, []
+
+    def against_wall(x: float, z: float, o: SceneObject, rotation: float) -> bool:
+        w, d = (o.w, o.d) if rotation % 180 == 0 else (o.d, o.w)
+        gap = min(x - w / 2, room.width - x - w / 2, z - d / 2, room.depth - z - d / 2)
+        return gap <= 0.15
+
+    def move(o: SceneObject, near: tuple[float, float], to_wall: bool) -> None:
+        rest = new.model_copy(update={"objects": [x for x in new.objects if x is not o]})
+        known = errors(check(rest))
+
+        def fits(x: float, z: float, rotation: float) -> bool:
+            if to_wall and not against_wall(x, z, o, rotation):
+                return False
+            there = o.model_copy(update={"x": x, "z": z, "rotation": rotation})
+            trial = rest.model_copy(update={"objects": [*rest.objects, there]})
+            return not errors(check(trial)) - known
+
+        spot = find_spot(rest, o.w, o.d, near, o.elevation, o.h, accept=fits)
+        if spot:
+            x, z, rotation = spot
+            after = o.model_copy(
+                update={"x": round(x, 3), "z": round(z, 3), "rotation": rotation}
+            )
+            _replace_with_load(new, after)
+            moved.append(o.label or o.asset)
+
+    for o in [o for o in new.objects if o.asset in _BY_THE_WALL]:
+        if against_wall(o.x, o.z, o, o.rotation):
+            continue
+        sides = (o.x, room.width - o.x, o.z, room.depth - o.z)
+        near = ((0, o.z), (room.width, o.z), (o.x, 0), (o.x, room.depth))
+        move(o, near[sides.index(min(sides))], True)
+    for _ in range(20):
+        wrong = [i for i in check(new) if i.severity == "error"]
+        if not wrong:
+            break
+        ids = [i for i in wrong[0].ids if any(o.id == i for o in new.objects)]
+        if not ids:
+            break
+        o = next(o for o in new.objects if o.id == ids[-1])
+        before = len(moved)
+        move(o, (o.x, o.z), False)
+        if len(moved) == before:
+            break
+    return new, moved
 
 
 def repair(scene: Scene) -> list[str]:

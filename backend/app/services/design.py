@@ -225,6 +225,14 @@ def propose_layout(
         list(brief.include),
         brief.min_aisle_m,
     )
+    named = named_objects(instruction)
+    if info["venue"] == "generic" and (named or unknown_objects(instruction)):
+        # The general recipe's shelving and counter belong to a shop, not to every room.
+        scene.objects = [
+            o
+            for o in scene.objects
+            if o.asset not in ("shelf_wall", "counter") or o.asset in named
+        ]
     scene, no_room = _with_named_objects(scene, instruction)
     scene, stand_ins = _with_stand_ins(scene, instruction)
     current = current_scene(db, startup_id)
@@ -252,6 +260,27 @@ def propose_layout(
         applied=[f"Laid out a {info['venue']} of {sides[0]:g} x {sides[1]:g} m"],
         refused=[],
         notes=notes,
+    )
+
+
+def propose_arrangement(db: Session, startup_id: uuid.UUID, user: User) -> dict:
+    """The saved room, tidied, waiting for approval like any other suggestion."""
+    current = current_scene(db, startup_id)
+    if current is None:
+        raise ValueError("Save a design first; there is nothing to arrange.")
+    scene, moved = design_layouts.arrange(current[0])
+    if not moved:
+        raise ValueError("Nothing needs moving: everything is already in place.")
+    return store_proposal(
+        db,
+        startup_id,
+        user,
+        scene,
+        kind="operations",
+        instruction="Arrange the room",
+        applied=[f"Moved {', '.join(moved)}"],
+        refused=[],
+        notes="Storage and appliances go to the walls; overlaps are cleared.",
     )
 
 

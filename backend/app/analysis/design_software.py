@@ -1083,7 +1083,7 @@ def starter(brief: Brief) -> SoftwareDoc:
     doc.navigation = Navigation(
         kind="tabs" if brief.platform == "mobile" else "top", items=items
     )
-    for name in names[:3]:
+    for name in names[:10]:  # the most journeys a design holds
         end = done if name in entries else detail if name in browse else None
         steps = [home.id, pages[name].id, *([end.id] if end else [])]
         doc.journeys.append(Journey(id=_next(doc, "journey"), name=name, steps=steps))

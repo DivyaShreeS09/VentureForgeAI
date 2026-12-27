@@ -6,6 +6,7 @@ import pathlib
 
 import pytest
 from app.analysis import design_layouts as layouts
+from app.analysis import design_product, design_software
 from app.analysis import design_scene as ds
 
 CASES = json.loads(
@@ -416,3 +417,40 @@ def test_things_the_library_cannot_draw_are_shown_as_labelled_stand_ins_or_named
     assert [o.label for o in scene.objects].count("Grooming table") == 2
     assert "drawn as a workbench" in note and "add them yourself: drying corner" in note
 
+
+
+def test_arranging_puts_storage_on_a_wall_and_clears_overlaps():
+    scene, _ = layouts.generate("generic", 6, 5)
+    scene.objects = []
+    plan = layouts.Plan(scene)
+    plan.put("fridge", 3, 2.5)
+    plan.put("table_2", 3, 2.5)
+    tidy, moved = layouts.arrange(scene)
+    assert moved
+    assert not ds.errors(ds.check(tidy))
+    fridge = next(o for o in tidy.objects if o.asset == "fridge")
+    edge = min(fridge.x, fridge.z, 6 - fridge.x, 5 - fridge.z)
+    assert edge <= 0.55
+    assert scene.objects[0].x == 3  # the saved room is not changed until approved
+
+
+def test_two_parts_drafted_in_one_place_are_moved_apart():
+    product = design_product.Product(name="Cart")
+    base = design_product.Part(id="p1", name="Deck", shape="box", size=[1000, 50, 500])
+    lid = {"shape": "box", "size": [200, 200, 200], "parent": "p1", "side": "top"}
+    product.parts = [
+        base,
+        design_product.Part(id="p2", name="Box", **lid),
+        design_product.Part(id="p3", name="Bin", **lid),
+    ]
+    assert design_product._overlapping(product)
+    design_product._settle(product)
+    assert not design_product._overlapping(product)
+    assert not design_product._loose(product)
+
+
+def test_every_feature_of_an_app_gets_a_journey():
+    features = ["Book a slot", "See the queue", "Pay", "Rate a visit", "Read reports"]
+    brief = design_software.Brief(name="Queue", kind="generic", features=features)
+    doc = design_software.starter(brief)
+    assert [j.name for j in doc.journeys] == features

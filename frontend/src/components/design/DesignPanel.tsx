@@ -273,6 +273,7 @@ export function DesignPanel({ startupId, canWrite, switcher }: { startupId: stri
               <button type="button" className={quietButton} disabled={readOnly || !history?.past.length} onClick={() => setHistory((h) => h && undo(h))}>{t("Undo")}</button>
               <button type="button" className={quietButton} disabled={readOnly || !history?.future.length} onClick={() => setHistory((h) => h && redo(h))}>{t("Redo")}</button>
               {canWrite && <button type="button" className={primaryButton} disabled={busy || previewing || !dirty} onClick={save}>{t("Save design")}</button>}
+              {canWrite && <button type="button" className={quietButton} disabled={busy || previewing || dirty || !savedScene} title={dirty ? t("Save your changes first.") : undefined} onClick={() => suggest(() => api.arrangeDesign(startupId))}>{t("Arrange the room")}</button>}
               <span className="text-forge-1 text-forge-text-tertiary" role="status">
                 {notice ?? (previewing ? t("Previewing a suggestion") : dirty ? t("Unsaved changes") : view.saved ? `${t("Saved")} · v${view.saved.version}` : "")}
               </span>

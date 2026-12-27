@@ -165,6 +165,20 @@ async def generate(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
 
 
+@router.post("/arrange")
+def arrange(
+    startup_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+) -> dict:
+    require_startup(db, startup_id, user, Access.EDITOR)
+    rate_limit.enforce(db, "design", f"user:{user.id}")
+    try:
+        return design.propose_arrangement(db, startup_id, user)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+
+
 @router.post("/edit")
 async def edit(
     startup_id: uuid.UUID,

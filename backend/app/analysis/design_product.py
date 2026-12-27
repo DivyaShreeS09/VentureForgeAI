@@ -751,11 +751,42 @@ def starter(brief: Brief) -> Product:
     for part in standing:  # down into the tray, not on its rim
         tray = _part(product, part.parent)
         part.at = [0.0, round(-0.6 * float(tray.size[2]), 1), 0.0]
+    _settle(product)
     _name_overall_sizes(product)
     errors = [i.message for i in check(product) if i.severity == "error"]
     if errors:
         raise ValueError(errors[0])
     return product
+
+
+_PLACES = [[x, z] for x in (-1.0, 0.0, 1.0) for z in (-1.0, 0.0, 1.0)]
+
+
+def _settle(product: Product) -> None:
+    """Slide a part that shares its space with another to a place on the same face where
+    fewer parts clash and none comes loose. The faces the draft named are kept."""
+
+    def faults() -> int:
+        return len(_overlapping(product)) + len(_loose(product))
+
+    for _ in range(8):
+        clashes = _overlapping(product)
+        if not clashes:
+            return
+        best = faults()
+        chosen = None
+        for part in clashes[0]:
+            if part.parent is None or part.side in (None, "inside"):
+                continue
+            was = part.slide
+            for slide in _PLACES:
+                part.slide = slide
+                if (found := faults()) < best:
+                    best, chosen = found, (part, slide)
+            part.slide = was
+        if chosen is None:
+            return
+        chosen[0].slide = chosen[1]
 
 
 def _spread(product: Product) -> None:

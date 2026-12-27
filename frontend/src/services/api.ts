@@ -590,6 +590,7 @@ export function generateDesign(id: string, body: { text?: string; brief?: Brief 
 export function editDesign(id: string, instruction: string): Promise<unknown> {
   return request(`/startups/${id}/design/edit`, { method: "POST", ...jsonBody({ instruction }) }, MODEL_TIMEOUT_MS);
 }
+export const arrangeDesign = (id: string) => request<unknown>(`/startups/${id}/design/arrange`, { method: "POST" });
 export function approveDesignProposal(id: string, baseVersion: number): Promise<DesignView> {
   return request(`/startups/${id}/design/proposal/approve`, { method: "POST", ...jsonBody({ base_version: baseVersion }) });
 }
