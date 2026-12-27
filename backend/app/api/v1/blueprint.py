@@ -7,9 +7,16 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import Access, current_user, require_startup
+from app.assistant.llm import (
+    AssistantBusy,
+    ChatModel,
+    ModelUnavailable,
+    get_chat_model,
+    inference_slot,
+)
 from app.database.session import get_db
 from app.models.user import User
-from app.services import blueprint, documents
+from app.services import blueprint, documents, ideas, rate_limit
 
 router = APIRouter(prefix="/startups/{startup_id}", tags=["blueprint"])
 
@@ -40,6 +47,24 @@ def get_blueprint(
     user: User = Depends(current_user),
 ) -> dict:
     return blueprint.view(db, require_startup(db, startup_id, user, Access.VIEWER))
+
+
+@router.post("/blueprint/ideas")
+async def suggest_ideas(
+    startup_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+    model: ChatModel = Depends(get_chat_model),
+) -> dict:
+    startup = require_startup(db, startup_id, user, Access.EDITOR)
+    rate_limit.enforce(db, "design", f"user:{user.id}")
+    try:
+        async with inference_slot():
+            records = blueprint.standing(db, startup_id)
+            await ideas.write(db, startup, model, records, user.id)
+    except (ModelUnavailable, AssistantBusy) as exc:
+        raise HTTPException(503, str(exc)) from exc
+    return blueprint.view(db, startup)
 
 
 @router.post("/blueprint/versions")

@@ -1,0 +1,42 @@
+from app.assistant import verdicts
+
+FINANCE = {
+    "capital": {"total": 500000, "available": 300000},
+    "missing_inputs": [],
+}
+
+
+def test_money_is_never_called_enough_without_a_cost():
+    for text in ("I have 2 lakh. Is that enough?", "Can I afford an app with 30000?"):
+        said = verdicts.affordability(text, None, None)
+        assert "not recorded" in said and "Procurement" in said
+    assert verdicts.affordability("I don't have enough time", None, None) is None
+
+
+def test_money_is_compared_with_the_saved_plan():
+    assert "Rs 2,00,000" in _plain(
+        verdicts.affordability("Is my budget enough?", FINANCE, None)
+    )
+    said = verdicts.affordability("Is 6 lakh enough?", FINANCE, None)
+    assert said.startswith("On your figures, yes")
+    partial = {**FINANCE, "missing_inputs": ["one-time setup costs"]}
+    assert "can't tell" in verdicts.affordability("Is it enough money?", partial, None)
+
+
+def test_buying_and_renting_are_compared_only_with_a_frequency():
+    text = "Compare buying it for 120000 with renting at 9000 per event. 2 events a month."
+    said = _plain(verdicts.rent_or_buy(text, None))
+    assert "Rs 18,000 a month" in said and "about 7 months" in said
+    assert verdicts.rent_or_buy("Buy for 120000 or rent at 9000 per event?", None) is None
+
+
+def test_first_step_and_break_even_are_said_in_the_founders_language():
+    assert verdicts.first_step("what should i do", None).startswith("Start here")
+    assert verdicts.first_step("what should i do about my rent", None) is None
+    assert "வாடிக்கையாளர்" in verdicts.first_step("முதலில் என்ன செய்ய வேண்டும்?", "Tamil")
+    data = {"asked": "break_even", "break_even": {"units_per_month": 20}}
+    assert "20" in verdicts.break_even(data, "Telugu")
+
+
+def _plain(text: str) -> str:
+    return text.replace("₹", "Rs ")

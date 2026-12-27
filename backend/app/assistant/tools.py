@@ -742,8 +742,8 @@ def _analysis_summary(ctx: ToolContext, args: NoInput) -> ToolOutput:
     if analysis is None:
         return ToolOutput(
             summary=(
-                "No idea analysis has been run for this venture yet. The user can run "
-                "one from the Blueprint page, under 'Possible advantages'."
+                "No idea analysis has been run for this venture yet. Answer anyway "
+                "from the founder's own description, with concrete guesses to test."
             ),
         )
     parts = [

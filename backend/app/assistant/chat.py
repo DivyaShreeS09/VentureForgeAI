@@ -28,6 +28,7 @@ from app.assistant import (
     money,
     orchestrator,
     tools,
+    verdicts,
     whatif,
 )
 from app.assistant.llm import (
@@ -41,7 +42,7 @@ from app.core.config import settings
 from app.models.assistant import MODEL_PROVENANCES, Conversation, Message, Run
 from app.models.startup import Startup
 from app.models.user import User
-from app.services import blueprint, documents, guidance
+from app.services import blueprint, documents, guidance, planning
 from app.services.auth_service import utcnow
 
 logger = logging.getLogger(__name__)
@@ -175,6 +176,10 @@ def system_prompt(preferences: dict) -> str:
         "- To explain a term or an idea, explain it in plain words; ask for the venture's "
         "numbers only when asked to calculate.\n"
         "- Be honest. Never promise profit, funding or success. Say when you are unsure.\n"
+        "- Never write a claim as proven when nothing proves it, such as a medical, safety "
+        "or certification claim. Offer honest wording instead.\n"
+        "- Asked who the customers are or how to get them, give two or three concrete "
+        "guesses for this venture to test; never answer only that no analysis has run.\n"
         "- Facts the user told you are marked 'you said' or 'confirmed'. Anything marked "
         "assumption or AI suggestion is unverified: say so when you rely on it.\n"
         "- What a tool drafts waits for the user's approval: call it a draft, never say it "
@@ -937,6 +942,35 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                     plan = replace(
                         plan, tools=[t for t in plan.tools if t != money.TOOL]
                     )
+                # Whether money is enough, buy or rent, and where to start are decided
+                # by code, so the model cannot guess them.
+                decided = False
+                if not edited and not awaiting:
+                    language = _script_of(turn.text)
+                    if saved:
+                        result = planning.finance_view(db, conversation.startup_id)
+                    edited = (
+                        verdicts.rent_or_buy(turn.text, language)
+                        or verdicts.affordability(
+                            turn.text, result.result if saved else None, language
+                        )
+                        # With a saved plan, the next step comes from its records.
+                        or (
+                            None
+                            if saved
+                            or documents.current(
+                                db, conversation.startup_id, "execution"
+                            )
+                            else verdicts.first_step(turn.text, language)
+                        )
+                        or verdicts.break_even(
+                            (statement or {}).get("data"), language
+                        )
+                    )
+                    if edited:
+                        statement, decided = None, True
+                        reply_parts[:] = [edited]
+                        yield {"type": "replace", "text": edited}
                 if plan.capabilities == ["finance"] and orchestrator.only_counts(
                     turn.text
                 ):
@@ -1061,7 +1095,7 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                         "message": "The model gave no answer this time. Please ask again.",
                     }
                 # Validate: money figures in the reply must trace to the user or a tool.
-                if reply:
+                if reply and not decided:
                     texts = _supplied_texts(db, conversation, records)
                     supplied = orchestrator.supplied_numbers(texts)
                     check = partial(orchestrator.untraced_figures, supplied=supplied)

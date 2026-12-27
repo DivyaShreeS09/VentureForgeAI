@@ -289,7 +289,7 @@ def test_a_plain_statement_is_not_routed_so_it_cannot_trigger_research(
 def test_unreadable_routing_does_not_block_the_turn(client, use_model):
     model = use_model(FakeModel(routes=["not json at all"], rounds=[[text("Hi.")]]))
     sid = venture(client)
-    events = say(client, conversation(client, sid), "What should I do first?")
+    events = say(client, conversation(client, sid), "Help me plan this.")
     assert events[-1]["type"] == "done"
     assert offered(model) == set(tools.TOOLS) - NEEDS_A_SAVED_DESIGN - {
         "money_statement"

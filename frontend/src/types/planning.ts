@@ -257,7 +257,12 @@ export type Basis = "calculation" | "source" | "user" | "unverified" | "assumpti
 /** `link` is a workspace tab, or a web address for a source. */
 export interface Statement { text: string; basis: Basis; detail: string; link: string }
 export interface BlueprintBlock { title: string; statements: Statement[]; empty: string; tab: string }
+export interface RoadmapStage { title: string; due: string; tasks: { title: string; priority: string; status: string; due: string; after: string[] }[] }
+export interface DeckSlide { title: string; lines: Statement[] }
 export interface BlueprintDocument {
+  /** Absent in versions saved before these existed. */
+  roadmap?: RoadmapStage[];
+  deck?: DeckSlide[];
   name: string;
   description: string;
   kind: string;

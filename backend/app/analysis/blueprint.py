@@ -175,6 +175,16 @@ def _worth(r: dict) -> dict:
                 "finance",
             ),
             _block(
+                "Ways to improve it",
+                [
+                    say(x["idea"], "suggestion", f"{x['why']} Check: {x['test']}")
+                    for x in r["ideas"]["improvements"]
+                ],
+                "",
+                "",
+                optional=True,
+            ),
+            _block(
                 "What customers liked",
                 heard,
                 "Record what customers tell you.",
@@ -593,11 +603,79 @@ def _next(r: dict) -> dict:
         "What happens next",
         [
             _block("Do next", steps, "No dated task is due this week.", "launch"),
+            _block(
+                "What to learn",
+                [
+                    say(x["topic"], "suggestion", f"{x['why']} How: {x['how']}")
+                    for x in r["ideas"]["to_learn"]
+                ],
+                "",
+                "",
+                optional=True,
+            ),
             _block("Held up", held, "", "launch", optional=True),
             _block("Worth considering", first, "", "", optional=True),
             _block("Decisions made", decided, "", "launch", optional=True),
         ],
     )
+
+
+def _roadmap(plan) -> list[dict]:
+    """Tasks under their milestone, in date order, each with what it waits for."""
+    titles = {t.id: t.title for t in plan.tasks}
+    rank = {"high": 0, "medium": 1, "low": 2}
+
+    def tasks(milestone: str | None) -> list[dict]:
+        found = [t for t in plan.tasks if t.milestone == milestone]
+        found.sort(key=lambda t: (str(t.due or "9999"), rank.get(t.priority, 1)))
+        return [
+            {
+                "title": t.title,
+                "priority": t.priority,
+                "status": t.status,
+                "due": str(t.due) if t.due else "",
+                "after": [titles[d] for d in t.depends_on if d in titles],
+            }
+            for t in found
+        ]
+
+    stages = [
+        {"title": m.title, "due": str(m.due) if m.due else "", "tasks": tasks(m.id)}
+        for m in sorted(plan.milestones, key=lambda m: str(m.due or "9999"))
+    ]
+    if loose := tasks(None):
+        stages.append({"title": "", "due": "", "tasks": loose})
+    return stages
+
+
+# Each slide: title, the founder's own pitch section, and where else its lines come from.
+_SLIDES = (
+    ("The problem", "problem", ()),
+    ("The solution", "solution", ("The idea", "Designs")),
+    ("Who it is for", "target_market", ("Who it is for",)),
+    ("Why choose it", "differentiation", ("Possible advantages",)),
+    ("How it makes money", "business_model", ("What a sale leaves",)),
+    ("What we have tested", "evidence", ("What you have tested", "What customers liked")),
+    ("Progress so far", "progress", ("Decisions made",)),
+    ("Risks", "", ("Risks",)),
+    ("Team", "team", ()),
+    ("What we are asking for", "funding_ask", ("Money",)),
+)
+
+
+def _deck(sections: list[dict], pitch: dict[str, str]) -> list[dict]:
+    """Slides made from the document's own statements, so the two cannot disagree. What
+    the founder wrote in the Launch plan's pitch leads its slide."""
+    blocks = {b["title"]: b["statements"] for s in sections for b in s["blocks"]}
+    slides = []
+    for title, key, sources in _SLIDES:
+        written = (pitch.get(key) or "").strip()
+        lines = [say(written, "user")] if written else []
+        lines += [x for name in sources for x in blocks.get(name, [])[:3]]
+        if title == "Risks":
+            lines = [x for x in blocks.get("Risks", []) if x["basis"] == "user"][:4]
+        slides.append({"title": title, "lines": lines})
+    return slides
 
 
 def assemble(records: dict) -> dict:
@@ -611,6 +689,14 @@ def assemble(records: dict) -> dict:
             **finance["capital"],
             "break_even_units": even.get("units_per_month"),
         }
+    sections = [
+        _building(records),
+        _worth(records),
+        _support(records),
+        _uncertain(records),
+        _takes(records),
+        _next(records),
+    ]
     return {
         "name": records["name"],
         "description": records["description"],
@@ -621,14 +707,9 @@ def assemble(records: dict) -> dict:
         "figures": figures,
         "tasks": {"done": done, "total": len(plan.tasks)},
         "milestones": records["summary"]["milestones"],
-        "sections": [
-            _building(records),
-            _worth(records),
-            _support(records),
-            _uncertain(records),
-            _takes(records),
-            _next(records),
-        ],
+        "sections": sections,
+        "roadmap": _roadmap(plan),
+        "deck": _deck(sections, plan.pitch),
     }
 
 

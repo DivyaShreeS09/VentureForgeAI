@@ -30,6 +30,7 @@ from app.services import (
     documents,
     evidence,
     guidance,
+    ideas,
     location,
     planning,
 )
@@ -264,6 +265,7 @@ def gather(db: Session, startup: Startup) -> dict:
         "assessment": (analysis.business_plan if analysis else None) or {},
         "designs": _designs(db, sid),
         "finance": finance,
+        "ideas": ideas.current(db, sid),
         "units_per_month": units,
         "procurement": planning.procurement_result(procured) if procured else None,
         "plan": plan,

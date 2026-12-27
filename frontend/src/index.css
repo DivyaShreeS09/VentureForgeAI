@@ -640,3 +640,9 @@ input[type="file"]::file-selector-button {
 :is(:lang(ta), :lang(te), :lang(hi)) :is(h1, h2, p)[class*="leading-"]:not(.leading-none, .landing *) {
   line-height: 1.35;
 }
+
+/* The pitch deck prints one slide to a landscape page. */
+@media print {
+  @page deck { size: A4 landscape; margin: 8mm; }
+  .deck-slide { page: deck; break-after: page; }
+}

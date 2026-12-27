@@ -5,6 +5,8 @@ import { useLanguage } from "../../context/LanguageContext";
 import type { BlueprintBlock, BlueprintDocument, BlueprintVersion, BlueprintView, Statement } from "../../types/planning";
 import { Figure, Loading, Meter } from "../../primitives/Workspace";
 import { VentureCover } from "../brand/VentureCover";
+import { PitchDeck } from "./PitchDeck";
+import { Roadmap } from "./Roadmap";
 import { BASES, BasisTag, basisLabel } from "./BasisTag";
 import { Notice, describeError, downloadText, inputClass, inr, primaryButton, quietButton, shortDate } from "./ui";
 
@@ -74,7 +76,7 @@ function Block({ block, action, onOpen }: { block: BlueprintBlock; action?: Reac
   // One origin for the whole block is said once, beside its heading.
   const same = statements.length > 0 && statements.every((s) => s.basis === statements[0].basis);
   return (
-    <div className="border-t border-forge-text/10 py-4 first:border-t-0 first:pt-0 sm:grid sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 print:break-inside-avoid">
+    <div className={`${statements.length ? "" : "hidden print:block "}border-t border-forge-text/10 py-4 first:border-t-0 first:pt-0 sm:grid sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6 print:break-inside-avoid`}>
       <div className="mb-2">
         <h4 className="text-forge-2 font-semibold text-forge-text">{t(block.title)}</h4>
         {same && <BasisTag basis={statements[0].basis} />}
@@ -144,8 +146,9 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
   const [old, setOld] = useState<BlueprintVersion | null>(null);
   const [editing, setEditing] = useState<{ name: string; description: string; introduction: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  // On a phone the six parts fold, so the document can be scanned; print shows them all.
-  const [unfolded, setUnfolded] = useState<string[]>(["building", "next"]);
+  // The six parts fold, so the document can be scanned; print shows them all.
+  const [unfolded, setUnfolded] = useState<string[]>(["next"]);
+  const [deck, setDeck] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const attempt = useCallback(async (action: () => Promise<void>) => {
@@ -166,6 +169,8 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
     void attempt(async () => setView(await api.getBlueprint(startupId)));
   }, [startupId, attempt]);
 
+  const suggest = () => attempt(async () => { setView(await api.suggestIdeas(startupId)); setUnfolded((u) => [...u, "worth", "next"]); });
+
   if (!view) return error ? <Notice tone="error">{error}</Notice> : <Loading />;
   const { document: doc, basis, introduction } = old ?? view;
 
@@ -176,6 +181,11 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
       setView(await api.saveBlueprint(startupId, editing.introduction, t("Introduction or idea edited")));
       setEditing(null);
     });
+
+  // Parts nothing is recorded for are gathered in one place, each with a way to fill it.
+  const missing = doc.sections.flatMap((s) => s.blocks.filter((b) => !b.statements.length));
+  const filled = doc.sections.flatMap((s) => s.blocks).length - missing.length;
+  if (deck) return <PitchDeck doc={doc} introduction={introduction} onBack={() => setDeck(false)} onWrite={() => onOpen("launch")} />;
 
   return (
     <article className="space-y-5">
@@ -207,6 +217,8 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
               {!old && (
                 <div className="mt-5 flex flex-wrap items-center gap-2 print:hidden">
                   <button type="button" className={primaryButton} onClick={() => window.print()}>{t("Print or save as PDF")}</button>
+                  {doc.deck && <button type="button" className={quietButton} onClick={() => setDeck(true)}>{t("Pitch deck")}</button>}
+                  {canWrite && <button type="button" className={quietButton} disabled={busy} onClick={() => void suggest()}>{t(busy ? "Working…" : "Suggest improvements")}</button>}
                   <button type="button" className={quietButton} onClick={() => downloadText(`${doc.name.replace(/\W+/g, "-")}-blueprint.md`, toMarkdown(doc, introduction, t), "text/markdown")}>{t("Download as text")}</button>
                   {canWrite && <button type="button" className={quietButton} onClick={() => setEditing({ name: doc.name, description: doc.description, introduction })}>{t("Edit")}</button>}
                 </div>
@@ -218,12 +230,27 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
 
       {doc.figures && <Money figures={doc.figures} />}
 
+      {!old && missing.length > 0 && (
+        <section aria-label={t("Still missing")} className="rounded-forge-lg metal-panel p-5 print:hidden">
+          <p className="text-forge-2 font-semibold text-forge-text">{filled} {t("parts are filled in")} · {missing.length} {t("still missing")}</p>
+          <div aria-hidden="true" className="mt-2 h-1.5 overflow-hidden rounded-full bg-forge-text/[.1]"><div className="h-full rounded-full bg-[var(--chart-1)]" style={{ width: `${(filled / (filled + missing.length)) * 100}%` }} /></div>
+          <ul className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+            {missing.map((b) => (
+              <li key={b.title} className="flex items-center justify-between gap-3 text-forge-1">
+                <span className="text-forge-text-secondary"><strong className="text-forge-text">{t(b.title)}.</strong> {t(b.empty)}</span>
+                {b.tab && <OpenLink startupId={startupId} assessmentId={view.assessment_id} to={b.tab} onOpen={onOpen}>{t("Add")}</OpenLink>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <aside className="space-y-5 lg:sticky lg:top-20 print:hidden">
           <nav aria-label={t("Contents")}>
             <ol className="flex flex-wrap gap-x-4 text-forge-1 lg:block">
               {doc.sections.map((x, i) => (
-                <li key={x.id}><a href={`#blueprint-${x.id}`} className="flex min-h-[40px] items-center gap-3 rounded-forge-sm text-forge-text-secondary hover:text-forge-text"><span aria-hidden="true" className="text-forge-accent">{i + 1}</span>{t(x.title)}</a></li>
+                <li key={x.id}><a href={`#blueprint-${x.id}`} onClick={() => setUnfolded((u) => (u.includes(x.id) ? u : [...u, x.id]))} className="flex min-h-[40px] items-center gap-3 rounded-forge-sm text-forge-text-secondary hover:text-forge-text"><span aria-hidden="true" className="text-forge-accent">{i + 1}</span>{t(x.title)}</a></li>
               ))}
             </ol>
           </nav>
@@ -235,15 +262,16 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
         <div className="min-w-0 space-y-4">
           {doc.sections.map((section, i) => (
             <section key={section.id} id={`blueprint-${section.id}`} className="scroll-mt-20 rounded-forge-lg metal-panel p-5 sm:p-8">
-              <h3 className="flex items-center text-forge-5 sm:block print:block font-bold tracking-tight text-forge-text sm:mb-5">
+              <h3 className="flex items-center text-forge-5 font-bold tracking-tight text-forge-text">
                 <span aria-hidden="true" className="mr-3 text-forge-accent">{i + 1}</span>
-                <span className="hidden sm:inline print:inline">{t(section.title)}</span>
-                <button type="button" aria-expanded={unfolded.includes(section.id)} className="min-h-[44px] text-left font-bold sm:hidden print:hidden" onClick={() => setUnfolded((u) => (u.includes(section.id) ? u.filter((x) => x !== section.id) : [...u, section.id]))}>
-                  {t(section.title)} <span aria-hidden="true">{unfolded.includes(section.id) ? "−" : "+"}</span>
+                <span className="hidden print:inline">{t(section.title)}</span>
+                <button type="button" aria-expanded={unfolded.includes(section.id)} className="flex min-h-[44px] flex-1 items-center justify-between gap-3 text-left font-bold print:hidden" onClick={() => setUnfolded((u) => (u.includes(section.id) ? u.filter((x) => x !== section.id) : [...u, section.id]))}>
+                  {t(section.title)} <span aria-hidden="true" className="text-forge-accent">{unfolded.includes(section.id) ? "−" : "+"}</span>
                 </button>
               </h3>
-              <div className={unfolded.includes(section.id) ? "mt-4 sm:mt-0" : "hidden sm:block print:block"}>
-              {section.id === "next" && <Milestones doc={doc} />}
+              {!unfolded.includes(section.id) && <p className="line-clamp-1 text-forge-1 text-forge-text-secondary print:hidden">{section.blocks.find((b) => b.statements.length)?.statements[0].text ?? t("Nothing recorded yet")}</p>}
+              <div className={unfolded.includes(section.id) ? "mt-4" : "hidden print:mt-4 print:block"}>
+              {section.id === "next" && (doc.roadmap?.length ? <div className="mb-6"><Roadmap stages={doc.roadmap} /></div> : <Milestones doc={doc} />)}
               {section.blocks.map((b) => (
                 <Block
                   key={b.title}

@@ -47,7 +47,7 @@ describe("Blueprint", () => {
     expect(await screen.findByText("₹20,88,756")).toBeInTheDocument();
     expect(screen.getByText("Still to find").parentElement).toHaveTextContent("₹88,756");
     expect(screen.getByRole("link", { name: "Biophilic cafés" })).toHaveAttribute("href", "https://doi.org/10.1/x");
-    expect(screen.getByText("Attach quotes.")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Still missing" })).getByText("Attach quotes.")).toBeInTheDocument();
     const next = within(document.getElementById("blueprint-next")!);
     expect(next.getByText("You said this")).toBeInTheDocument();
     expect(next.getByText("Suggestion")).toBeInTheDocument();

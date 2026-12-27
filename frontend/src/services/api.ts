@@ -497,6 +497,7 @@ export function getProcurement(id: string): Promise<PlanView<ProcurementDocument
 export const getBlueprint = (id: string) => request<BlueprintView>(`/startups/${id}/blueprint`);
 export const saveBlueprint = (id: string, introduction: string, summary: string) =>
   request<BlueprintView>(`/startups/${id}/blueprint/versions`, { method: "POST", ...jsonBody({ introduction, summary }) });
+export const suggestIdeas = (id: string) => request<BlueprintView>(`/startups/${id}/blueprint/ideas`, { method: "POST" });
 export const getBlueprintVersion = (id: string, version: number) => request<BlueprintVersion>(`/startups/${id}/blueprint/versions/${version}`);
 export const getSources = (id: string) => request<{ items: KeptSource[] }>(`/startups/${id}/sources`);
 export const saveSources = (id: string, items: KeptSource[]) => request<{ items: KeptSource[] }>(`/startups/${id}/sources`, { method: "PUT", ...jsonBody({ items }) });

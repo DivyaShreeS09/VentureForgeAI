@@ -9,6 +9,7 @@ import { IssueList, Versions } from "../design/SidePanels";
 import { ExecutionOverview } from "./ExecutionOverview";
 import { ExecutionTimeline } from "./ExecutionTimeline";
 import { TaskBoard } from "./TaskBoard";
+import { Roadmap, stagesOf } from "../planning/Roadmap";
 import { useGuide } from "../../hooks/useGuide";
 import { Records } from "./Records";
 import { GROUPS, PITCH, blank, pitchMarkdown } from "./executionEdit";
@@ -122,6 +123,7 @@ export function ExecutionPanel({ startupId, canWrite }: { startupId: string; can
               {/* The counts describe the saved plan, so they hold still while a draft is being edited. */}
               {s && view.document && !previewing && <ExecutionOverview doc={view.document} summary={s} />}
               <TaskBoard doc={doc} readOnly={readOnly} edit={edit} />
+              {doc.milestones.length > 0 && <Panel title={t("Roadmap")}><Roadmap stages={stagesOf(doc)} /></Panel>}
               <ExecutionTimeline doc={doc} />
               <details>
                 <summary className="min-h-[44px] cursor-pointer py-3 text-forge-2 text-forge-text">{t("Add or change milestones")}</summary>
