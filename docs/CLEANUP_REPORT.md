@@ -74,7 +74,7 @@ Removed on purpose: MongoDB, the earlier cloud model provider, the public transl
 - Equipment the 3D library does not have was silently dropped. It now appears as a labelled stand-in, or is named as left out.
 - A refused calculation no longer asks for a figure already answered, and the assistant no longer names a button that does not exist.
 - On phones, Blueprint sections fold and the object list starts closed. The printed page no longer shows "Skip to content".
-- Removed with the old report page and not rebuilt: its pitch deck, roadmap view, "things to learn", layout arranging and pitch export. Its 85 tests went with it.
+- The old report page's pitch deck, roadmap, improvement ideas, things to learn and growth ideas are back inside the Blueprint and Launch plan. Its scores and browser-stored history stay removed. It never had a layout arranging tool (an earlier note said it did); "Arrange the room" is new.
 
 ## Measurements
 
@@ -93,14 +93,20 @@ Removed on purpose: MongoDB, the earlier cloud model provider, the public transl
 
 Expectations changed only with intended behaviour: Indian digit grouping, reworded messages, advice that is no longer software-specific, and new navigation. No assertion was weakened to make a check pass. In the browser journeys, the founder home is expected to offer two actions instead of three, because two were removed from it.
 
+## Refinement, 2026-12-27
+
+- New endpoints: `POST /startups/{id}/blueprint/ideas` and `POST /startups/{id}/design/arrange` (both need edit access). New fields: Blueprint `roadmap` and `deck`; location role `substitutes`.
+- Money questions, rent-or-buy, vague openers and requests to state unproven claims are answered by code.
+- Tests removed with the old report page covered scores and browser history (removed on purpose) and content now in the Blueprint, which has tests for the deck, roadmap, ideas and missing-information list.
+
 ## Remaining limitations
 
-- New requests are answered less reliably than known ones: 10/12 on the newest unseen set, and 25/30 on the one before (13/16 of its critical scenarios), both with the local model. It can still call something affordable without knowing its price.
-- A drafted product can have unrealistic proportions: one dining chair came out 1.58 m tall.
-- Replies in Indian languages can be vague. The one Tamil question re-asked was answered in Tamil without a concrete next step.
-- Sentences written by the server, and calculated answers from the assistant, stay in English.
-- Suggested kinds of place come from fixed keywords and the founder's answers. An idea that names no known kind gets no suggestion, and the person chooses the kinds.
-- Voice typing online uses the visitor's own browser. It works only where the browser offers it, and the browser may send the audio to its provider; the page says so.
-- Per-address limits cannot stop someone who really controls many addresses. The per-account limits still apply.
-- One request in the hosted evaluation lost its connection once and passed when repeated. The cause was not found.
-- No independent security review, native-speaker review, load test, or test on Safari, Firefox or a real phone.
+- Hosted model, 24 unseen questions: 24/24 on the automatic checks, 21/24 read by hand. The three failures (rent-or-buy wording, an unproven health claim, leaked model tags) were fixed and pass when re-asked, so that set is no longer unseen. It was written after the answering code and was not run on the local model.
+- Replies in Indian languages were relevant in the hosted run; no native speaker has reviewed them.
+- Unusual rooms use general recipes. Items the library cannot draw appear as labelled stand-ins or are listed as left out.
+- A drafted product can still have unrealistic proportions, and each redraft differs.
+- Sentences written by the server stay mostly in English.
+- Indirect competitors and other kinds of place come from fixed keywords. Mapped counts are not demand.
+- Voice typing online uses the visitor's own browser, which may send the audio to its provider; the page says so.
+- Per-address limits cannot stop someone who controls many addresses. Per-account limits still apply.
+- No independent security review, native-speaker review, load test, real-user test, or test on Safari, Firefox or a real phone.
