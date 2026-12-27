@@ -16,11 +16,27 @@ Decisions, defects and measurements that the code does not show. Current status 
 | Spatial index | Core PostgreSQL GiST on `point(lon, lat)`, without PostGIS | Avoided changing the image under existing data |
 | Machine learning | Committed artifacts are fixed baselines. No retraining | No licensed, outcome-labelled Indian data was found (`ml/ML_AUDIT.md`) |
 | Stored names | `student3_outputs`, `gemini_*`, `judge_summary` and the migration IDs keep their names | Renaming them would break existing records. Tests and comments use current names |
+| One document | The Venture Blueprint is the only consolidated document. The separate report page and its headline scores were removed | Two documents disagreed, and the scores implied a precision the rules do not have |
+| Evidence words | Seven labels everywhere: verified calculation, source-backed, user-provided, unverified claim, assumption, AI suggestion, unknown | An idea the founder typed could read as verified |
 | Hosting | Vercel, Render, Neon and Cloudflare free plans, with limits that stop before each plan's own | No unexpected charges ([DEPLOYMENT.md](DEPLOYMENT.md)) |
 
 Removed on purpose: MongoDB, the earlier cloud model provider, the public translation call, the earlier geographic scoring endpoint, fixed budget tables, placeholder prices, and four images whose source could not be established.
 
 ## Defects found and fixed
+
+**Product refinement (2026-12-26 and 27)**
+- A budget range chosen in discovery was treated as money in hand. It is now a stated limit; only a confirmed amount counts as funds.
+- A cost entered in both Finance and Procurement was counted twice without a warning. It is now pointed out, as are other saved records that disagree.
+- History was kept in the browser and vanished on another device. It now lists saved versions from the server (`GET /history`).
+- The assistant answered from general advice when the saved plan held the answer. It now receives the current gaps, contradictions, location comparison and customer comments, worked out by code.
+- The assistant could describe a finance change but not make it. It now shows the effect and saves only on approval (`update_finance`).
+- A membership fee could be read as the price of one sale, and a follow-up question lost the figures of the one before.
+- Tamil, Telugu and Hindi messages could be answered in English. The reply now follows the script of the message.
+- Tight headings overlapped in Tamil, Telugu and Hindi, and the page language was not announced to screen readers.
+- An investor whose request was accepted was told they had not contacted a founder.
+- Break-even read "0 sales a month" before any monthly cost was entered. It now asks for the costs.
+- A budget told to the assistant could differ from Finance without a word. The difference is now pointed out.
+- The printed Blueprint included the application's own navigation.
 
 **Data and calculations**
 - Default prices were read as dollars and inflated about 29 times for ventures in India. Reports saved earlier keep their old figures until run again.
@@ -67,11 +83,14 @@ Removed on purpose: MongoDB, the earlier cloud model provider, the public transl
 
 ## Changes to tests
 
-Expectations changed only with intended behaviour: Indian digit grouping, reworded messages, advice that is no longer software-specific, and new navigation. No assertion was weakened to make a check pass.
+Expectations changed only with intended behaviour: Indian digit grouping, reworded messages, advice that is no longer software-specific, and new navigation. No assertion was weakened to make a check pass. In the browser journeys, the founder home is expected to offer two actions instead of three, because two were removed from it.
 
 ## Remaining limitations
 
-- New requests are answered less reliably than known ones: 25/30 on the newest unseen set and 13/16 on its critical scenarios, both with the local model.
+- New requests are answered less reliably than known ones: 10/12 on the newest unseen set, and 25/30 on the one before (13/16 of its critical scenarios), both with the local model. It can still call something affordable without knowing its price.
+- A drafted product can have unrealistic proportions: one dining chair came out 1.58 m tall.
+- Replies in Indian languages can be vague. The one Tamil question re-asked was answered in Tamil without a concrete next step.
+- Sentences written by the server, and calculated answers from the assistant, stay in English.
 - Suggested kinds of place come from fixed keywords and the founder's answers. An idea that names no known kind gets no suggestion, and the person chooses the kinds.
 - Voice typing online uses the visitor's own browser. It works only where the browser offers it, and the browser may send the audio to its provider; the page says so.
 - Per-address limits cannot stop someone who really controls many addresses. The per-account limits still apply.

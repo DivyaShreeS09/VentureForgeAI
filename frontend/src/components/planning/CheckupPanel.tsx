@@ -51,7 +51,7 @@ export function CheckupPanel({ startupId, onOpen }: { startupId: string; onOpen:
           <h3 className="text-forge-1 font-semibold text-forge-accent">{t("Next step")}</h3>
           {next ? (
             <>
-              <p className="mt-2 max-w-xl text-forge-4 font-semibold leading-snug text-forge-text">{next.found}</p>
+              <p className="mt-2 max-w-xl text-forge-4 font-semibold leading-snug text-forge-text">{t(next.found)}</p>
               <p className="mt-2 max-w-xl text-forge-2 text-forge-text-secondary">{t(next.next)}</p>
               <button type="button" className="mt-5 min-h-[44px] rounded-forge-md metal-gold px-5 text-forge-2 font-semibold" onClick={() => onOpen(next.tab)}>{t("Open")} {t(placeLabel(next.tab))}</button>
             </>
@@ -70,7 +70,7 @@ export function CheckupPanel({ startupId, onOpen }: { startupId: string; onOpen:
                     <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[c.status]}`} />
                     <span className="min-w-0 flex-1">
                       <span className="text-forge-2 font-medium text-forge-text">{t(c.area)}</span>
-                      <span className="block">{c.found}</span>
+                      <span className="block">{t(c.found)}</span>
                     </span>
                     <span className="shrink-0 whitespace-nowrap">{t(LABEL[c.status])}</span>
                     <Icon name="chevron" className="h-4 w-4 transition-transform group-open:rotate-180" />

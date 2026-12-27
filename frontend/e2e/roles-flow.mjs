@@ -181,9 +181,9 @@ await step("patent search shows real documents with their stage, or says it coul
   await found.or(failed).first().waitFor({ timeout: 90_000 });
   await p.getByRole("link", { name: /Espacenet/ }).first().waitFor();
   if (await found.isVisible()) {
-    const stages = await p.locator("li").filter({ has: p.getByRole("link", { name: /Espacenet/ }) }).allInnerTexts();
+    const stages = await p.locator("li").filter({ has: p.getByRole("button", { name: "Keep" }) }).allInnerTexts();
     check(stages.length > 0 && stages.every((s) => /application|Granted patent|Utility model|Patent document/.test(s)), `stages: ${stages}`);
-    notes.push(`patents: ${(await found.innerText()).trim()} stages ${[...new Set(stages)].join(" | ")}`);
+    notes.push(`patents: ${(await found.innerText()).trim()} stages ${stages.length}`);
   } else notes.push(`patent search failed and was explained: ${(await failed.innerText()).slice(0, 120)}`);
   await p.screenshot({ path: `${OUT}/patents.png`, fullPage: true });
 });
@@ -191,6 +191,7 @@ await step("patent search shows real documents with their stage, or says it coul
 await step("readiness: ticked criteria are not enough without evidence; a link or file supports the level", async () => {
   const p = people.founder.page;
   await p.getByRole("button", { name: "Technology readiness" }).click();
+  await p.getByRole("button", { name: "Assess a technology anyway" }).click();
   await p.getByLabel("Technology being assessed").fill("Cold-brew filter cartridge");
   for (const n of [1, 2]) {
     await p.getByRole("button", { name: new RegExp(`^${n}\\. `) }).click();

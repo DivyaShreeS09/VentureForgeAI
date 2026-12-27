@@ -33,7 +33,7 @@ system, before the architecture is permanently frozen.
 - **Metrics**: test ROC-AUC 0.855, MCC 0.546, Cohen's Kappa 0.545, ECE 0.019.
 - **Limitations**: funding-history features carry timing bias; no free-text pitch input.
 - **Production usage**: `backend/app/ml/success_predictor.py`, surfaced as "Historical Pattern
-  Signal" (never Success/Failure), explicitly excluded from `biggest_risk`/top-action-list framing.
+  Signal" (never Success/Failure) in the stored analysis and no longer shown in the interface, explicitly excluded from `biggest_risk`/top-action-list framing.
 - **Unused components**: `success_predictor/_smoke_test` artifact — a fixture used only by
   `ml/tests`, not a real candidate; kept (test dependency), documented so it's not mistaken for a
   second production candidate.
