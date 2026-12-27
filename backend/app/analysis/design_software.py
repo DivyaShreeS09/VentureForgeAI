@@ -989,7 +989,8 @@ def starter(brief: Brief) -> SoftwareDoc:
         doc.screens.append(s)
         return s
 
-    names = list(dict.fromkeys(f.strip() for f in brief.features if f.strip()))
+    written = (f.strip() for f in brief.features)
+    names = list(dict.fromkeys(f[0].upper() + f[1:] for f in written if f))
     figures = [f for f in names if _FIGURES.search(f)]
     entries = [
         f

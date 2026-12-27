@@ -454,3 +454,20 @@ def test_every_feature_of_an_app_gets_a_journey():
     brief = design_software.Brief(name="Queue", kind="generic", features=features)
     doc = design_software.starter(brief)
     assert [j.name for j in doc.journeys] == features
+
+
+def test_a_listed_workshop_gets_no_other_trades_fittings_and_screens_are_titled():
+    from app.analysis.design_layouts import generate
+    from app.services.design import _without_unasked, named_objects
+
+    text = "A repair workshop with two repair stands, a tool wall and a billing counter"
+    scene, info = generate("workshop", 5, 7)
+    kept = _without_unasked(
+        scene.objects, info["venue"], text, named_objects(text)
+    )
+    assert not {o.asset for o in kept} & {"drill_press", "workbench", "tool_cart"}
+    assert _without_unasked(scene.objects, "workshop", "a workshop", {}) == scene.objects
+    doc = design_software.starter(
+        design_software.Brief(name="Lend", kind="generic", features=["list tools"])
+    )
+    assert "List tools" in [s.name for s in doc.screens]

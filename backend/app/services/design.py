@@ -208,6 +208,19 @@ def propose_operations(
     )
 
 
+def _without_unasked(objects: list, venue: str, text: str, named: dict) -> list:
+    """A recipe's fittings that belong to another trade go when the person listed their own:
+    a shop's shelving in any room, a carpenter's benches in a bicycle repair workshop."""
+    listed = len(named) + len(unknown_objects(text))
+    if venue == "generic" and listed:
+        others = {"shelf_wall", "counter"}
+    elif venue == "workshop" and listed >= 3:
+        others = {"workbench", "drill_press", "tool_cart", "storage_rack", "counter"}
+    else:
+        return objects
+    return [o for o in objects if o.asset not in others or o.asset in named]
+
+
 def propose_layout(
     db: Session, startup_id: uuid.UUID, user: User, brief: Brief, instruction: str
 ) -> dict:
@@ -226,13 +239,7 @@ def propose_layout(
         brief.min_aisle_m,
     )
     named = named_objects(instruction)
-    if info["venue"] == "generic" and (named or unknown_objects(instruction)):
-        # The general recipe's shelving and counter belong to a shop, not to every room.
-        scene.objects = [
-            o
-            for o in scene.objects
-            if o.asset not in ("shelf_wall", "counter") or o.asset in named
-        ]
+    scene.objects = _without_unasked(scene.objects, info["venue"], instruction, named)
     scene, no_room = _with_named_objects(scene, instruction)
     scene, stand_ins = _with_stand_ins(scene, instruction)
     current = current_scene(db, startup_id)
