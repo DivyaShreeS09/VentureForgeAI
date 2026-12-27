@@ -83,7 +83,7 @@ function KeyFigures({ result }: { result: FinanceResult }) {
       <Figure
         label={t("Break-even")}
         value={result.break_even?.available ? (result.break_even.units_per_month ?? 0).toLocaleString("en-IN") : "—"}
-        note={result.break_even?.available ? `${t("sales a month")} (≈ ${inr(result.break_even.revenue_per_month ?? 0)})` : result.break_even?.reason}
+        note={result.break_even?.available ? `${t("sales a month")} (≈ ${inr(result.break_even.revenue_per_month ?? 0)})` : result.break_even?.reason && t(result.break_even.reason)}
       />
     </dl>
   );

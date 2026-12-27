@@ -252,3 +252,9 @@ def test_money_is_written_with_indian_digit_groups():
     written = [fm.rupees_text(n) for n in (0, 999, 1000, 921920, 12345678)]
     assert written == ["₹0", "₹999", "₹1,000", "₹9,21,920", "₹1,23,45,678"]
     assert fm.rupees_text(-38.5) == "-₹38.50"
+
+
+def test_break_even_is_not_shown_as_zero_when_no_monthly_cost_is_entered():
+    result = fm.break_even(0, 120, 45)
+    assert result["available"] is False and "units_per_month" not in result
+    assert "monthly costs" in result["reason"]

@@ -111,6 +111,12 @@ def break_even(
             "reason": "Each sale loses money: the price does not cover the variable costs.",
             "contribution_per_unit": round(contribution, 2),
         }
+    if fixed_monthly_costs == 0:
+        return {
+            "available": False,
+            "reason": "Add your monthly costs to see how many sales cover them.",
+            "contribution_per_unit": round(contribution, 2),
+        }
     units = math.ceil(fixed_monthly_costs / contribution)
     return {
         "available": True,
