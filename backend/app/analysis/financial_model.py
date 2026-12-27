@@ -485,7 +485,7 @@ def summarize(result: dict) -> str:
             out = f["cash_runs_out_in_month"]
             parts.append(
                 f"{name.capitalize()}: cash after {horizon} months {rupees_text(f['cash_at_end_of_horizon'])}"
-                + (f", runs out in month {out}" if out else "")
+                + (f", runs out in month {out}" if out and cap["available"] is not None else "")
                 + "."
             )
     if result["missing_inputs"]:

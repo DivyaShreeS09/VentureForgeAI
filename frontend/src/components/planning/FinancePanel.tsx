@@ -116,9 +116,9 @@ function Results({ result }: { result: FinanceResult }) {
               return (
                 <div key={s} className="bg-forge-surface-1 px-4 py-3">
                   <dt className="text-forge-1 capitalize text-forge-text-tertiary">{t(s)}</dt>
-                  <dd className={`text-forge-4 font-semibold tabular-nums ${end < 0 ? "text-forge-risk" : "text-forge-text"}`}>{inr(end)}</dd>
-                  <dd className="text-forge-1 text-forge-text-tertiary">{t("Month")} {cash.length} · {t("lowest")} {inr(Math.min(...cash))}</dd>
-                  {flow[s].cash_runs_out_in_month && (
+                  <dd className={`text-forge-4 font-semibold tabular-nums ${end < 0 && c.available !== null ? "text-forge-risk" : "text-forge-text"}`}>{inr(end)}</dd>
+                  <dd className="text-forge-1 text-forge-text-tertiary">{t("Month")} {cash.length}{c.available !== null && <> · {t("lowest")} {inr(Math.min(...cash))}</>}</dd>
+                  {c.available !== null && flow[s].cash_runs_out_in_month && (
                     <dd className="text-forge-1 text-forge-risk">{t("cash runs out in month")} {flow[s].cash_runs_out_in_month}</dd>
                   )}
                 </div>
@@ -142,7 +142,7 @@ function Results({ result }: { result: FinanceResult }) {
                       <th scope="row" className="py-1 pr-3 font-normal">{m.month}</th>
                       {SCENARIOS.map((s) => {
                         const cash = flow[s].months[i].cash_at_end;
-                        return <td key={s} className={`py-1 pr-3 ${cash < 0 ? "text-forge-risk" : ""}`}>{inr(cash)}</td>;
+                        return <td key={s} className={`py-1 pr-3 ${cash < 0 && c.available !== null ? "text-forge-risk" : ""}`}>{inr(cash)}</td>;
                       })}
                     </tr>
                   ))}
