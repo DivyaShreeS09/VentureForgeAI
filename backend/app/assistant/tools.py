@@ -743,7 +743,7 @@ def _analysis_summary(ctx: ToolContext, args: NoInput) -> ToolOutput:
         return ToolOutput(
             summary=(
                 "No idea analysis has been run for this venture yet. The user can run "
-                "one from 'Run the idea analysis' on the My ventures page."
+                "one from the Blueprint page, under 'Possible advantages'."
             ),
         )
     parts = [

@@ -364,7 +364,9 @@ def build_messages(
     parts.extend(n for n in notes if n)
     if language := _script_of(query):
         parts.append(
-            f"The message is in {language}. Write the whole reply in {language}."
+            f"The message is in {language}. Write the whole reply in {language}, in "
+            "short everyday sentences. Answer the question itself with the figure, "
+            "record or next step it asks about; do not only say that a plan exists."
         )
     messages = [{"role": "system", "content": "\n\n".join(parts)}]
     messages += _history(db, conversation, settings.assistant_history_tokens)

@@ -39,7 +39,7 @@ An AI-assisted workspace for researching, designing, costing and launching a ven
 
 | Engineering metric | Value |
 | --- | --- |
-| Automated tests passed | 2,010 backend, ML and integration; 327 frontend <sup>1</sup> |
+| Automated tests passed | 2,012 backend, ML and integration; 327 frontend <sup>1</sup> |
 | Local geographic records | 1,208,939 from OpenStreetMap and Overture Maps <sup>2</sup> |
 | Interface languages | English, Tamil, Hindi and Telugu <sup>3</sup> |
 
@@ -218,10 +218,10 @@ Recorded on December 27, 2026 on one Windows laptop, unless a row says otherwise
 
 | Suite | Result |
 | --- | --- |
-| Backend, ML and integration | 2,010 passed, 1 skipped (its reference dataset is not included) |
+| Backend, ML and integration | 2,012 passed, 1 skipped (its reference dataset is not included) |
 | Frontend tests, lint, types and build | 327 passed; clean |
 | Browser journeys (accounts, planning, network, roles, discovery, studios, assistant) | 114/114 steps |
-| Local assistant (Qwen3 8B), 12 new unseen scenarios | 10/12 on the first full run |
+| Local assistant (Qwen3 8B), 30 new unseen scenarios | 21/30 graded by hand (27/30 by the automatic checks) |
 | Local assistant, earlier unseen set (December 24) | 25/30; 13/16 critical |
 | Public site, complete venture journey (December 25, earlier version) | 13/13 steps |
 

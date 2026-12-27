@@ -226,6 +226,7 @@ def propose_layout(
         brief.min_aisle_m,
     )
     scene, no_room = _with_named_objects(scene, instruction)
+    scene, stand_ins = _with_stand_ins(scene, instruction)
     current = current_scene(db, startup_id)
     kept: list[str] = []
     if current is not None:
@@ -235,6 +236,7 @@ def propose_layout(
         for n in (
             info["note"],
             no_room,
+            stand_ins,
             f"Kept your own changes: {', '.join(kept)}." if kept else None,
             "Objects have default sizes and no prices; add costs from quotes or estimates.",
         )
@@ -468,6 +470,64 @@ def named_objects(text: str) -> dict[str, int]:
             number = int(count) if count.isdigit() else _SMALL.index(count) + 1
         found[asset] = max(found.get(asset, 0), min(number, 20))
     return found
+
+
+# The nearest catalogue shape for something the library has no model of, by its last word.
+_STAND_INS = {
+    "table": "workbench", "stand": "workbench", "station": "workbench",
+    "bath": "sink", "bathing area": "sink", "basin": "sink", "tub": "sink",
+    "wall": "shelf_wall", "shelf": "shelf_wall", "shelves": "shelf_wall",
+}  # fmt: skip
+
+
+def unknown_objects(text: str) -> list[tuple[int, str]]:
+    """Things asked for after "with" that the catalogue has no model of, with how many:
+    "with two grooming tables and a drying corner"."""
+    listed = text.lower().partition(" with ")[2]
+    found = []
+    for part in re.split(r",|;|\.|\band\b", listed):
+        m = re.fullmatch(rf"\s*({_COUNT}|an?)\s+([a-z][a-z -]{{2,40}}?)\s*", part)
+        if not m or named_objects(part) or stated_areas(part):
+            continue
+        count, name = m.group(1), m.group(m.lastindex)
+        if re.search(r"\b(kitchen|seat|chair|stool|window|door|metre|meter)", name):
+            continue
+        number = int(count) if count.isdigit() else 1
+        if count in _SMALL:
+            number = _SMALL.index(count) + 1
+        found.append((max(1, min(number, 10)), name))
+    return found
+
+
+def _with_stand_ins(scene: Scene, text: str) -> tuple[Scene, str | None]:
+    """Labelled stand-ins for what the library cannot draw, and words that say so."""
+    shown, left_out = [], []
+    for number, name in unknown_objects(text):
+        last = name.split()[-1]
+        asset = _STAND_INS.get(name) or _STAND_INS.get(last.removesuffix("s"))
+        label = name.removesuffix("s") if number > 1 else name
+        placed = 0
+        if asset:
+            add = {"op": "add_object", "asset": asset, "label": label.capitalize()}
+            operations, _ = design_scene.parse_operations([add] * number)
+            outcome = design_scene.apply_operations(
+                scene, operations, design_layouts.CATALOGUE
+            )
+            scene, placed = outcome.scene, number - len(outcome.refused)
+        if placed:
+            model = design_layouts.CATALOGUE[asset].label.lower()
+            shown.append(f"{name} (drawn as a {model})")
+        if placed < number:
+            left_out.append(name)
+    notes = []
+    if shown:
+        notes.append(
+            f"The library has no exact model for these, so they are stand-ins: "
+            f"{', '.join(shown)}."
+        )
+    if left_out:
+        notes.append(f"Not in the layout, so add them yourself: {', '.join(left_out)}.")
+    return scene, " ".join(notes) or None
 
 
 def _with_named_objects(scene: Scene, text: str) -> tuple[Scene, str | None]:

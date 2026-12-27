@@ -281,7 +281,8 @@ export function DesignPanel({ startupId, canWrite, switcher }: { startupId: stri
           left={
             <>
               {canWrite && <Fold open title={t("Assistant")}>{assistant}</Fold>}
-              <Fold open title={t("Add objects")}>
+              {/* On a phone the whole library would bury the design under it. */}
+              <Fold open={window.innerWidth >= 1024} title={t("Add objects")}>
                 <AssetLibrary catalogue={catalogue} readOnly={readOnly} onAdd={add} />
               </Fold>
               <Fold title={t("Objects")}>

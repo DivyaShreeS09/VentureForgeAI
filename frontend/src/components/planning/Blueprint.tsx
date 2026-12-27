@@ -144,6 +144,8 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
   const [old, setOld] = useState<BlueprintVersion | null>(null);
   const [editing, setEditing] = useState<{ name: string; description: string; introduction: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  // On a phone the six parts fold, so the document can be scanned; print shows them all.
+  const [unfolded, setUnfolded] = useState<string[]>(["building", "next"]);
   const [error, setError] = useState<string | null>(null);
 
   const attempt = useCallback(async (action: () => Promise<void>) => {
@@ -233,7 +235,14 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
         <div className="min-w-0 space-y-4">
           {doc.sections.map((section, i) => (
             <section key={section.id} id={`blueprint-${section.id}`} className="scroll-mt-20 rounded-forge-lg metal-panel p-5 sm:p-8">
-              <h3 className="mb-5 text-forge-5 font-bold tracking-tight text-forge-text"><span aria-hidden="true" className="mr-3 text-forge-accent">{i + 1}</span>{t(section.title)}</h3>
+              <h3 className="flex items-center text-forge-5 sm:block print:block font-bold tracking-tight text-forge-text sm:mb-5">
+                <span aria-hidden="true" className="mr-3 text-forge-accent">{i + 1}</span>
+                <span className="hidden sm:inline print:inline">{t(section.title)}</span>
+                <button type="button" aria-expanded={unfolded.includes(section.id)} className="min-h-[44px] text-left font-bold sm:hidden print:hidden" onClick={() => setUnfolded((u) => (u.includes(section.id) ? u.filter((x) => x !== section.id) : [...u, section.id]))}>
+                  {t(section.title)} <span aria-hidden="true">{unfolded.includes(section.id) ? "−" : "+"}</span>
+                </button>
+              </h3>
+              <div className={unfolded.includes(section.id) ? "mt-4 sm:mt-0" : "hidden sm:block print:block"}>
               {section.id === "next" && <Milestones doc={doc} />}
               {section.blocks.map((b) => (
                 <Block
@@ -243,6 +252,7 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
                   action={b.tab && !old && <OpenLink startupId={startupId} assessmentId={view.assessment_id} to={b.tab} onOpen={onOpen}>{t(b.statements.length ? "Open" : "Add")}</OpenLink>}
                 />
               ))}
+              </div>
             </section>
           ))}
           {!old && (

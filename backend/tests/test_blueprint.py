@@ -177,3 +177,28 @@ def test_money_told_to_the_assistant_that_finance_does_not_have_is_pointed_out(
     assert "You told the assistant" not in told("25 lakh")
     db_session.query(VentureFact).delete()
     assert "assistant ₹24,00,000, but Finance has ₹25,00,000" in told("24 lakh")
+
+
+def test_setbacks_and_cheaper_routes_come_from_the_founders_own_figures(client):
+    sid = venture(client)
+    save_finance(client, sid, opening_cash=20000)
+    items = [
+        {
+            "name": "Fridge",
+            "quantity": 1,
+            "chosen": "new",
+            "options": [
+                {"kind": "new", "unit_price": 60000},
+                {"kind": "used", "unit_price": 25000},
+            ],
+        }
+    ]
+    assert client.put(url(sid, "procurement"), json={"items": items}).status_code == 200
+    view = client.get(url(sid, "blueprint")).json()
+    hurts = [x["text"] for x in block(view, "What would hurt most")["statements"]]
+    # 10% off a price of 200 on 1,000 sales is the largest of the four moves.
+    assert len(hurts) == 4 and hurts[0].startswith("If the price has to be 10% lower")
+    other = block(view, "Cheaper at the start")["statements"][0]["text"]
+    assert "buying used needs ₹25,000" in other and "₹60,000" in other
+    assert "still missing" in block(view, "If money is short")["statements"][-1]["text"]
+

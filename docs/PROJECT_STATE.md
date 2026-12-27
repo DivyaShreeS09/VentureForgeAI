@@ -128,10 +128,11 @@ Files: `backend/app/assistant/orchestrator.py`, `tools.py`, `chat.py`.
 
 2026-12-27, on the current code (one Windows laptop, not yet on the public site):
 
-- 2,010 backend, ML and integration tests passed, 1 skipped (its reference dataset is absent). The five simultaneous-request tests ran against a real PostgreSQL server. Frontend: 327 tests, lint, type check and build. There are fewer frontend tests than on 2026-12-25 because the separate report page, its scores and the browser-stored history were removed with their tests.
+- 2,012 backend, ML and integration tests passed, 1 skipped (its reference dataset is absent). The five simultaneous-request tests ran against a real PostgreSQL server. Frontend: 327 tests, lint, type check and build. There are fewer frontend tests than on 2026-12-25 because the separate report page, its scores and the browser-stored history were removed with their tests.
 - Browser journeys (accounts 22, network 14, studios 13, planning 14, discovery 9, roles 23, assistant 19): 114/114 steps. Several scripts still expected the earlier screens and were corrected; the corrections follow intended changes to wording and layout.
-- Local model, 12 new unseen scenarios: 10/12. One failure (a Tamil question answered in English) was then fixed: asked again, the reply was in Tamil but vague. The other remains: it can call something affordable without knowing the price.
-- Every main screen was viewed in both themes, and at phone width.
+- Local model, 30 new unseen scenarios (`scripts/scenarios/unseen_22.json`): 27/30 by the automatic checks, 21/30 graded by hand, below the 90% target. Indian-language replies were useful in 2 of 6. Two code faults seen in that run were fixed afterwards and the set was not scored again.
+- Screens viewed: both themes at desktop and phone width, light theme at tablet width. No sideways overflow or unnamed controls. The Blueprint's 8-page PDF was checked.
+- Unfamiliar ventures in the studios: five products drafted with every named part; a pet salon and a cycle repair shop needed labelled stand-ins for equipment the library does not have, and their room layouts stay generic.
 
 2026-12-25, on the version now public:
 

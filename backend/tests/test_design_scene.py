@@ -403,3 +403,16 @@ def test_areas_are_read_from_the_request():
 
     said = "A plant-filled cafe with a lounge and a window bar, no shared table"
     assert stated_areas(said) == ["lounge", "window_bar", "greenery"]
+
+
+def test_things_the_library_cannot_draw_are_shown_as_labelled_stand_ins_or_named():
+    from app.analysis import design_layouts
+    from app.services import design
+
+    text = "A salon with two grooming tables, a drying corner and a reception desk"
+    assert design.unknown_objects(text) == [(2, "grooming tables"), (1, "drying corner")]
+    scene, _ = design_layouts.generate("generic", 6, 8)
+    scene, note = design._with_stand_ins(scene, text)
+    assert [o.label for o in scene.objects].count("Grooming table") == 2
+    assert "drawn as a workbench" in note and "add them yourself: drying corner" in note
+

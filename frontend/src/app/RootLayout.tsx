@@ -25,7 +25,7 @@ export function RootLayout({ children }: { children: ReactNode }) {
           {pathname !== "/" && <AmbientBackground />}
           <a
             href="#forge-main"
-            className="metal-gold fixed left-4 top-4 z-50 -translate-y-20 rounded-forge-sm px-4 py-2 focus:translate-y-0"
+            className="metal-gold fixed left-4 top-4 z-50 -translate-y-20 rounded-forge-sm px-4 py-2 focus:translate-y-0 print:hidden"
           >
             {t("Skip to content")}
           </a>

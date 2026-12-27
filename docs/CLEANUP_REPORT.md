@@ -68,6 +68,14 @@ Removed on purpose: MongoDB, the earlier cloud model provider, the public transl
 - On the Location page the description could start as "a physical business", which suggested no kinds of place. It now starts with the idea, and the suggestions also use the discovery answers.
 - The public assistant page told visitors to run a local script for voice typing. It now uses the browser's own recognition, or says that voice typing is not available.
 
+## Second pass, 2026-12-27
+
+- The Blueprint now shows what would hurt most (10% sensitivity), cheaper ways to start and what to cut if money is short, all from saved figures.
+- Equipment the 3D library does not have was silently dropped. It now appears as a labelled stand-in, or is named as left out.
+- A refused calculation no longer asks for a figure already answered, and the assistant no longer names a button that does not exist.
+- On phones, Blueprint sections fold and the object list starts closed. The printed page no longer shows "Skip to content".
+- Removed with the old report page and not rebuilt: its pitch deck, roadmap view, "things to learn", layout arranging and pitch export. Its 85 tests went with it.
+
 ## Measurements
 
 | Measure | Result |

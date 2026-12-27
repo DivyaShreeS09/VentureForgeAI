@@ -57,7 +57,7 @@ export function HistoryPage() {
                     {r.version !== null && <Pill>v{r.version}</Pill>}
                     <span className="block text-forge-1 text-forge-text-tertiary">{r.venture}</span>
                   </span>
-                  <span className="text-forge-1 text-forge-text-secondary">{r.detail}</span>
+                  <span title={r.detail} className="line-clamp-2 text-forge-1 text-forge-text-secondary">{r.detail}</span>
                 </li>
               ))}
             </ul>

@@ -314,6 +314,41 @@ def _support(r: dict) -> dict:
     )
 
 
+_SETBACKS = {
+    ("price", -0.1): "the price has to be 10% lower",
+    ("sales volume", -0.1): "you sell 10% fewer",
+    ("variable cost per unit", 0.1): "each sale costs you 10% more",
+    ("monthly fixed costs", 0.1): "monthly costs are 10% higher",
+}
+
+
+def _setbacks(finance: dict | None) -> list[dict]:
+    """What would hurt the plan most: one figure moved the wrong way at a time."""
+    rows = [
+        x
+        for x in (finance or {}).get("sensitivity") or []
+        if (x["parameter"], x["change"]) in _SETBACKS
+        and x["difference_from_expected"] < 0
+    ]
+    found = []
+    today = ((finance or {}).get("break_even") or {}).get("units_per_month")
+    for x in sorted(rows, key=lambda x: x["difference_from_expected"]):
+        even = x["break_even_units"]
+        found.append(
+            say(
+                f"If {_SETBACKS[x['parameter'], x['change']]}, you would have "
+                f"{rupees_text(-x['difference_from_expected'])} less cash by the end "
+                "of the forecast.",
+                "calculation",
+                f"Covering costs would then take {even:,} sales a month."
+                if even and even != today
+                else "",
+                "finance",
+            )
+        )
+    return found
+
+
 def _uncertain(r: dict) -> dict:
     untested = [
         say(f"{a['topic']}: {a['value']}", "assumption")
@@ -365,9 +400,73 @@ def _uncertain(r: dict) -> dict:
                 optional=True,
             ),
             _block("Still to be tested", untested, "Nothing is listed.", "launch"),
+            _block(
+                "What would hurt most",
+                _setbacks(r["finance"]),
+                "",
+                "finance",
+                optional=True,
+            ),
             _block("Risks", risks, "No risk is recorded.", "launch"),
         ],
     )
+
+
+_WAYS = {"new": "buying new", "used": "buying used", "rent": "renting"}
+
+
+def _other_ways(bought: dict | None) -> list[dict]:
+    """Priced options that need less money at the start than the chosen one."""
+    found = []
+    for row in bought["items"] if bought else []:
+        chosen = row["chosen"]
+        for o in row["options"] if chosen else []:
+            if o["kind"] == chosen["kind"] or o["upfront"] >= chosen["upfront"]:
+                continue
+            monthly = (
+                f", then {rupees_text(o['monthly'])} a month" if o["monthly"] else ""
+            )
+            found.append(
+                say(
+                    f"{row['name']}: {_WAYS.get(o['kind'], o['kind'])} needs "
+                    f"{rupees_text(o['upfront'])} at the start instead of "
+                    f"{rupees_text(chosen['upfront'])}{monthly}.",
+                    "calculation",
+                    f"Over {bought['horizon_months']} months: "
+                    f"{rupees_text(o['total_over_horizon'])} against "
+                    f"{rupees_text(chosen['total_over_horizon'])}.",
+                    "procurement",
+                )
+            )
+    return found
+
+
+def _fit(finance: dict | None) -> list[dict]:
+    fit = (finance or {}).get("fit_to_budget")
+    if not fit or not fit["steps"]:
+        return []
+    found = [
+        say(
+            f"{x['action']}: saves {rupees_text(x['saves'])}.",
+            "calculation",
+            "This leaves less room for a bad month."
+            if x["reduces_safety_margin"]
+            else "",
+            "finance",
+        )
+        for x in fit["steps"]
+    ]
+    if fit["still_short_by"]:
+        found.append(
+            say(
+                f"After all of these, {rupees_text(fit['still_short_by'])} is still "
+                "missing.",
+                "calculation",
+                "",
+                "finance",
+            )
+        )
+    return found
 
 
 def _takes(r: dict) -> dict:
@@ -453,6 +552,14 @@ def _takes(r: dict) -> dict:
                 "Nothing is listed yet.",
                 "procurement",
                 optional=not r["needs_buying"],
+            ),
+            _block("If money is short", _fit(finance), "", "finance", optional=True),
+            _block(
+                "Cheaper at the start",
+                _other_ways(bought),
+                "",
+                "procurement",
+                optional=True,
             ),
         ],
     )
