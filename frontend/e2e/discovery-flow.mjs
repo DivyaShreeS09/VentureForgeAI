@@ -75,6 +75,8 @@ async function create(name) {
 const titles = (guide) => guide.next_steps.map((s) => s.title).join(" | ");
 async function blueprint(id) {
   await page.goto(`${FRONT}/ventures/${id}/plan?tab=blueprint`);
+  // The parts open folded; the answers are in the first.
+  await page.getByRole("button", { name: "What you are building" }).click();
   await page.getByText("Your direction").first().waitFor();
   await page.getByText("Startup budget").first().waitFor();
 }
