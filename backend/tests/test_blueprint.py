@@ -1,8 +1,10 @@
 """The Blueprint: read from saved records, labelled by where each statement comes from."""
 
 import uuid
+from datetime import UTC, datetime
 
 from app.analysis.financial_model import rupees_text
+from app.models.assistant import VentureFact
 from app.services import blueprint
 from test_support import share, venture
 from tests.test_planning_api import url
@@ -150,3 +152,28 @@ def test_the_assistant_is_told_the_gap_the_locations_and_what_customers_said(
     assert blueprint._compared([area("Fort", 3), area("Lake", 9)], 500) == [
         "Mapped competitors within 500 m: Lake 9, Fort 3 (Lake has the most)."
     ]
+
+
+def test_money_told_to_the_assistant_that_finance_does_not_have_is_pointed_out(
+    client, db_session
+):
+    sid = venture(client)
+    save_finance(client, sid, opening_cash=2500000)
+
+    def told(value):
+        db_session.add(
+            VentureFact(
+                startup_id=uuid.UUID(sid),
+                key="startup_budget",
+                value=value,
+                provenance="user_provided",
+                source="message:1",
+                created_at=datetime.now(UTC),
+            )
+        )
+        db_session.commit()
+        return blueprint.standing(db_session, uuid.UUID(sid))
+
+    assert "You told the assistant" not in told("25 lakh")
+    db_session.query(VentureFact).delete()
+    assert "assistant ₹24,00,000, but Finance has ₹25,00,000" in told("24 lakh")

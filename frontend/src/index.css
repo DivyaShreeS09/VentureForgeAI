@@ -635,3 +635,8 @@ input[type="file"]::file-selector-button {
 [data-theme="dark"] .maplibregl-ctrl-attrib {
   filter: invert(0.88) hue-rotate(180deg) sepia(0.2);
 }
+
+/* Tamil, Telugu and Hindi letters are taller, so tight headings would overlap. */
+:is(:lang(ta), :lang(te), :lang(hi)) :is(h1, h2, p)[class*="leading-"]:not(.leading-none, .landing *) {
+  line-height: 1.35;
+}

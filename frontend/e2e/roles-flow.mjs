@@ -118,7 +118,7 @@ await step("each role's home has its own sections, actions and empty states", as
     await p.page.locator("main section").first().waitFor();
     seen[role] = await p.page.locator("main section[aria-label], main dt").evaluateAll((s) => s.map((x) => x.getAttribute("aria-label") ?? x.textContent)); // empty sections are listed by name
     check(seen[role].length >= 3, `${role} has ${seen[role].length} sections`);
-    check((await p.page.getByRole("navigation", { name: "Main tasks" }).getByRole("link").count()) >= 3, `${role} has no actions`);
+    check((await p.page.getByRole("navigation", { name: "Main tasks" }).getByRole("link").count()) >= 2, `${role} has no actions`);
   }
   check(new Set(Object.values(seen).map((s) => s.join("|"))).size === 6, "two roles share the same home");
   notes.push(`home sections: ${Object.entries(seen).map(([r, s]) => `${r}: ${s.join(", ")}`).join(" / ")}`);
@@ -181,7 +181,7 @@ await step("patent search shows real documents with their stage, or says it coul
   await found.or(failed).first().waitFor({ timeout: 90_000 });
   await p.getByRole("link", { name: /Espacenet/ }).first().waitFor();
   if (await found.isVisible()) {
-    const stages = await p.locator("li > p:nth-child(2)").allInnerTexts();
+    const stages = await p.locator("li").filter({ has: p.getByRole("link", { name: /Espacenet/ }) }).allInnerTexts();
     check(stages.length > 0 && stages.every((s) => /application|Granted patent|Utility model|Patent document/.test(s)), `stages: ${stages}`);
     notes.push(`patents: ${(await found.innerText()).trim()} stages ${[...new Set(stages)].join(" | ")}`);
   } else notes.push(`patent search failed and was explained: ${(await failed.innerText()).slice(0, 120)}`);

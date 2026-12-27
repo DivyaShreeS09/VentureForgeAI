@@ -32,6 +32,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     if (!ready) void loadTranslations().catch(() => undefined).then(() => setReady(true));
   }, [ready]);
 
+  // Screen readers choose a voice, and the styles a line height, from the page language.
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
+
   const setLanguage = (next: Language) => {
     localStorage.setItem("ventureforge-language", next);
     if (next === "en" || dictionaries) show(next);

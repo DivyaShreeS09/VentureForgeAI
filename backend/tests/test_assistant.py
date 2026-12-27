@@ -1309,3 +1309,11 @@ def test_a_finance_update_shows_its_effect_and_saves_only_when_approved(
     url = f"/api/v1/conversations/{cid}/approvals/{record['call_id']}"
     assert client.post(url, json={"approve": True}).status_code == 200
     assert cash() == 2400000
+
+
+def test_a_reply_follows_the_script_of_the_message():
+    assert chat._script_of("என்னிடம் 2 லட்சம் ரூபாய் உள்ளது") == "Tamil"
+    assert chat._script_of("మొదట ఏమి చేయాలి?") == "Telugu"
+    assert chat._script_of("मेरे पास 2 लाख हैं") == "Hindi"
+    assert chat._script_of("Sell இட்லி near the station, how much?") is None
+    assert chat._script_of("2 + 2") is None

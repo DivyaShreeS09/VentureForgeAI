@@ -10,6 +10,7 @@ run record, summary). Each step is written to the run record as it happens.
 import asyncio
 import json
 import logging
+import re
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import aclosing
@@ -278,6 +279,22 @@ def _history(db: Session, conversation: Conversation, budget: int) -> list[dict]
     ]
 
 
+_SCRIPTS = {
+    "Tamil": "\u0b80-\u0bff",
+    "Telugu": "\u0c00-\u0c7f",
+    "Hindi": "\u0900-\u097f",
+}
+
+
+def _script_of(text: str) -> str | None:
+    """The Indian language a message is mostly written in, or None for Latin script."""
+    letters = sum(c.isalpha() for c in text)
+    for language, span in _SCRIPTS.items():
+        if len(re.findall(f"[{span}]", text)) > letters / 2:
+            return language
+    return None
+
+
 def build_messages(
     db: Session,
     conversation: Conversation,
@@ -345,6 +362,10 @@ def build_messages(
     if conversation.summary:
         parts.append("Summary of the earlier conversation:\n" + conversation.summary)
     parts.extend(n for n in notes if n)
+    if language := _script_of(query):
+        parts.append(
+            f"The message is in {language}. Write the whole reply in {language}."
+        )
     messages = [{"role": "system", "content": "\n\n".join(parts)}]
     messages += _history(db, conversation, settings.assistant_history_tokens)
     return messages

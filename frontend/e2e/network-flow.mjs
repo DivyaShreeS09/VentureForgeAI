@@ -153,7 +153,7 @@ await step("founder finds the listing and asks for a quotation", async () => {
   await page.getByLabel("Search", { exact: true }).first().fill("espresso");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByText("Espresso machines and grinders").waitFor();
-  await page.getByText("Typed in by the person; VentureForge has not verified it.").first().waitFor();
+  await page.getByText(/VentureForge has not checked them/).waitFor();
   await page.getByRole("listitem").filter({ hasText: "Espresso machines and grinders" }).getByRole("button", { name: /Send quotation request/ }).click();
   await page.getByLabel("Subject").fill("Espresso machine for the cafe");
   await page.getByLabel("Venture this is for").selectOption({ label: `Cafe ${run}` });
@@ -200,7 +200,7 @@ await step("mentor request: accepting shares nothing until the founder shares", 
   await page.getByLabel("Person's role").selectOption("mentor");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByText("Mohan Mentor").waitFor();
-  await page.getByRole("button", { name: /Send mentorship request/ }).click();
+  await page.getByRole("listitem").filter({ hasText: "Mohan Mentor" }).getByRole("button", { name: /Send mentorship request/ }).click();
   await page.getByLabel("Subject").fill("Please review my cafe plan");
   await page.getByLabel(/Venture \(optional/).selectOption({ label: `Cafe ${run}` });
   await page.getByRole("button", { name: "Send request" }).click();
@@ -254,7 +254,7 @@ await step("investor sees only the summary the founder wrote", async () => {
   await i.getByRole("button", { name: "Search", exact: true }).click();
   await i.getByText("Campus cafe, pre-launch").waitFor();
   await i.getByText(/Students lack late-night food/).waitFor();
-  await i.getByRole("button", { name: /Send expression of interest request/ }).click();
+  await i.getByRole("listitem").filter({ hasText: "Campus cafe, pre-launch" }).getByRole("button", { name: /Send expression of interest request/ }).click();
   await i.getByLabel("Subject").fill("Interested in your cafe");
   await i.getByRole("button", { name: "Send request" }).click();
   await i.getByText("Request sent.").waitFor();
@@ -280,7 +280,7 @@ await step("execution: start blank, add a task and an actual month, save, reload
   await page.goto(`${FRONT}/ventures/${ids.cafe}/plan`);
   await openPlace(page, "Launch plan");
   await page.getByRole("button", { name: "Start blank" }).click();
-  await page.getByRole("tab", { name: /Tasks \(0\)/ }).waitFor();
+  await page.getByText("0/0").waitFor();
   await page.getByRole("button", { name: /^Add task/ }).click();
   await page.getByLabel("Task", { exact: true }).fill("Sign the lease");
   await page.getByLabel("Due").fill("2027-01-31");
@@ -292,7 +292,7 @@ await step("execution: start blank, add a task and an actual month, save, reload
   await page.getByText(/Saved · v2/).waitFor();
   await page.reload();
   await openPlace(page, "Launch plan");
-  await page.getByRole("tab", { name: /Tasks \(1\)/ }).waitFor();
+  await page.getByText("0/1").waitFor();
   await page.getByText("Sign the lease").first().waitFor().catch(() => {});
   await page.screenshot({ path: `${OUT}/execution.png`, fullPage: true });
 });

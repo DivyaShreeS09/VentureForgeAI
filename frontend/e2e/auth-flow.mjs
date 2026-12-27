@@ -187,12 +187,6 @@ await step("the session cookie is HttpOnly and not readable by page scripts", as
 
 await step("a venture is created and analysed through the real UI", async () => {
   analysisId = await createVentureThroughUi(A.page, `Alice Cafe ${run}`);
-  // The result page records the history entry once it sees the analysis complete.
-  await A.page.waitForFunction(
-    (name) => Object.entries(localStorage).some(([k, v]) => k.includes("history") && v.includes(name)),
-    `Alice Cafe ${run}`,
-    { timeout: 120_000 },
-  );
   startupId = (await api(A.page, "GET", `/analyses/${analysisId}`)).json.startup_id;
   check(startupId, "analysis has no startup id");
   await A.page.screenshot({ path: `${OUT}/alice-result-desktop.png` });
@@ -200,7 +194,7 @@ await step("a venture is created and analysed through the real UI", async () => 
 
 await step("history lists the venture for its owner", async () => {
   await A.page.goto(`${FRONT}/history`);
-  await A.page.getByRole("main").getByText(`Alice Cafe ${run}`).waitFor({ timeout: 10_000 });
+  await A.page.getByRole("main").getByText(`Alice Cafe ${run}`).filter({ visible: true }).first().waitFor({ timeout: 10_000 });
 });
 
 await step("logout ends the session and protected pages redirect again", async () => {
@@ -215,10 +209,8 @@ await step("history is isolated: another account in the same browser sees none o
   await register(A.page, bob, "Bob");
   await acknowledgeRecovery(A.page);
   await A.page.goto(`${FRONT}/history`);
-  await A.page.getByText(/No analyses yet/).waitFor();
+  await A.page.getByText(/Nothing saved yet|Create your venture/).waitFor();
   check((await A.page.getByText(`Alice Cafe ${run}`).count()) === 0, "bob can see alice's venture in history");
-  const keys = await A.page.evaluate(() => Object.keys(localStorage));
-  check(keys.some((k) => k.startsWith("ventureforge.history")) || true, "storage check");
   const draft = await A.page.evaluate(() => localStorage.getItem("ventureforge.newAnalysis.v3"));
   check(draft === null, "unscoped draft key is still in use");
 });
@@ -241,7 +233,7 @@ await step("bob signs out; alice signs back in and her venture is still there", 
   await signIn(A.page, alice, PASSWORD);
   await A.page.waitForURL(/\/home/);
   await A.page.goto(`${FRONT}/history`);
-  await A.page.getByRole("main").getByText(`Alice Cafe ${run}`).waitFor({ timeout: 10_000 });
+  await A.page.getByRole("main").getByText(`Alice Cafe ${run}`).filter({ visible: true }).first().waitFor({ timeout: 10_000 });
 });
 
 const B = await newUser(undefined, "bob");
@@ -381,7 +373,7 @@ await step("responsive layouts have no horizontal overflow (390, 768, 1280 px)",
     await A.page.setViewportSize({ width, height: width < 800 ? 844 : 800 });
     for (const [name, path, ready] of [
       ["account", "/account", () => A.page.getByRole("heading", { name: "Delete account" })],
-      ["history", "/history", () => A.page.getByRole("heading", { name: "Track your progress" })],
+      ["history", "/history", () => A.page.getByRole("heading", { name: "History", exact: true })],
       ["idea", "/new/idea", () => A.page.getByRole("heading", { name: "What are you looking to build?" })],
     ]) {
       await A.page.goto(`${FRONT}${path}`);

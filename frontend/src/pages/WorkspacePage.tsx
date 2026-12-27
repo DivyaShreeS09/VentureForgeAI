@@ -73,7 +73,7 @@ export function WorkspacePage() {
 
   return (
     <main className={`flex min-h-[100dvh] flex-col pt-14 font-forge-sans lg:pt-0 ${editor ? "lg:h-[100dvh]" : "pb-16"}`}>
-      <header className="metal-bar sticky top-14 z-30 flex flex-wrap items-center gap-x-5 border-b border-forge-surface-border px-4 lg:top-0 lg:min-h-[64px] lg:flex-nowrap lg:px-6">
+      <header className="metal-bar print:hidden sticky top-14 z-30 flex flex-wrap items-center gap-x-5 border-b border-forge-surface-border px-4 lg:top-0 lg:min-h-[64px] lg:flex-nowrap lg:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-2 py-1.5 lg:flex-initial">
           <Link to="/ventures" aria-label={t("My ventures")} title={t("My ventures")} className="-ml-2 grid h-11 w-9 shrink-0 place-items-center rounded-forge-md text-forge-4 text-forge-text-tertiary hover:text-forge-text">
             <span aria-hidden="true">‹</span>
@@ -90,7 +90,7 @@ export function WorkspacePage() {
       </header>
       <section key={space} className={`panel-in flex min-w-0 flex-1 flex-col gap-4 px-4 lg:px-6 ${editor ? "min-h-0 py-2" : "py-5"}`}>
         {PARTS[space] && (
-          <div className={space === "research" && part !== "location" ? "" : "lg:hidden"}>
+          <div className={space === "research" && part !== "location" ? "print:hidden" : "lg:hidden print:hidden"}>
             <Segmented
               label={t("Section")}
               options={PARTS[space]!.map((x) => ({ ...x, label: t(x.label) }))}

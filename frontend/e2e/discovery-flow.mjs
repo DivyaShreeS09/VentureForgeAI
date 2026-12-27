@@ -135,7 +135,7 @@ await step("software sold online with an exact dollar budget: no place is asked 
   check(!saas.guide.workspaces.includes("location") && saas.guide.workspaces.includes("software"), `workspaces: ${saas.guide.workspaces}`);
   check(!/Look at the area/.test(titles(saas.guide)), titles(saas.guide));
   await blueprint(saas.id);
-  await page.getByText("$12,000").first().waitFor();
+  await page.getByText(/USD 12,000/).first().waitFor();
 });
 
 await step("making things, comparing two places, unsure of the budget: places compared, costs offered, no figure invented", async () => {

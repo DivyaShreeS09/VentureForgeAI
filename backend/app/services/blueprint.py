@@ -19,7 +19,7 @@ from app.analysis import (
 )
 from app.analysis import readiness as levels
 from app.analysis.financial_model import rupees_text
-from app.assistant import memory
+from app.assistant import extraction, memory
 from app.models.analysis import Analysis
 from app.models.startup import Startup
 from app.models.user import User
@@ -194,6 +194,21 @@ def _conflicts(db: Session, startup_id: uuid.UUID, finance: dict | None) -> list
         }
         for d in twice
     ]
+    planned = ((finance or {}).get("capital") or {}).get("available")
+    for fact in memory.current_facts(db, startup_id):
+        if fact.key != "startup_budget" or not (fact.source or "").startswith(
+            "message:"
+        ):
+            continue
+        told = extraction.parse_inr(fact.value)
+        if planned and told and told != planned:
+            found.append(
+                {
+                    "text": f"You told the assistant {rupees_text(told)}, but Finance has "
+                    f"{rupees_text(planned)} available.",
+                    "tab": "finance",
+                }
+            )
     if not documents.current(db, startup_id, "procurement"):
         return found
     for source, name in (("space", "space"), ("product", "product")):
