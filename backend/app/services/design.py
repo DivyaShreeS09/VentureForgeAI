@@ -19,6 +19,7 @@ from app.analysis import design_layouts, design_scene, financial_model
 from app.analysis.design_scene import Scene
 from app.assistant import memory
 from app.assistant.llm import ChatModel
+from app.models.startup import Startup
 from app.models.user import User
 from app.schemas.venture_plans import VersionInfo
 from app.services import documents, planning
@@ -221,6 +222,14 @@ def _without_unasked(objects: list, venue: str, text: str, named: dict) -> list:
     return [o for o in objects if o.asset not in others or o.asset in named]
 
 
+def _include(db: Session, startup_id: uuid.UUID, brief: Brief) -> list[str]:
+    """The areas asked for, plus planting when the venture's own description calls for it."""
+    startup = db.get(Startup, startup_id)
+    said = stated_areas(startup.description or "") if startup else []
+    extra = ["greenery"] if "greenery" in said else []
+    return list(dict.fromkeys([*brief.include, *extra]))
+
+
 def propose_layout(
     db: Session, startup_id: uuid.UUID, user: User, brief: Brief, instruction: str
 ) -> dict:
@@ -235,7 +244,7 @@ def propose_layout(
         sides[1],
         brief.seats,
         brief.kitchen,
-        list(brief.include),
+        _include(db, startup_id, brief),
         brief.min_aisle_m,
     )
     named = named_objects(instruction)
@@ -706,8 +715,10 @@ def bill(db: Session, startup_id: uuid.UUID, scene: Scene) -> dict:
     available = None
     finance_row = documents.current(db, startup_id, "finance")
     if finance_row:
-        cash = finance_row.data["inputs"].get("opening_cash", 0)
-        available = financial_model.rupees(cash) if cash else None
+        inputs = finance_row.data["inputs"]
+        cash = inputs.get("opening_cash", 0)
+        if cash or inputs.get("opening_cash_confirmed"):
+            available = financial_model.rupees(cash)
     return {
         "lines": sorted(lines, key=lambda g: (g["unit_cost"] is None, g["label"])),
         "priced_total": round(priced, 2),

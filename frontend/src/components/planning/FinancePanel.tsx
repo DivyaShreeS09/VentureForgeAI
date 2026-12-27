@@ -74,12 +74,18 @@ function LineEditor({
 function KeyFigures({ result }: { result: FinanceResult }) {
   const { t } = useLanguage();
   const c = result.capital;
-  const short = c.surplus_or_shortfall < 0;
+  const gap = c.surplus_or_shortfall;
   return (
     <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       <Figure label={t("Capital needed")} value={inr(c.total)} note={`${inr(c.one_time_costs)} ${t("up front")}`} />
-      <Figure label={t("Funds available")} value={inr(c.available)} note={c.total > 0 ? `${Math.round((c.available / c.total) * 100)}% ${t("covered")}` : undefined} />
-      <Figure label={short ? t("Shortfall") : t("Left over")} value={inr(Math.abs(c.surplus_or_shortfall))} tone={short ? "text-forge-risk" : "text-forge-confirmed"} />
+      {c.available === null || gap === null ? (
+        <div className="col-span-1 xl:col-span-2"><Figure label={t("Funds available")} value={t("Funding not yet confirmed")} note={t("Enter the money you have, even if it is 0.")} /></div>
+      ) : (
+        <>
+          <Figure label={t("Funds available")} value={inr(c.available)} note={c.total > 0 ? `${Math.round((c.available / c.total) * 100)}% ${t("covered")}` : undefined} />
+          <Figure label={gap < 0 ? t("Shortfall") : t("Left over")} value={inr(Math.abs(gap))} tone={gap < 0 ? "text-forge-risk" : "text-forge-confirmed"} />
+        </>
+      )}
       <Figure
         label={t("Break-even")}
         value={result.break_even?.available ? (result.break_even.units_per_month ?? 0).toLocaleString("en-IN") : "—"}
@@ -102,6 +108,7 @@ function Results({ result }: { result: FinanceResult }) {
       {flow && (
         <Panel title={t("Cash at the end of each month, in three planning scenarios")}>
           <CashChart series={Object.fromEntries(SCENARIOS.map((s) => [s, monthEnds(s)]))} />
+          {result.capital.available === null && <p className="mt-2 text-forge-1 text-forge-text-secondary">{t("Funding not yet confirmed, so these lines start at ₹0.")}</p>}
           <dl className="mt-4 grid gap-px overflow-hidden rounded-forge-md bg-forge-text/[.1] sm:grid-cols-3">
             {SCENARIOS.map((s) => {
               const cash = monthEnds(s);
@@ -310,11 +317,11 @@ export function FinancePanel({ startupId, canWrite: mayWrite }: { startupId: str
           </Panel>
           <Panel title={t("Funding and reserves")}>
             <div className="space-y-3">
-              <NumberInput label={t("Money you have (₹)")} value={i.opening_cash} onChange={(v) => set({ opening_cash: v ?? 0 })} disabled={!canWrite} />
+              <NumberInput label={t("Money you have (₹)")} value={i.opening_cash > 0 || i.opening_cash_confirmed ? i.opening_cash : null} onChange={(v) => set({ opening_cash: v ?? 0, opening_cash_confirmed: v !== null })} disabled={!canWrite} />
               {budget && (
                 <p className="text-forge-1 text-forge-text-secondary">
                   {t("Startup budget you gave")}: {t(budgetWords(budget))}. {t("This is a limit, not money you have confirmed.")}
-                  {budget.kind === "amount" && budget.currency === "INR" && canWrite && i.opening_cash === 0 && <button type="button" className="ml-1 min-h-[44px] text-forge-accent underline underline-offset-4" onClick={() => set({ opening_cash: budget.minimum ?? 0 })}>{t("I have this money")}</button>}
+                  {budget.kind === "amount" && budget.currency === "INR" && canWrite && i.opening_cash === 0 && !i.opening_cash_confirmed && <button type="button" className="ml-1 min-h-[44px] text-forge-accent underline underline-offset-4" onClick={() => set({ opening_cash: budget.minimum ?? 0 })}>{t("I have this money")}</button>}
                 </p>
               )}
               <div className="grid grid-cols-2 items-end gap-3">

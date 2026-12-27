@@ -199,7 +199,7 @@ def affordability(text: str, finance: dict | None, language: str | None) -> str 
         return f"{words['partial'].format(missing=', '.join(missing))}\n\n{words['get']}"
     total, saved = capital["total"], capital["available"]
     have = extraction.parse_inr(text) or saved
-    if not have:
+    if have is None:
         return words["none"].format(total=rupees_text(total))
     verdict = words["covers" if have >= total else "short"].format(
         total=rupees_text(total),

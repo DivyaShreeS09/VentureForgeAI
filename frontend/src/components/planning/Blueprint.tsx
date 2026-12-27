@@ -20,8 +20,8 @@ export function toMarkdown(doc: BlueprintDocument, introduction: string, t: Tran
   const lines = [`# ${doc.name}`, "", ...(introduction ? [introduction, ""] : []), doc.description, ""];
   if (doc.figures) {
     const { total, available, surplus_or_shortfall: gap, break_even_units: even } = doc.figures;
-    lines.push(`- ${t("Capital needed")}: ${inr(total)}`, `- ${t("Money available")}: ${available ? inr(available) : t("not entered")}`);
-    if (available) lines.push(`- ${t(gap < 0 ? "Still to find" : "Left over")}: ${inr(Math.abs(gap))}`);
+    lines.push(`- ${t("Capital needed")}: ${inr(total)}`, `- ${t("Money available")}: ${available !== null ? inr(available) : t("Funding not yet confirmed")}`);
+    if (gap !== null) lines.push(`- ${t(gap < 0 ? "Still to find" : "Left over")}: ${inr(Math.abs(gap))}`);
     lines.push(`- ${t("Break-even")}: ${even ? `${even.toLocaleString("en-IN")} ${t("sales a month")}` : t("not calculated")}`, "");
   }
   doc.sections.forEach((section, i) => {
@@ -104,8 +104,14 @@ function Money({ figures }: { figures: NonNullable<BlueprintDocument["figures"]>
     <div className="space-y-4">
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Figure label={t("Capital needed")} value={inr(figures.total)} />
-        <Figure label={t("Money available")} value={available ? inr(available) : "—"} note={available ? undefined : t("not entered")} />
-        <Figure label={t(available && gap >= 0 ? "Left over" : "Still to find")} value={inr(Math.abs(gap))} tone={gap < 0 ? "text-forge-risk" : "text-forge-confirmed"} />
+        {available === null || gap === null ? (
+          <div className="col-span-2"><Figure label={t("Money available")} value={t("Funding not yet confirmed")} /></div>
+        ) : (
+          <>
+            <Figure label={t("Money available")} value={inr(available)} />
+            <Figure label={t(gap >= 0 ? "Left over" : "Still to find")} value={inr(Math.abs(gap))} tone={gap < 0 ? "text-forge-risk" : "text-forge-confirmed"} />
+          </>
+        )}
         <Figure label={t("Break-even")} value={even ? even.toLocaleString("en-IN") : "—"} note={t(even ? "sales a month" : "not calculated")} />
       </dl>
       <Meter
@@ -185,7 +191,7 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
   // Parts nothing is recorded for are gathered in one place, each with a way to fill it.
   const missing = doc.sections.flatMap((s) => s.blocks.filter((b) => !b.statements.length));
   const filled = doc.sections.flatMap((s) => s.blocks).length - missing.length;
-  if (deck) return <PitchDeck doc={doc} introduction={introduction} onBack={() => setDeck(false)} onWrite={() => onOpen("launch")} />;
+  if (deck) return <PitchDeck startupId={startupId} doc={doc} introduction={introduction} onBack={() => setDeck(false)} onWrite={() => onOpen("launch")} />;
 
   return (
     <article className="space-y-5">

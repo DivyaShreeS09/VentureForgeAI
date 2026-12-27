@@ -471,3 +471,13 @@ def test_a_listed_workshop_gets_no_other_trades_fittings_and_screens_are_titled(
         design_software.Brief(name="Lend", kind="generic", features=["list tools"])
     )
     assert "List tools" in [s.name for s in doc.screens]
+
+
+def test_a_green_cafe_gets_planting_without_losing_seats_or_space():
+    plain, _ = layouts.generate("cafe", 9, 11, 24, True)
+    green, _ = layouts.generate("cafe", 9, 11, 24, True, ["greenery"])
+    seats = lambda s: sum(o.asset == "chair" for o in s.objects)
+    plants = [o for o in green.objects if "plant" in o.asset]
+    assert seats(green) == seats(plain) == 24
+    assert len(plants) >= 9
+    assert not [i for i in ds.check(green) if i.severity == "error"]

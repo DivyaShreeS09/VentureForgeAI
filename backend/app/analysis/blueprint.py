@@ -506,10 +506,10 @@ def _takes(r: dict) -> dict:
         gap = c["surplus_or_shortfall"]
         money.append(
             say(f"{rupees_text(c['available'])} is available.", "user")
-            if c["available"]
-            else say("No money is entered as available yet.", "unknown")
+            if c["available"] is not None
+            else say("Funding not yet confirmed.", "unknown")
         )
-        if c["available"]:
+        if c["available"] is not None:
             money.append(
                 say(
                     f"{rupees_text(-gap)} still has to be found."
@@ -683,9 +683,14 @@ def _deck(sections: list[dict], pitch: dict[str, str]) -> list[dict]:
         written = (pitch.get(key) or "").strip()
         lines = [say(written, "user")] if written else []
         lines += [x for name in sources for x in blocks.get(name, [])[:3]]
+        if title == "The solution" and len(lines) > 1:
+            # The title slide already carries the idea's description.
+            lines = [x for x in lines if x not in blocks.get("The idea", [])]
         if title == "Risks":
             lines = [x for x in blocks.get("Risks", []) if x["basis"] == "user"][:4]
-        slides.append({"title": title, "lines": lines})
+        said = {x["text"].strip().lower(): x for x in reversed(lines)}
+        lines = [x for x in lines if said[x["text"].strip().lower()] is x]
+        slides.append({"title": title, "lines": lines, "written": bool(written)})
     return slides
 
 

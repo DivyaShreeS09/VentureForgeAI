@@ -50,6 +50,8 @@ class FinanceInputs(BaseModel):
     conservative_factor: float = Field(default=0.7, gt=0, le=1)
     optimistic_factor: float = Field(default=1.3, ge=1, le=3)
     opening_cash: float = Field(default=0, ge=0, le=MAX_AMOUNT)
+    # A zero counts as money only when the founder says so; an untouched 0 means unknown.
+    opening_cash_confirmed: bool = False
     working_capital_months: float = Field(default=2, ge=0, le=12)
     emergency_reserve_months: float = Field(default=1, ge=0, le=12)
     tax_rate: float = Field(default=0, ge=0, le=0.5)
@@ -205,12 +207,15 @@ def capital_needed(inputs: FinanceInputs) -> dict:
         "emergency_reserve": rupees(reserve),
     }
     total = sum(parts.values())
+    known = inputs.opening_cash > 0 or inputs.opening_cash_confirmed
+    available = rupees(inputs.opening_cash) if known else None
     return {
         **parts,
         "total": total,
-        "available": rupees(inputs.opening_cash),
+        # None: funding not yet confirmed, so there is no gap or surplus to state.
+        "available": available,
         # Positive: money left over; negative: how much more is needed.
-        "surplus_or_shortfall": rupees(inputs.opening_cash) - total,
+        "surplus_or_shortfall": None if available is None else available - total,
         "monthly_fixed_costs": rupees(fixed),
     }
 
@@ -446,7 +451,9 @@ def summarize(result: dict) -> str:
         f"Capital needed: {rupees_text(cap['total'])} (setup {rupees_text(cap['one_time_costs'])}, "
         f"working capital {rupees_text(cap['working_capital'])}, reserve {rupees_text(cap['emergency_reserve'])})."
     ]
-    if cap["available"]:
+    if cap["available"] is None:
+        parts.append("Funding not yet confirmed.")
+    else:
         gap = cap["surplus_or_shortfall"]
         parts.append(
             f"You have {rupees_text(cap['available'])}: "

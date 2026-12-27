@@ -5,7 +5,8 @@ import json
 import uuid
 from datetime import UTC, datetime
 
-from app.analysis.financial_model import rupees_text
+from app.analysis import financial_model
+from app.analysis.financial_model import FinanceInputs, rupees_text
 from app.models.assistant import VentureFact
 from app.models.startup import Startup
 from app.services import blueprint, ideas
@@ -234,3 +235,14 @@ def test_ideas_with_figures_nobody_gave_are_dropped(client, db_session):
     assert [s["text"] for s in shown] == ["Sell filter coffee early"]
     assert shown[0]["basis"] == "suggestion"
     assert [s["title"] for s in view["document"]["deck"]]
+
+
+def test_unknown_funds_are_not_reported_as_a_shortfall_but_confirmed_zero_is():
+    costs = [{"name": "Rent", "amount": 1000}]
+    unknown = financial_model.plan(FinanceInputs(monthly_fixed_costs=costs))["capital"]
+    nothing = financial_model.plan(
+        FinanceInputs(monthly_fixed_costs=costs, opening_cash_confirmed=True)
+    )["capital"]
+    assert unknown["available"] is None and unknown["surplus_or_shortfall"] is None
+    assert nothing["available"] == 0
+    assert nothing["surplus_or_shortfall"] == -nothing["total"] < 0

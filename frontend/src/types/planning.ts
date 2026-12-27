@@ -16,6 +16,8 @@ export interface FinanceInputs {
   variable_cost_per_unit: number;
   units_per_month: number | null;
   opening_cash: number;
+  /** True when the founder entered the amount, so that a 0 means none rather than unknown. */
+  opening_cash_confirmed?: boolean;
   working_capital_months: number;
   emergency_reserve_months: number;
   tax_rate: number;
@@ -54,8 +56,9 @@ export interface FinanceResult {
     one_time_costs: number;
     working_capital: number;
     emergency_reserve: number;
-    available: number;
-    surplus_or_shortfall: number;
+    /** Null: funding not yet confirmed. */
+    available: number | null;
+    surplus_or_shortfall: number | null;
   };
   break_even?: { available: boolean; units_per_month?: number; revenue_per_month?: number; reason?: string };
   cash_flow?: Record<"conservative" | "expected" | "optimistic", ScenarioFlow>;
@@ -71,6 +74,7 @@ export interface FinanceResult {
     still_short_by: number;
     steps: { action: string; saves: number; reduces_safety_margin?: boolean }[];
   };
+  steady_month?: { revenue: number; variable_costs: number; fixed_costs: number; left: number };
   cost_sources: { note: string };
   procurement_included?: { one_time: number; monthly: number; needs_a_quote: string[]; counted_twice: { cost: string; item: string }[] };
 }
@@ -259,7 +263,7 @@ export type Basis = "calculation" | "source" | "user" | "unverified" | "assumpti
 export interface Statement { text: string; basis: Basis; detail: string; link: string }
 export interface BlueprintBlock { title: string; statements: Statement[]; empty: string; tab: string }
 export interface RoadmapStage { title: string; due: string; tasks: { title: string; priority: string; status: string; due: string; after: string[] }[] }
-export interface DeckSlide { title: string; lines: Statement[] }
+export interface DeckSlide { title: string; lines: Statement[]; written?: boolean }
 export interface BlueprintDocument {
   /** Absent in versions saved before these existed. */
   roadmap?: RoadmapStage[];

@@ -36,10 +36,12 @@ interface Props {
   explode: number;
   /** Only parts up to this assembly step are drawn. */
   upToStep: number;
+  /** Keeps the drawn frame, so it can be copied into a picture. */
+  still?: boolean;
 }
 
 /** The product at 1 unit = 1 mm, scaled so a typical product fills the view. */
-export default function ProductViewport({ product, selectedId, onSelect, explode, upToStep, tool, onEdit }: Props) {
+export default function ProductViewport({ product, selectedId, onSelect, explode, upToStep, tool, onEdit, still }: Props) {
   const { t } = useLanguage();
   const stage = useStageColour();
   const pos = useMemo(() => positions(product), [product]);
@@ -85,7 +87,7 @@ export default function ProductViewport({ product, selectedId, onSelect, explode
   const filled = useMemo(() => holdsParts(product), [product]);
   const visible = product.parts.filter((p) => p.step <= upToStep);
   return (
-    <Canvas shadows dpr={[1, 2]} camera={{ position: [2.95, 2.15, 2.95], fov: 40 }} gl={{ antialias: true, powerPreference: "high-performance" }} aria-label={t("3D view of the product")} onPointerMissed={() => !(gizmo.current as { axis?: string | null } | null)?.axis && onSelect(null)}>
+    <Canvas shadows dpr={[1, 2]} camera={{ position: [2.95, 2.15, 2.95], fov: 40 }} gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: still }} aria-label={t("3D view of the product")} onPointerMissed={() => !(gizmo.current as { axis?: string | null } | null)?.axis && onSelect(null)}>
       <color attach="background" args={[stage]} />
       <Environment resolution={128}>
         <Lightformer form="rect" intensity={2} position={[0, 4, 2]} scale={[8, 4, 1]} />

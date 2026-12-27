@@ -5,7 +5,7 @@ export type Studio = "space" | "product" | "software";
 /** Where each `?tab=` value leads. Earlier names (checkup, execution, papers) still work. */
 export const FROM_TAB: Record<string, [Space, string]> = {
   overview: ["overview", "summary"], checkup: ["overview", "summary"], blueprint: ["overview", "blueprint"],
-  research: ["research", "publications"], papers: ["research", "publications"], patents: ["research", "patents"], readiness: ["research", "readiness"],
+  research: ["research", "publications"], publications: ["research", "publications"], papers: ["research", "publications"], patents: ["research", "patents"], readiness: ["research", "readiness"],
   location: ["research", "location"], evidence: ["research", "evidence"],
   design: ["design", ""],
   finance: ["finance", "plan"], procurement: ["finance", "procurement"],

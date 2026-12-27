@@ -180,7 +180,7 @@ def _allocation(inputs, capital: dict, currency: str, based_on: dict) -> dict:
 
 def _feasibility(capital: dict) -> tuple[str, str]:
     have, need = capital["available"], capital["total"]
-    if have <= 0:
+    if have is None:
         return (
             "needs_more_cost_info",
             f"Your own figures say you need about {rupees_text(need)}. Enter the money you "

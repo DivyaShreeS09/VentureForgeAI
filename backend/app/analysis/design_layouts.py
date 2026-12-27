@@ -534,10 +534,28 @@ def _cafe(
         plan.put("tall_plant", 0.4, D - 0.4)
         plan.put("tall_plant", W - 0.4, counter_z)
     if extra:
-        return _guest_areas(plan, seats, tuple(extra), seat_top)
-    seated = _seating_grid(plan, 0.3, W - 0.3, seat_top, seat_bottom, seats, aisle)
-    plan.put("plant", W - 0.4, D - 0.4)
+        seated = _guest_areas(plan, seats, tuple(extra), seat_top)
+    else:
+        seated = _seating_grid(plan, 0.3, W - 0.3, seat_top, seat_bottom, seats, aisle)
+        plan.put("plant", W - 0.4, D - 0.4)
+    if "greenery" in extra:
+        _greenery(plan, seat_top)
     return seated
+
+
+def _greenery(plan: Plan, top: float) -> None:
+    """Planting along both side walls, added after the seating so it never takes a seat's
+    place: a spot that would cause any new warning is left empty."""
+    W, D = plan.scene.room.width, plan.scene.room.depth
+    allowed = len(check(plan.scene))
+    z = top + 0.3
+    while z <= D - 0.9:
+        for x, turn in ((0.2, 90), (W - 0.2, 270)):
+            plan.put("planter", x, z, turn)
+            if len(check(plan.scene)) > allowed:
+                plan.scene.objects.pop()
+                plan.counts["planter"] -= 1
+        z += 1.35
 
 
 def _restaurant(plan: Plan, seats: int, aisle: float, kitchen: bool, extra: list[str]):

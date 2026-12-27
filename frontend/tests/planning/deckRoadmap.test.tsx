@@ -47,3 +47,10 @@ describe("PitchDeck", () => {
     expect(window.print).toHaveBeenCalled();
   });
 });
+
+it("opens Publications from its own address, not the Overview", async () => {
+  const { FROM_TAB } = await import("../../src/app/places");
+  for (const part of ["location", "publications", "patents", "readiness", "evidence"]) {
+    expect(FROM_TAB[part]).toEqual(["research", part]);
+  }
+});

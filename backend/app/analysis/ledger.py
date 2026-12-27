@@ -375,6 +375,7 @@ def _plan_inputs(
         ),
         other_variable_share=min(share, 0.9),
         opening_cash=result["money_in_hand"] or 0,
+        opening_cash_confirmed=result["money_in_hand"] is not None,
     )
 
 

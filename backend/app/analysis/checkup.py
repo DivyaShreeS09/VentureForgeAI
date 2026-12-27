@@ -84,7 +84,17 @@ def _finance_checks(inputs: dict, result: dict) -> list[dict]:
         ]
     checks = []
     capital = result["capital"]
-    if capital["surplus_or_shortfall"] < 0:
+    if capital["available"] is None:
+        checks.append(
+            _check(
+                "Funding",
+                "not_started",
+                f"Funding not yet confirmed. {rupees_text(capital['total'])} is needed.",
+                "Enter the money you have in Finance, even if it is nothing yet.",
+                "finance",
+            )
+        )
+    elif capital["surplus_or_shortfall"] < 0:
         checks.append(
             _check(
                 "Funding",

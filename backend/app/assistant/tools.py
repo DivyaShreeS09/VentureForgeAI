@@ -397,6 +397,8 @@ def _imagined(
     ):
         if (value := getattr(change, name)) is not None:
             data[name] = value
+            if name == "opening_cash":
+                data["opening_cash_confirmed"] = True
     for name, percent in (
         ("price_per_unit", change.price_change_percent),
         ("units_per_month", change.units_change_percent),
@@ -549,12 +551,15 @@ def _before_and_after(before: dict, after: dict, closing: str) -> str:
 
     def money_gap(result: dict) -> str:
         gap = result["capital"]["surplus_or_shortfall"]
+        if gap is None:
+            return "funding not yet confirmed"
         return f"{rupees(abs(gap))} {'short' if gap < 0 else 'to spare'}"
 
+    have = after["capital"]["available"]
     lines.append(
-        f"To open, you would need {rupees(after['capital']['total'])} and have "
-        f"{rupees(after['capital']['available'])}: {money_gap(after)} "
-        f"(now {money_gap(before)})."
+        f"To open, you would need {rupees(after['capital']['total'])}"
+        + ("" if have is None else f" and have {rupees(have)}")
+        + f": {money_gap(after)} (now {money_gap(before)})."
     )
     lines.append(closing)
     return "\n".join(lines)
@@ -590,8 +595,12 @@ def _saved_plans(ctx: ToolContext, args: NoInput) -> ToolOutput:
         parts.insert(
             0,
             f"Money needed so far: {financial_model.rupees_text(capital['total'])}; funds entered: "
-            f"{financial_model.rupees_text(capital['available'])}; shortfall: "
-            f"{financial_model.rupees_text(max(0, -capital['surplus_or_shortfall']))}."
+            + (
+                "not yet confirmed, so no shortfall can be stated."
+                if capital["available"] is None
+                else f"{financial_model.rupees_text(capital['available'])}; shortfall: "
+                f"{financial_model.rupees_text(max(0, -capital['surplus_or_shortfall']))}."
+            )
             + (
                 f" Only {', '.join(priced) or 'other costs'} are priced; "
                 f"{len(unpriced)} items have no price yet and are not in that total, so "
