@@ -187,6 +187,8 @@ def test_changing_the_answers_changes_what_is_recommended(client):
     )
     first = client.get(f"/api/v1/startups/{startup}/guide").json()
     assert "software" in first["workspaces"] and "space" not in first["workspaces"]
+    # Only matched to a broad trade by its words, so no search topic is offered.
+    assert first["topic"] is None
     assert "studio=software" in first["next_steps"][0]["to"]
     areas = [
         c["area"]

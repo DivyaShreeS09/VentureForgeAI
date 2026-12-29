@@ -21,7 +21,7 @@ function Publications({ startupId, canWrite }: { startupId: string; canWrite: bo
   const [query, setQuery] = useState("");
   const kept = useSources(startupId);
   // What the venture is makes a fair first topic; it is only searched when asked.
-  const topic = useGuide(startupId)?.label;
+  const topic = useGuide(startupId)?.topic;
   useEffect(() => { if (topic) setQuery((q) => q || topic); }, [topic]);
   const [found, setFound] = useState<PublicationSearch | null>(null);
   const [busy, setBusy] = useState(false);
@@ -48,7 +48,7 @@ function Publications({ startupId, canWrite }: { startupId: string; canWrite: bo
       </p>
       <form onSubmit={search} className="flex flex-wrap items-end gap-3 rounded-forge-lg metal-panel p-5">
         <Field label={t("Topic")} className="min-w-[16rem] flex-1">
-          <input className={inputClass} value={query} onChange={(e) => setQuery(e.target.value)} minLength={3} maxLength={200} disabled={!canWrite} />
+          <input className={inputClass} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("For example: solar phone charging in public places")} minLength={3} maxLength={200} disabled={!canWrite} />
         </Field>
         <Button type="submit" disabled={busy || query.trim().length < 3 || !canWrite}>{busy ? t("Searching…") : t("Search publications")}</Button>
       </form>

@@ -12,7 +12,7 @@ import { POSITION } from "../testUtils/positionFixture";
 vi.mock("../../src/services/api");
 
 const guide: VentureGuide = {
-  label: "Online course", workspaces: ["overview", "software"], answers: [],
+  label: "Online course", topic: null, workspaces: ["overview", "software"], answers: [],
   next_steps: [{ title: "Plan the build", why: "Turn the first version into tasks", to: "/ventures/v1/plan?tab=launch" }],
   discovery: { ...EMPTY.answers, priorities: ["build"] },
 };
