@@ -32,7 +32,7 @@ const conversation = (id: string, title = "Cafe near a college"): ConversationSu
   updated_at: "",
 });
 
-function setup(access: VentureSummary["access"], conversations: ConversationSummary[] = [conversation("c1")], online = true) {
+function setup(access: VentureSummary["access"], conversations: ConversationSummary[] = [conversation("c1")], online = true, change = () => {}) {
   vi.mocked(api.listVentures).mockResolvedValue([{ id: "s1", name: "Campus Cafe", created_at: "", access }]);
   vi.mocked(api.listMemoryChanges).mockResolvedValue([]);
   vi.mocked(api.listMemory).mockResolvedValue([
@@ -47,6 +47,7 @@ function setup(access: VentureSummary["access"], conversations: ConversationSumm
   vi.mocked(api.setPreferences).mockResolvedValue({} as never);
   vi.mocked(api.listMembers).mockResolvedValue([]);
   vi.mocked(api.listCapabilities).mockResolvedValue([]);
+  change();
   return render(
     <LanguageProvider>
       <MemoryRouter initialEntries={["/ventures/s1/assistant"]}>
@@ -117,6 +118,25 @@ describe("AssistantPage", () => {
     vi.mocked(api.getAssistantStatus).mockResolvedValue({ available: true, model: "qwen3:8b" } as never);
     fireEvent.click(screen.getByRole("button", { name: "Check again" }));
     expect(await screen.findByText("Ready")).toBeInTheDocument();
+  });
+
+  it("says that the model is switched off, not that an allowance ran out", async () => {
+    setup("owner", [conversation("c1")], false, () => vi.mocked(api.getAssistantStatus).mockResolvedValue({ available: false, model: "", reason: "off" } as never));
+    expect(await screen.findByText("AI switched off")).toBeInTheDocument();
+    expect(await screen.findByText(/switched off on this site/)).toBeInTheDocument();
+    expect(screen.queryByText(/allowance/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
+  });
+
+  it("marks answers given before the records were saved again", async () => {
+    const said = (id: string, at: string) => ({ id, seq: 1, role: "assistant", status: "complete", tool_calls: [], content: `Answer ${id}`, created_at: at });
+    setup("owner", undefined, true, () => vi.mocked(api.getConversation).mockResolvedValue({
+      ...conversation("c1"), summary: "", records_changed_at: "2026-12-20T00:00:00Z",
+      messages: [said("old", "2026-12-19T00:00:00Z"), said("new", "2026-12-21T00:00:00Z")],
+    } as never));
+    const note = await screen.findByText(/may be out of date/);
+    expect(screen.getByText("Answer old").compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note.compareDocumentPosition(screen.getByText("Answer new")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("saves reply-length preference", async () => {
