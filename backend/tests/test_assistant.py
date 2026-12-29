@@ -1225,6 +1225,13 @@ def test_a_plain_statement_of_money_is_saved_even_when_the_model_returns_nothing
             "20000",
             [("price_inr", "20000")],
         ),
+        # All the monthly costs together are not the rent.
+        (
+            "My monthly costs are 24,000.",
+            "My monthly costs are 24,000",
+            "24000",
+            [("monthly_costs_inr", "24000")],
+        ),
         # The model garbled the figure while copying: the person's own sentence counts.
         (
             "We pay 15000 a month in rent.",
@@ -1317,3 +1324,20 @@ def test_a_reply_follows_the_script_of_the_message():
     assert chat._script_of("मेरे पास 2 लाख हैं") == "Hindi"
     assert chat._script_of("Sell இட்லி near the station, how much?") is None
     assert chat._script_of("2 + 2") is None
+
+
+def test_a_cost_saved_from_this_message_is_not_counted_twice(client, db_session):
+    from app.assistant import extraction, money
+
+    sid = uuid.UUID(venture(client))
+    user = db_session.scalar(select(User))
+    said = "My monthly costs are 24,000. How many visits to break even at 600?"
+    item = extraction.ExtractedFact(
+        key="rent_inr", value="24000", quote="My monthly costs are 24,000"
+    )
+    extraction.apply(
+        db_session, sid, user.id, uuid.uuid4(), said, extraction.Extraction(facts=[item])
+    )
+    assert money.sources(db_session, sid, said, [said]).recorded == []
+    later = money.sources(db_session, sid, "What is left at 40 visits?", [said])
+    assert [r[1] for r in later.recorded] == [24000]

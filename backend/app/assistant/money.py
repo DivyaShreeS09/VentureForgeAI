@@ -193,6 +193,8 @@ def sources(db: Session, startup_id, text: str, said: list[str]) -> Sources:
     for fact in memory.current_facts(db, startup_id):
         if fact.provenance in (*MODEL_PROVENANCES, "calculated"):
             continue
+        if fact.quote and fact.quote.casefold() in text.casefold():
+            continue  # saved from this very message: counting it again would double it
         value = digits(fact.value)
         amounts = figures(value)
         if _A_COST.search(fact.key) and len(amounts) == 1 and "%" not in value:
