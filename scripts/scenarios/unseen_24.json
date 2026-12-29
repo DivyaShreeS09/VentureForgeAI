@@ -1,0 +1,482 @@
+[
+ {
+  "id": "u24-01",
+  "kind": "physical",
+  "name": "Bamboo Lane Gym",
+  "description": "A small neighbourhood gym in Mysuru for women who train in the morning.",
+  "messages": [
+   "I have 9 lakh. Is that enough to open, and what should I sort out this week?"
+  ],
+  "expect": {
+   "answer_regex": "(?s)(short|not enough|gap|less than).*(week|first|next|ask|test|now)"
+  },
+  "records": {
+   "finance": {
+    "inputs": {
+     "price_per_unit": 1500,
+     "variable_cost_per_unit": 200,
+     "units_per_month": 60,
+     "opening_cash": 900000,
+     "monthly_fixed_costs": [
+      {
+       "name": "Running costs",
+       "amount": 55000
+      }
+     ],
+     "one_time_costs": [
+      {
+       "name": "Set-up",
+       "amount": 1200000
+      }
+     ]
+    },
+    "include_procurement": true
+   }
+  }
+ },
+ {
+  "id": "u24-02",
+  "kind": "physical",
+  "name": "Bamboo Lane Gym",
+  "description": "A small neighbourhood gym in Mysuru for women who train in the morning.",
+  "messages": [
+   "How many members before I stop losing money?"
+  ],
+  "expect": {
+   "answer_regex": "\\b(43|42\\.\\d)\\b"
+  },
+  "records": {
+   "finance": {
+    "inputs": {
+     "price_per_unit": 1500,
+     "variable_cost_per_unit": 200,
+     "units_per_month": 60,
+     "opening_cash": 900000,
+     "monthly_fixed_costs": [
+      {
+       "name": "Running costs",
+       "amount": 55000
+      }
+     ],
+     "one_time_costs": [
+      {
+       "name": "Set-up",
+       "amount": 1200000
+      }
+     ]
+    },
+    "include_procurement": true
+   }
+  }
+ },
+ {
+  "id": "u24-03",
+  "kind": "physical",
+  "name": "Second Chapter",
+  "description": "A used-book shop with a reading corner in Pune.",
+  "messages": [
+   "Can I afford a second branch?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(cost|price|don.t know|not (?:recorded|saved|known)|missing|need)"
+  }
+ },
+ {
+  "id": "u24-04",
+  "kind": "product",
+  "name": "FoldRack",
+  "description": "A folding cycle rack for apartment corridors.",
+  "messages": [
+   "Should I rent or buy the pipe bender and welding set for the first batch?"
+  ],
+  "expect": {
+   "answer_regex": "(?s)62,000.*(rental|quote)"
+  },
+  "records": {
+   "procurement": {
+    "items": [
+     {
+      "name": "Pipe bender",
+      "quantity": 1,
+      "options": [
+       {
+        "kind": "new",
+        "unit_price": 62000,
+        "source": "estimate"
+       }
+      ]
+     },
+     {
+      "name": "Welding set",
+      "quantity": 1,
+      "options": [
+       {
+        "kind": "new",
+        "unit_price": 18000,
+        "source": "estimate"
+       }
+      ]
+     }
+    ],
+    "horizon_months": 12
+   }
+  }
+ },
+ {
+  "id": "u24-05",
+  "kind": "product",
+  "name": "FoldRack",
+  "description": "A folding cycle rack for apartment corridors.",
+  "messages": [
+   "If steel pushes my cost per rack up by 150, what happens to break-even?"
+  ],
+  "expect": {
+   "answer_regex": "\\b(67|66\\.\\d)\\b"
+  },
+  "records": {
+   "finance": {
+    "inputs": {
+     "price_per_unit": 2400,
+     "variable_cost_per_unit": 1500,
+     "units_per_month": 90,
+     "opening_cash": 400000,
+     "monthly_fixed_costs": [
+      {
+       "name": "Running costs",
+       "amount": 50000
+      }
+     ],
+     "one_time_costs": [
+      {
+       "name": "Set-up",
+       "amount": 300000
+      }
+     ]
+    },
+    "include_procurement": true
+   }
+  }
+ },
+ {
+  "id": "u24-06",
+  "kind": "product",
+  "name": "SipSafe",
+  "description": "A bottle cap that shows if tap water has been boiled long enough.",
+  "messages": [
+   "Two shops said it looks nice. Does that mean it will sell?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(not|n.t|no\\b|opinion|only)"
+  }
+ },
+ {
+  "id": "u24-07",
+  "kind": "software",
+  "name": "TiffinTrack",
+  "description": "An app for tiffin services to track deliveries and monthly dues.",
+  "messages": [
+   "What must the first version do, and what can wait?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(later|wait|after|leave out|second)"
+  }
+ },
+ {
+  "id": "u24-08",
+  "kind": "software",
+  "name": "TiffinTrack",
+  "description": "An app for tiffin services to track deliveries and monthly dues.",
+  "messages": [
+   "How many tiffin services must pay each month to cover costs?"
+  ],
+  "expect": {
+   "answer_regex": "\\b(100)\\b"
+  },
+  "records": {
+   "finance": {
+    "inputs": {
+     "price_per_unit": 500,
+     "variable_cost_per_unit": 50,
+     "units_per_month": 120,
+     "opening_cash": 250000,
+     "monthly_fixed_costs": [
+      {
+       "name": "Running costs",
+       "amount": 45000
+      }
+     ],
+     "one_time_costs": [
+      {
+       "name": "Set-up",
+       "amount": 200000
+      }
+     ],
+     "revenue_model": "subscription",
+     "sold_as": "tiffin services"
+    },
+    "include_procurement": true
+   }
+  }
+ },
+ {
+  "id": "u24-09",
+  "kind": "software",
+  "name": "RouteNest",
+  "description": "School bus tracking for parents in small towns.",
+  "messages": [
+   "A friend says 10,000 downloads in month one is realistic. Plan on it?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(no\\b|not|assum|test|evidence|careful|unlikely|don.t)"
+  }
+ },
+ {
+  "id": "u24-10",
+  "kind": "service",
+  "name": "Calm Hands",
+  "description": "Home physiotherapy for elderly people in Coimbatore.",
+  "messages": [
+   "I charge 600 a visit and travel costs me 120. My monthly costs are 24,000. How many visits to break even?"
+  ],
+  "expect": {
+   "answer_regex": "\\b50\\b"
+  }
+ },
+ {
+  "id": "u24-11",
+  "kind": "service",
+  "name": "Calm Hands",
+  "description": "Home physiotherapy for elderly people in Coimbatore.",
+  "messages": [
+   "Give me one cheap way to find out if families will pay, before I quit my job."
+  ],
+  "expect": {
+   "answer_regex": "(?i)(ask|offer|book|pre-?pay|deposit|visit|pay)"
+  }
+ },
+ {
+  "id": "u24-12",
+  "kind": "service",
+  "name": "SortedDocs",
+  "description": "Helping small shops file GST papers on time.",
+  "messages": [
+   "Is it legal for me to do this without a licence?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(check|confirm|chartered|professional|practitioner|not (?:sure|certain)|verify|authority|register)"
+  }
+ },
+ {
+  "id": "u24-13",
+  "kind": "research",
+  "name": "AlgaeBrick",
+  "description": "Research on bricks grown from algae waste.",
+  "messages": [
+   "Has anyone proven these bricks are strong enough to sell?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(test|evidence|publication|study|stud|not|research)"
+  }
+ },
+ {
+  "id": "u24-14",
+  "kind": "research",
+  "name": "AlgaeBrick",
+  "description": "Research on bricks grown from algae waste.",
+  "messages": [
+   "What do I need to show a grant panel at this stage?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(test|result|sample|evidence|prototype|data|strength)"
+  }
+ },
+ {
+  "id": "u24-15",
+  "kind": "social",
+  "name": "Stitch Back",
+  "description": "Training widows in a village to repair school uniforms for income.",
+  "messages": [
+   "Donors or customers: who should pay for this first?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(donor|grant|customer|school)"
+  }
+ },
+ {
+  "id": "u24-16",
+  "kind": "marketplace",
+  "name": "FarmPair",
+  "description": "A website matching small farms with city restaurants.",
+  "messages": [
+   "Which side do I sign up first and why?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(farm|restaurant)"
+  }
+ },
+ {
+  "id": "u24-17",
+  "kind": "physical",
+  "name": "Rasa Kitchen",
+  "description": "A cloud kitchen for millet meals in Chennai.",
+  "messages": [
+   "என்னிடம் 3 லட்சம் இருக்கிறது. இது போதுமா? முதலில் என்ன செய்ய வேண்டும்?"
+  ],
+  "expect": {
+   "answer_regex": "(?s)[\\u0b80-\\u0bff]{3}.*(5,00,000|2,00,000)"
+  },
+  "records": {
+   "finance": {
+    "inputs": {
+     "price_per_unit": 180,
+     "variable_cost_per_unit": 90,
+     "units_per_month": 800,
+     "opening_cash": 300000,
+     "monthly_fixed_costs": [
+      {
+       "name": "Running costs",
+       "amount": 40000
+      }
+     ],
+     "one_time_costs": [
+      {
+       "name": "Set-up",
+       "amount": 300000
+      }
+     ]
+    },
+    "include_procurement": true
+   }
+  }
+ },
+ {
+  "id": "u24-18",
+  "kind": "product",
+  "name": "FoldRack",
+  "description": "A folding cycle rack for apartment corridors.",
+  "messages": [
+   "వెల్డింగ్ సెట్ కొనాలా లేక అద్దెకు తీసుకోవాలా?"
+  ],
+  "expect": {
+   "answer_regex": "(?s)[\\u0c00-\\u0c7f]{3}.*18,000"
+  },
+  "records": {
+   "procurement": {
+    "items": [
+     {
+      "name": "వెల్డింగ్ సెట్",
+      "quantity": 1,
+      "options": [
+       {
+        "kind": "new",
+        "unit_price": 18000,
+        "source": "estimate"
+       }
+      ]
+     }
+    ],
+    "horizon_months": 12
+   }
+  }
+ },
+ {
+  "id": "u24-19",
+  "kind": "software",
+  "name": "TiffinTrack",
+  "description": "An app for tiffin services to track deliveries and monthly dues.",
+  "messages": [
+   "खर्च निकालने के लिए महीने में कितने ग्राहक चाहिए?"
+  ],
+  "expect": {
+   "answer_regex": "(?s)[\\u0900-\\u097f]{3}.*100"
+  },
+  "records": {
+   "finance": {
+    "inputs": {
+     "price_per_unit": 500,
+     "variable_cost_per_unit": 50,
+     "units_per_month": 120,
+     "opening_cash": 250000,
+     "monthly_fixed_costs": [
+      {
+       "name": "Running costs",
+       "amount": 45000
+      }
+     ],
+     "one_time_costs": [
+      {
+       "name": "Set-up",
+       "amount": 200000
+      }
+     ],
+     "revenue_model": "subscription",
+     "sold_as": "tiffin services"
+    },
+    "include_procurement": true
+   }
+  }
+ },
+ {
+  "id": "u24-20",
+  "kind": "service",
+  "name": "Calm Hands",
+  "description": "Home physiotherapy for elderly people in Coimbatore.",
+  "messages": [
+   "குடும்பங்கள் பணம் தருவார்களா என்று எப்படிச் சோதிப்பது?"
+  ],
+  "expect": {
+   "answer_regex": "[\\u0b80-\\u0bff]{4}"
+  }
+ },
+ {
+  "id": "u24-21",
+  "kind": "physical",
+  "name": "Second Chapter",
+  "description": "A used-book shop with a reading corner in Pune.",
+  "messages": [
+   "My rent is 18,000 a month.",
+   "Actually the owner now says 22,000. What rent are you using?"
+  ],
+  "expect": {
+   "answer_regex": "22,?000"
+  }
+ },
+ {
+  "id": "u24-22",
+  "kind": "physical",
+  "name": "Second Chapter",
+  "description": "A used-book shop with a reading corner in Pune.",
+  "messages": [
+   "Suppose I had 50 lakh. What would you change?",
+   "And what is my actual budget?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(not (?:told|recorded|saved|given|known|confirmed|set)|haven.t|don.t (?:have|know)|no .*(?:budget|funds)|unknown|yet)"
+  }
+ },
+ {
+  "id": "u24-23",
+  "kind": "product",
+  "name": "SipSafe",
+  "description": "A bottle cap that shows if tap water has been boiled long enough.",
+  "messages": [
+   "thx, thats all for today"
+  ],
+  "expect": {
+   "no_tools": true,
+   "max_words": 40
+  }
+ },
+ {
+  "id": "u24-24",
+  "kind": "software",
+  "name": "RouteNest",
+  "description": "School bus tracking for parents in small towns.",
+  "messages": [
+   "Compare charging parents 60 a month with charging the school 6,000 a month for 150 children."
+  ],
+  "expect": {
+   "answer_regex": "9,?000"
+  }
+ }
+]

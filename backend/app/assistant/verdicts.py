@@ -18,8 +18,13 @@ _MONEY = re.compile(
     r"|₹|லட்ச|ரூபா|పైసా|లక్ష|రూపా|డబ్బు|పணம்|பணம்|लाख|रुप|पैस",
     re.IGNORECASE,
 )
-_BUY = re.compile(r"\bbuy(?:ing)?\b|\bpurchas\w+", re.IGNORECASE)
-_RENT = re.compile(r"\brent(?:ing)?\b|\bhir(?:e|ing) it\b|\bleas\w+", re.IGNORECASE)
+_BUY = re.compile(
+    r"\bbuy(?:ing)?\b|\bpurchas\w+|வாங்க|కొన|కొను|ख़रीद|ख़रीद|खरीद", re.IGNORECASE
+)
+_RENT = re.compile(
+    r"\brent(?:ing)?\b|\bhir(?:e|ing) it\b|\bleas\w+|வாடகை|అద్దె|किराय|किराए",
+    re.IGNORECASE,
+)
 _EACH = re.compile(r"\b(?:per|a|an|each|every) (month|event|day|week|time|use)\b", re.I)
 _TIMES = re.compile(
     r"(\d+)\s*(?:events?|times|days|uses|bookings)\s*(?:a|per|each|every)\s*(month|week)",
@@ -275,10 +280,71 @@ def _named(text: str, items: list[dict]) -> list[dict]:
     return named or items
 
 
+_RENT_WORDS = {
+    "English": {
+        "both": "- {name}: {buy} to buy, or {month} a month{start}. Renting costs less for "
+        "about the first {months} months.",
+        "start": " plus {start} at the start",
+        "buy": "- {name}: {buy} to buy. For a three-month trial, renting costs less if it "
+        "is under {limit} a month.",
+        "lead": "Rent for the trial if you can get the prices below, and buy only after "
+        "people have paid. Buying all of this costs {total}.",
+        "ask": "**Still missing:** a monthly rental quote for {names}. Ask two suppliers, "
+        "then add it as a rent option in Procurement.",
+        "compare": "Compare how long you are sure to need each one:",
+        "note": "Repairs and resale value are not counted. Paying a workshop by the hour, "
+        "or borrowing, may avoid both.",
+    },
+    "Hindi": {
+        "both": "- {name}: ख़रीदने पर {buy}, या {month} महीना{start}। लगभग पहले {months} "
+        "महीनों तक किराया सस्ता है।",
+        "start": " और शुरू में {start}",
+        "buy": "- {name}: ख़रीदने पर {buy}। तीन महीने के परीक्षण के लिए, {limit} महीने से कम "
+        "किराया हो तो किराया सस्ता है।",
+        "lead": "नीचे की दर पर मिले तो परीक्षण के लिए किराये पर लें, और लोगों के पैसे देने के "
+        "बाद ही ख़रीदें। यह सब ख़रीदने में {total} लगते हैं।",
+        "ask": "**अभी नहीं पता:** {names} का मासिक किराया। दो सप्लायरों से पूछें और उसे ख़रीद "
+        "सूची में किराये के विकल्प के रूप में जोड़ें।",
+        "compare": "देखें कि हर चीज़ की ज़रूरत पक्के तौर पर कितने समय रहेगी:",
+        "note": "मरम्मत और दोबारा बेचने की कीमत इसमें नहीं है। घंटे के हिसाब से वर्कशॉप लेना या "
+        "उधार लेना दोनों ख़र्च बचा सकता है।",
+    },
+    "Tamil": {
+        "both": "- {name}: வாங்க {buy}, அல்லது மாதம் {month}{start}. முதல் {months} மாதங்கள் "
+        "வரை வாடகை மலிவு.",
+        "start": ", தொடக்கத்தில் {start}",
+        "buy": "- {name}: வாங்க {buy}. மூன்று மாதச் சோதனைக்கு, மாத வாடகை {limit}-க்குக் குறைவாக "
+        "இருந்தால் வாடகை மலிவு.",
+        "lead": "கீழே உள்ள விலைக்குக் கிடைத்தால் சோதனைக்கு வாடகைக்கு எடுங்கள்; மக்கள் பணம் கொடுத்த "
+        "பிறகே வாங்குங்கள். இவை அனைத்தையும் வாங்க {total} ஆகும்.",
+        "ask": "**இன்னும் தெரியாதது:** {names} மாத வாடகை. இரண்டு விற்பனையாளர்களிடம் கேட்டு, "
+        "கொள்முதலில் வாடகை விருப்பமாகச் சேர்க்கவும்.",
+        "compare": "ஒவ்வொன்றும் உறுதியாக எவ்வளவு காலம் தேவைப்படும் என்று ஒப்பிடுங்கள்:",
+        "note": "பழுதுபார்ப்பும் மறுவிற்பனை மதிப்பும் கணக்கிடப்படவில்லை. மணிக்கணக்கில் பட்டறை "
+        "எடுப்பதோ கடன் வாங்குவதோ இரண்டையும் தவிர்க்கலாம்.",
+    },
+    "Telugu": {
+        "both": "- {name}: కొనడానికి {buy}, లేదా నెలకు {month}{start}. మొదటి {months} నెలల వరకు "
+        "అద్దె చవక.",
+        "start": ", మొదట్లో {start}",
+        "buy": "- {name}: కొనడానికి {buy}. మూడు నెలల ప్రయోగానికి, నెల అద్దె {limit} కంటే తక్కువైతే "
+        "అద్దె చవక.",
+        "lead": "కింది ధరకు దొరికితే ప్రయోగానికి అద్దెకు తీసుకోండి; ప్రజలు డబ్బు చెల్లించాకే కొనండి. "
+        "ఇవన్నీ కొనడానికి {total} అవుతుంది.",
+        "ask": "**ఇంకా తెలియనిది:** {names} నెల అద్దె. ఇద్దరు సరఫరాదారులను అడిగి, కొనుగోలులో అద్దె "
+        "ఎంపికగా చేర్చండి.",
+        "compare": "ప్రతిదీ ఖచ్చితంగా ఎంతకాలం అవసరమో పోల్చండి:",
+        "note": "మరమ్మతులు, తిరిగి అమ్మే విలువ లెక్కించలేదు. గంటల చొప్పున వర్క్‌షాప్ తీసుకోవడం లేదా "
+        "అరువు తీసుకోవడం రెండింటినీ తప్పించవచ్చు.",
+    },
+}
+
+
 def rent_or_buy_saved(text: str, procurement: dict | None, language) -> str | None:
     """The question without prices in it, answered from the saved purchase list."""
-    if not (_BUY.search(text) and _RENT.search(text)) or language or not procurement:
+    if not (_BUY.search(text) and _RENT.search(text)) or not procurement:
         return None
+    say = _RENT_WORDS.get(language or "English", _RENT_WORDS["English"])
     rows = []
     for item in procurement["items"]:
         by = {o["kind"]: o for o in item["options"]}
@@ -293,36 +359,29 @@ def rent_or_buy_saved(text: str, procurement: dict | None, language) -> str | No
     lines = []
     for r in both:
         start, month = r["rent"]["upfront"], r["rent"]["monthly"]
-        even = max(0, r["buy"] - start) / month
         lines.append(
-            f"- {r['name']}: {rupees_text(r['buy'])} to buy, or {rupees_text(month)} a month"
-            + (f" plus {rupees_text(start)} at the start" if start else "")
-            + f". Renting costs less for about the first {math.floor(even)} months."
+            say["both"].format(
+                name=r["name"],
+                buy=rupees_text(r["buy"]),
+                month=rupees_text(month),
+                start=say["start"].format(start=rupees_text(start)) if start else "",
+                months=math.floor(max(0, r["buy"] - start) / month),
+            )
         )
     for r in unrented:
         lines.append(
-            f"- {r['name']}: {rupees_text(r['buy'])} to buy. For a three-month trial, "
-            f"renting costs less if it is under {rupees_text(r['buy'] // 3)} a month."
+            say["buy"].format(
+                name=r["name"],
+                buy=rupees_text(r["buy"]),
+                limit=rupees_text(r["buy"] // 3),
+            )
         )
-    total = sum(r["buy"] for r in rows if r["buy"])
+    lead, ask = say["compare"], ""
     if unrented:
-        names = ", ".join(r["name"] for r in unrented)
-        lead = (
-            "Rent for the trial if you can get the prices below, and buy only after people "
-            f"have paid. Buying all of this costs {rupees_text(total)}."
-        )
-        ask = (
-            f"**Still missing:** a monthly rental quote for {names}. Ask two suppliers, "
-            "then add it as a rent option in Procurement."
-        )
-    else:
-        lead = "Compare how long you are sure to need each one:"
-        ask = ""
-    note = (
-        "Repairs and resale value are not counted. Paying a workshop by the hour, or "
-        "borrowing, may avoid both."
-    )
-    return "\n\n".join(x for x in (lead, "\n".join(lines), ask, note) if x)
+        total = sum(r["buy"] for r in rows if r["buy"])
+        lead = say["lead"].format(total=rupees_text(total))
+        ask = say["ask"].format(names=", ".join(r["name"] for r in unrented))
+    return "\n\n".join(x for x in (lead, "\n".join(lines), ask, say["note"]) if x)
 
 
 def first_step(text: str, language: str | None) -> str | None:

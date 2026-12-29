@@ -543,7 +543,8 @@ def _before_and_after(before: dict, after: dict, closing: str) -> str:
     even = [(r.get("break_even") or {}).get("units_per_month") for r in (before, after)]
     if even[1]:
         lines.append(
-            f"Break-even: {even[1]:,} sales a month"
+            f"Break-even: {even[1]:,} "
+            + (after.get("words") or {}).get("volume", "sales a month")
             + (f", instead of {even[0]:,}." if even[0] != even[1] else ", as now.")
         )
     elif even[0]:

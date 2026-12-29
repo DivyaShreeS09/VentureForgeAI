@@ -11,6 +11,7 @@ Needs a backend started with inference on (Ollama running). Each scenario gets a
   saved     substrings that must appear among the saved facts
   not_saved substrings that must NOT appear among the saved facts (hypotheticals)
   pending   an execution proposal must be waiting for approval
+  (records  plans saved before the first message, by page: finance, procurement, execution)
   not_asked regexes that must not appear in any reply after the first (no repeat question)
   max_words every reply has at most this many words
   answer_has / answer_regex the last reply contains these substrings / matches this pattern
@@ -102,6 +103,9 @@ def run_scenario(client: Client, scenario: dict) -> dict:
     client.call(
         "POST", f"/startups/{venture}/execution/proposal/approve", {"base_version": 0}
     )
+    # Records the founder has already saved before asking.
+    for page, document in scenario.get("records", {}).items():
+        client.call("PUT", f"/startups/{venture}/{page}", document)
     conversation = client.call("POST", f"/startups/{venture}/conversations")["id"]
 
     replies, capabilities, tools_ok, ungrounded, complete = [], set(), set(), 0, True

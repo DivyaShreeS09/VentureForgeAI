@@ -96,3 +96,21 @@ def test_renting_is_answered_from_the_saved_purchase_prices():
     one = verdicts.rent_or_buy_saved("Rent or buy the drill press?", plan, None)
     assert "Drill press" in one and "MIG" not in one
     assert verdicts.rent_or_buy_saved("Rent or buy?", {"items": []}, None) is None
+
+
+def test_rent_or_buy_from_the_saved_list_is_answered_in_the_founders_language():
+    items = [
+        {
+            "name": "Drill press",
+            "options": [{"kind": "new", "upfront": 45000, "monthly": 0}],
+        }
+    ]
+    questions = {
+        "Hindi": "औज़ार खरीदें या किराये पर लें?",
+        "Tamil": "கருவிகளை வாங்கலாமா அல்லது வாடகைக்கு எடுக்கலாமா?",
+        "Telugu": "పరికరాలు కొనాలా లేక అద్దెకు తీసుకోవాలా?",
+    }
+    for language, text in questions.items():
+        said = verdicts.rent_or_buy_saved(text, {"items": items}, language)
+        assert "₹45,000" in said and "₹15,000" in said and "Drill press" in said
+        assert "to buy" not in said and "{" not in said

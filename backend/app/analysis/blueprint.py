@@ -406,6 +406,7 @@ def _setbacks(finance: dict | None) -> list[dict]:
     ]
     found = []
     today = ((finance or {}).get("break_even") or {}).get("units_per_month")
+    volume = ((finance or {}).get("words") or {}).get("volume", "sales a month")
     for x in sorted(rows, key=lambda x: x["difference_from_expected"]):
         even = x["break_even_units"]
         found.append(
@@ -414,7 +415,7 @@ def _setbacks(finance: dict | None) -> list[dict]:
                 f"{rupees_text(-x['difference_from_expected'])} less cash by the end "
                 "of the forecast.",
                 "calculation",
-                f"Covering costs would then take {even:,} sales a month."
+                f"Covering costs would then take {even:,} {volume}."
                 if even and even != today
                 else "",
                 "finance",
