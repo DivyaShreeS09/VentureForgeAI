@@ -33,6 +33,7 @@ import type {
   TaxonomyResponse,
 } from "../types/api";
 import type {
+  Position,
   FinanceDocument,
   FinanceResult,
   LocationRequest,
@@ -535,7 +536,7 @@ export function deleteSavedSearch(id: string, name: string): Promise<void> {
 export function searchPatents(id: string, q: string): Promise<PatentSearch> {
   return request(`/startups/${id}/research/patents?q=${encodeURIComponent(q)}`, undefined, 70_000);
 }
-export function getCheckup(id: string): Promise<{ checks: CheckupItem[]; note: string }> {
+export function getCheckup(id: string): Promise<{ checks: CheckupItem[]; note: string; position?: Position }> {
   return request(`/startups/${id}/checkup`);
 }
 export function getReadiness(id: string): Promise<ReadinessView> {

@@ -12,6 +12,8 @@ import * as api from "../../src/services/api";
 import type { FinanceResult, LocationResult } from "../../src/types/planning";
 
 // Maps are not drawn in tests: the map component needs a real browser (WebGL).
+import { POSITION } from "../testUtils/positionFixture";
+
 vi.mock("../../src/components/planning/PlacesMap", () => ({ default: () => <div>map</div> }));
 vi.mock("../../src/services/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/services/api")>()),
@@ -273,7 +275,7 @@ describe("ResearchPanel", () => {
 describe("WorkspacePage", () => {
   it("opens on the overview and switches workspaces and sections", async () => {
     mocked.listVentures.mockResolvedValue([{ id: "s1", name: "Campus cafe", description: "", access: "owner" } as never]);
-    mocked.getCheckup.mockResolvedValue({ checks: [], note: "These rules read your own saved records. They are not a prediction of success." });
+    mocked.getCheckup.mockResolvedValue({ position: POSITION, checks: [], note: "These rules read your own saved records. They are not a prediction of success." });
     mocked.getStartup.mockResolvedValue({ description: "A cafe near a college." } as never);
     mocked.getProcurement.mockResolvedValue({ saved: null, document: { items: [], horizon_months: 12 }, result: { items: [], totals: { one_time: 0, monthly: 0, essential_one_time: 0, optional_one_time: 0 }, needs_a_quote: [], note: "" }, summary: "", versions: [] });
     render(
@@ -290,7 +292,7 @@ describe("WorkspacePage", () => {
     expect(within(tabs).getAllByRole("tab").map((x) => x.textContent)).toEqual(["Overview", "Research", "Design studio", "Finance", "Network", "Launch plan"]);
     expect(within(tabs).getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByText("A cafe near a college.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Next step" })).toBeInTheDocument();
+    expect(screen.getByText("Ask ten people")).toBeInTheDocument();
     fireEvent.click(within(tabs).getByRole("tab", { name: "Finance" }));
     expect(within(tabs).getByRole("tab", { name: "Finance" })).toHaveAttribute("aria-selected", "true");
     fireEvent.click(screen.getByRole("button", { name: "Procurement" }));

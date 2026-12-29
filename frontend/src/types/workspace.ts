@@ -48,7 +48,7 @@ export interface ReviewPack {
   note: string;
 }
 
-export type CheckupStatus = "ok" | "watch" | "gap" | "not_started";
+export type CheckupStatus = "ok" | "recorded" | "watch" | "gap" | "not_started";
 export interface CheckupItem {
   area: string;
   status: CheckupStatus;

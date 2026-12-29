@@ -34,6 +34,8 @@ const VIEW: BlueprintView = {
   basis: { suggestion: 7, source: 1, user: 1 }, introduction: "", assessment_id: "a1",
   versions: [{ version: 2, created_at: "2026-12-20T00:00:00Z", summary: "Saved" }], changed: true,
 };
+/** The page without the print document, which repeats its words and which only paper shows. */
+const onScreen = async () => within(await screen.findByRole("article"));
 const show = (canWrite = true, onOpen = vi.fn()) => ({ onOpen, ...render(<LanguageProvider><MemoryRouter><Blueprint startupId="s1" canWrite={canWrite} onOpen={onOpen} /></MemoryRouter></LanguageProvider>) });
 
 beforeEach(() => {
@@ -61,10 +63,10 @@ describe("Blueprint", () => {
     show();
     fireEvent.click(await screen.findByText("Earlier versions"));
     fireEvent.click(screen.getByRole("button", { name: "Read" }));
-    expect(await screen.findByRole("heading", { name: "Old name" })).toBeInTheDocument();
+    expect(await (await onScreen()).findByRole("heading", { name: "Old name" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Back to the current Blueprint" }));
-    expect(screen.getByRole("heading", { name: "Canopy Café" })).toBeInTheDocument();
+    expect((await onScreen()).getByRole("heading", { name: "Canopy Café" })).toBeInTheDocument();
   });
 
   it("saves an introduction without touching an unchanged idea, and gives a viewer no edit buttons", async () => {
@@ -74,7 +76,7 @@ describe("Blueprint", () => {
     fireEvent.change(screen.getByLabelText(/Introduction for your readers/), { target: { value: "For my bank" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("button", { name: "Edit" });
-    expect(screen.getByText("For my bank")).toBeInTheDocument();
+    expect((await onScreen()).getByText("For my bank")).toBeInTheDocument();
     expect(mocked.updateStartup).not.toHaveBeenCalled();
     unmount();
     show(false);

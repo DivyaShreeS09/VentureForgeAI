@@ -6,10 +6,13 @@ import { budgetWords } from "../../discovery/questions";
 import { useGuide } from "../../hooks/useGuide";
 import type { CostLine, FinanceDocument, FinanceInputs, FinanceResult, VersionInfo } from "../../types/planning";
 import { CashChart } from "./CashChart";
+import { UnitBreakdown, Workings } from "./Workings";
 import { Loading, Figure, Meter, Panel } from "../../primitives/Workspace";
 import { Field, Notice, NumberInput, describeError, downloadText, inputClass, inr, toCsv, shortDate } from "./ui";
 
 const EMPTY: FinanceInputs = {
+  revenue_model: "sale",
+  sold_as: "",
   one_time_costs: [],
   monthly_fixed_costs: [],
   price_per_unit: null,
@@ -77,7 +80,7 @@ function KeyFigures({ result }: { result: FinanceResult }) {
   const gap = c.surplus_or_shortfall;
   return (
     <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      <Figure label={t("Capital needed")} value={inr(c.total)} note={`${inr(c.one_time_costs)} ${t("up front")}`} />
+      <Figure label={t(c.provisional ? "Needed so far" : "Capital needed")} value={inr(c.total)} note={c.provisional ? t("Provisional: some costs are not entered") : `${inr(c.one_time_costs)} ${t("up front")}`} />
       {c.available === null || gap === null ? (
         <div className="col-span-1 xl:col-span-2"><Figure label={t("Funds available")} value={t("Funding not yet confirmed")} note={t("Enter the money you have, even if it is 0.")} /></div>
       ) : (
@@ -89,7 +92,7 @@ function KeyFigures({ result }: { result: FinanceResult }) {
       <Figure
         label={t("Break-even")}
         value={result.break_even?.available ? (result.break_even.units_per_month ?? 0).toLocaleString("en-IN") : "—"}
-        note={result.break_even?.available ? `${t("sales a month")} (≈ ${inr(result.break_even.revenue_per_month ?? 0)})` : result.break_even?.reason && t(result.break_even.reason)}
+        note={result.break_even?.available ? `${t(result.words?.volume ?? "sales a month")} (≈ ${inr(result.break_even.revenue_per_month ?? 0)})` : result.break_even?.reason && t(result.break_even.reason)}
       />
     </dl>
   );
@@ -168,8 +171,25 @@ function Results({ result }: { result: FinanceResult }) {
           </p>
         )}
       </Panel>
-      {result.fit_to_budget && !result.fit_to_budget.fits && result.fit_to_budget.steps.length > 0 && (
-        <Panel title={t("Ways to fit your budget")}>
+      {result.unit_economics && (
+        <Panel title={t(result.words?.model === "subscription" ? "What one customer pays for, each month" : "What one sale is made of")}><UnitBreakdown result={result} /></Panel>
+      )}
+      <details className="rounded-forge-lg metal-panel px-5">
+        <summary className="min-h-[52px] cursor-pointer py-3.5 text-forge-2 font-semibold text-forge-text">{t("How each figure is worked out")}</summary>
+        <div className="pb-5"><Workings result={result} /></div>
+      </details>
+      {result.fit_to_budget && ((result.fit_to_budget.short_by ?? 0) > 0 || result.fit_to_budget.steps.length > 0) && (
+        <Panel title={t("Ways to close the gap")}>
+          {(result.fit_to_budget.reduce_first ?? []).length > 0 && (
+            <>
+              <p className="text-forge-2 font-semibold text-forge-text">{t("First: make the largest set-up costs smaller")}</p>
+              <p className="text-forge-1 text-forge-text-secondary">{t("Ask for a used, rented or smaller version, or leave it out of a first trial. No saving is assumed until you have a price.")}</p>
+              <ul className="mb-4 mt-2 divide-y divide-forge-text/[.08] text-forge-2">
+                {result.fit_to_budget.reduce_first!.map((x) => <li key={x.name} className="flex justify-between gap-4 py-2"><span>{x.name}</span><span className="tabular-nums">{inr(x.amount)}</span></li>)}
+              </ul>
+            </>
+          )}
+          {result.fit_to_budget.steps.length > 0 && <p className="text-forge-2 font-semibold text-forge-text">{t("Last: postpone or hold less")}</p>}
           <ul className="divide-y divide-forge-text/[.08] text-forge-2 text-forge-text-secondary">
             {result.fit_to_budget.steps.map((s) => (
               <li key={s.action} className="flex flex-wrap justify-between gap-x-4 py-2">
@@ -196,6 +216,10 @@ function exportFigures(r: FinanceResult) {
     ["Working capital", r.capital.working_capital],
     ["Emergency reserve", r.capital.emergency_reserve],
     ["Capital needed", r.capital.total],
+    ["Price of one", r.unit_economics?.price_per_unit],
+    ["Own cost of one", r.unit_economics?.variable_cost_per_unit],
+    ["Payment and other fees on one", r.unit_economics?.fee_per_unit],
+    ["Left from one", r.unit_economics?.contribution_per_unit],
     ["Money available", r.capital.available],
     ["Surplus or shortfall", r.capital.surplus_or_shortfall],
     ["Break-even units per month", r.break_even?.units_per_month],
@@ -310,9 +334,22 @@ export function FinancePanel({ startupId, canWrite: mayWrite }: { startupId: str
         <div className="space-y-4">
           <Panel title={t("Pricing and volume")}>
             <div className="space-y-3">
-              <NumberInput label={t("Price per sale (₹)")} value={i.price_per_unit} onChange={(v) => set({ price_per_unit: v })} disabled={!canWrite} />
-              <NumberInput label={t("Cost to make one sale (₹)")} value={i.variable_cost_per_unit} onChange={(v) => set({ variable_cost_per_unit: v ?? 0 })} disabled={!canWrite} />
-              <NumberInput label={t("Sales per month once running")} value={i.units_per_month} onChange={(v) => set({ units_per_month: v })} disabled={!canWrite} />
+              <div className="grid grid-cols-2 items-end gap-3">
+                <Field label={t("How you earn")}>
+                  <select className={`${inputClass} min-h-[42px]`} disabled={!canWrite} value={i.revenue_model ?? "sale"} onChange={(e) => set({ revenue_model: e.target.value as FinanceInputs["revenue_model"] })}>
+                    <option value="sale">{t("Selling items")}</option>
+                    <option value="subscription">{t("Monthly subscription")}</option>
+                    <option value="service">{t("Paid jobs")}</option>
+                  </select>
+                </Field>
+                <Field label={t("What do you count?")}>
+                  <input className={inputClass} disabled={!canWrite} maxLength={40} placeholder={t(i.revenue_model === "subscription" ? "customers" : i.revenue_model === "service" ? "jobs" : "sales")} value={i.sold_as ?? ""} onChange={(e) => set({ sold_as: e.target.value })} />
+                </Field>
+              </div>
+              <NumberInput label={t(i.revenue_model === "subscription" ? "Price per customer per month (₹)" : "Price per sale (₹)")} value={i.price_per_unit} onChange={(v) => set({ price_per_unit: v })} disabled={!canWrite} />
+              <NumberInput label={t(i.revenue_model === "subscription" ? "Cost of serving one customer a month (₹)" : "Cost to make one sale (₹)")} value={i.variable_cost_per_unit} onChange={(v) => set({ variable_cost_per_unit: v ?? 0 })} disabled={!canWrite} />
+              <NumberInput label={t("Payment and other fees (% of price)")} hint={t("Card, app or commission charges taken from every sale. Use 0 if there are none.")} value={Math.round(i.other_variable_share * 10000) / 100} onChange={(v) => set({ other_variable_share: Math.min(v ?? 0, 90) / 100 })} disabled={!canWrite} />
+              <NumberInput label={t(i.revenue_model === "subscription" ? "Paying customers once running" : "Sales per month once running")} value={i.units_per_month} onChange={(v) => set({ units_per_month: v })} disabled={!canWrite} />
             </div>
           </Panel>
           <Panel title={t("Funding and reserves")}>

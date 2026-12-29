@@ -13,6 +13,8 @@ import type { Handle } from "./edit";
 export type ViewMode = "3d" | "front" | "top" | "walk";
 
 export interface ViewportProps {
+  /** Drawn once to be read back as a picture. */
+  still?: boolean;
   scene: Scene;
   selectedId: string | null;
   problems: Set<string>;
@@ -541,7 +543,7 @@ export default function Viewport3D(props: ViewportProps) {
   const measuringNow = useRef(props.measuring);
   measuringNow.current = props.measuring;
   return (
-    <Canvas shadows="soft" dpr={[1, 2]} gl={{ antialias: true, powerPreference: "high-performance" }} aria-label={t("3D view of the design")}>
+    <Canvas shadows="soft" dpr={[1, 2]} gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: props.still }} aria-label={t("3D view of the design")}>
       <color attach="background" args={[stage]} />
       <Scene3D {...props} measuringNow={measuringNow} />
     </Canvas>

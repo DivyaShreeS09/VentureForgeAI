@@ -28,12 +28,20 @@ function VentureSection({ id, name }: { id: string; name: string }) {
   const inStudio = PLACES.some((p) => p.studio && p.id === at) || at === "design";
   const [chosen, setUnfolded] = useState<boolean | null>(null);
   const unfolded = chosen ?? inStudio;
+  const heading = (name: string) => <p className="px-3 pb-0.5 pt-2.5 text-[12px] font-medium text-forge-text-tertiary group-data-[slim]/side:hidden">{t(name)}</p>;
   const row = (place: Place, inset = false) => (
     <Link key={place.id} title={t(place.label)} aria-label={t(place.label)} to={placeUrl(id, place)} aria-current={at === place.id ? "page" : undefined} className={`${ROW} ${at === place.id ? HERE : REST} ${inset ? "!min-h-[34px] text-forge-1" : ""}`}>
       <Icon name={place.icon} className={inset ? "h-4 w-4" : undefined} />
       <span className={CAPTION}>{t(place.label)}</span>
     </Link>
   );
+  const listed = (places: Place[]) =>
+    places.map((p, i) => (
+      <div key={p.id}>
+        {p.group && p.group !== places[i - 1]?.group && heading(p.group)}
+        {row(p)}
+      </div>
+    ));
   const before = PLACES.slice(0, PLACES.findIndex((p) => p.studio));
   const studios = PLACES.filter((p) => p.studio);
   const after = PLACES.slice(before.length + studios.length);
@@ -44,14 +52,15 @@ function VentureSection({ id, name }: { id: string; name: string }) {
         <Orb className="-ml-1 h-7 w-7" />
         <span className={`-ml-1 ${CAPTION}`}>{t("Assistant")}</span>
       </Link>
-      {before.map((p) => row(p))}
+      {listed(before)}
+      {heading("Design it")}
       <button type="button" aria-expanded={unfolded} aria-label={t("Design studios")} title={t("Design studios")} onClick={() => setUnfolded(!unfolded)} className={`${ROW} ${at === "design" ? HERE : REST}`}>
         <Icon name="design" />
         <span className={`flex-1 ${CAPTION}`}>{t("Design studios")}</span>
         <Icon name="chevron" className={`h-4 w-4 transition-transform ${CAPTION} ${unfolded ? "rotate-180" : ""}`} />
       </button>
       {unfolded && <div className="ml-5 border-l border-forge-surface-border pl-2 group-data-[slim]/side:ml-0 group-data-[slim]/side:border-0 group-data-[slim]/side:pl-0">{studios.map((p) => row(p, true))}</div>}
-      {after.map((p) => row(p))}
+      {listed(after)}
     </div>
   );
 }

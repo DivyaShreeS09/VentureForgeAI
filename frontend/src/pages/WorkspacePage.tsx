@@ -72,7 +72,7 @@ export function WorkspacePage() {
   const place = PLACES.find((p) => p.id === placeAt(params))?.label ?? "Design studios";
 
   return (
-    <main className={`flex min-h-[100dvh] flex-col pt-14 font-forge-sans lg:pt-0 ${editor ? "lg:h-[100dvh]" : "pb-16"}`}>
+    <main className={`flex min-h-[100dvh] flex-col pt-14 font-forge-sans print:!p-0 lg:pt-0 ${editor ? "lg:h-[100dvh]" : "pb-16"}`}>
       <header className="metal-bar print:hidden sticky top-14 z-30 flex flex-wrap items-center gap-x-5 border-b border-forge-surface-border px-4 lg:top-0 lg:min-h-[64px] lg:flex-nowrap lg:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-2 py-1.5 lg:flex-initial">
           <Link to="/ventures" aria-label={t("My ventures")} title={t("My ventures")} className="-ml-2 grid h-11 w-9 shrink-0 place-items-center rounded-forge-md text-forge-4 text-forge-text-tertiary hover:text-forge-text">
@@ -88,7 +88,7 @@ export function WorkspacePage() {
           <Orb className="h-8 w-8" />{t("Assistant")}
         </Link>
       </header>
-      <section key={space} className={`panel-in flex min-w-0 flex-1 flex-col gap-4 px-4 lg:px-6 ${editor ? "min-h-0 py-2" : "py-5"}`}>
+      <section key={space} className={`panel-in flex min-w-0 flex-1 flex-col gap-4 px-4 print:!p-0 lg:px-6 ${editor ? "min-h-0 py-2" : "py-5"}`}>
         {PARTS[space] && (
           <div className={space === "research" && part !== "location" ? "print:hidden" : "lg:hidden print:hidden"}>
             <Segmented

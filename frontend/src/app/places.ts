@@ -12,19 +12,20 @@ export const FROM_TAB: Record<string, [Space, string]> = {
   launch: ["launch", ""], execution: ["launch", ""],
 };
 
-export interface Place { id: string; label: string; icon: string; tab: string; studio?: Studio }
+/** `group` is the part of building a venture a place belongs to. */
+export interface Place { id: string; label: string; icon: string; tab: string; studio?: Studio; group?: string }
 
 export const PLACES: Place[] = [
   { id: "overview", label: "Overview", icon: "checkup", tab: "overview" },
   { id: "blueprint", label: "Blueprint", icon: "evidence", tab: "blueprint" },
-  { id: "location", label: "Location", icon: "location", tab: "location" },
-  { id: "research", label: "Research", icon: "research", tab: "research" },
+  { id: "location", label: "Location", icon: "location", tab: "location", group: "Check the idea" },
+  { id: "research", label: "Research", icon: "research", tab: "research", group: "Check the idea" },
   { id: "space", label: "Physical (3D)", icon: "design", tab: "design", studio: "space" },
   { id: "product", label: "Product", icon: "product", tab: "design", studio: "product" },
   { id: "software", label: "Software", icon: "software", tab: "design", studio: "software" },
-  { id: "finance", label: "Finance", icon: "finance", tab: "finance" },
-  { id: "procurement", label: "Procurement", icon: "procurement", tab: "procurement" },
-  { id: "launch", label: "Launch plan", icon: "execution", tab: "launch" },
+  { id: "finance", label: "Finance", icon: "finance", tab: "finance", group: "Plan the money" },
+  { id: "procurement", label: "Procurement", icon: "procurement", tab: "procurement", group: "Plan the money" },
+  { id: "launch", label: "Launch plan", icon: "execution", tab: "launch", group: "Launch it" },
 ];
 
 export const placeUrl = (ventureId: string, place: Place) => `/ventures/${ventureId}/plan?tab=${place.tab}${place.studio ? `&studio=${place.studio}` : ""}`;

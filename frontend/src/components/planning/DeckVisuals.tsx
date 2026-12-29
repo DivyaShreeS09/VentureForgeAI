@@ -3,13 +3,16 @@ import { useLanguage } from "../../context/LanguageContext";
 import { Meter } from "../../primitives/Workspace";
 import * as api from "../../services/api";
 import type { Scene } from "../../types/design";
-import type { BlueprintDocument, FinanceResult } from "../../types/planning";
+import type { BlueprintDocument, FinanceResult, Position } from "../../types/planning";
 import type { Product } from "../../types/product";
 import type { SoftwareDoc } from "../../types/software";
 import { FloorPlan } from "../design/FloorPlan";
 import ProductViewport from "../design/ProductViewport";
 import { ScreenCanvas } from "../design/SoftwareCanvas";
-import { inr } from "./ui";
+import Viewport3D from "../design/Viewport3D";
+import { DemandLadder } from "./Position";
+import { UnitBreakdown } from "./Workings";
+import { inr, shortDate } from "./ui";
 
 /** The venture's saved records the slides draw. Each is absent until it has been saved. */
 export interface DeckRecords {
@@ -37,21 +40,24 @@ export function useDeckRecords(startupId: string): DeckRecords {
 }
 
 const nothing = () => undefined;
+const NO_PROBLEMS = new Set<string>();
 
-/** Draws the saved product model once, off screen, and hands back a picture of it. It must sit
+/** Draws the saved room or product once, off screen, and hands back a picture of it. It must sit
  * outside the slides: a hidden slide has no size, so nothing would be drawn there. */
-export function ProductStill({ product, onImage }: { product: Product; onImage: (image: string) => void }) {
+export function Still({ scene, product, onImage }: Pick<DeckRecords, "scene" | "product"> & { onImage: (image: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const timer = setTimeout(() => {
       const image = box.current?.querySelector("canvas")?.toDataURL();
       if (image) onImage(image);
-    }, 2500);
+    }, scene ? 6000 : 2500);
     return () => clearTimeout(timer);
-  }, [product, onImage]);
+  }, [scene, product, onImage]);
   return (
-    <div ref={box} aria-hidden="true" className="fixed -left-[10000px] top-0 h-[450px] w-[720px] print:hidden">
-      <ProductViewport product={product} selectedId={null} onSelect={nothing} explode={0} upToStep={99} tool={null} onEdit={nothing} still />
+    <div ref={box} aria-hidden="true" className="fixed -left-[10000px] top-0 h-[540px] w-[720px] print:hidden">
+      {scene
+        ? <Viewport3D scene={scene} selectedId={null} problems={NO_PROBLEMS} mode="3d" measuring={false} readOnly still onSelect={nothing} onMove={nothing} onReshape={nothing} onHeight={nothing} onOpening={nothing} onMoveEnd={nothing} />
+        : product && <ProductViewport product={product} selectedId={null} onSelect={nothing} explode={0} upToStep={99} tool={null} onEdit={nothing} still />}
     </div>
   );
 }
@@ -62,7 +68,7 @@ export function DesignPicture({ records, still }: { records: DeckRecords; still:
   if (scene) {
     return (
       <Picture caption={`${t("Saved floor plan")}: ${scene.room.width} × ${scene.room.depth} m`}>
-        <FloorPlan scene={scene} selectedId={null} problems={new Set()} readOnly onSelect={nothing} onMove={nothing} onReshape={nothing} onMoveEnd={nothing} />
+        <FloorPlan scene={scene} selectedId={null} problems={NO_PROBLEMS} readOnly onSelect={nothing} onMove={nothing} onReshape={nothing} onMoveEnd={nothing} />
       </Picture>
     );
   }
@@ -84,22 +90,22 @@ export function DesignPicture({ records, still }: { records: DeckRecords; still:
 }
 
 const Picture = ({ caption, children }: { caption: string; children: ReactNode }) => (
-  <figure className="flex min-h-0 flex-col gap-2">
+  <figure className="flex h-full min-h-0 flex-col gap-2">
     <div className="min-h-0 flex-1 overflow-hidden [&>svg]:h-full [&>svg]:w-full">{children}</div>
     <figcaption className="text-forge-1 text-forge-text-tertiary">{caption}</figcaption>
   </figure>
 );
 
 /** Labelled bars on one shared scale. */
-function Bars({ title, rows, of }: { title: string; of?: number; rows: { label: string; value: number; display: string }[] }) {
+function Bars({ title, rows, of, plain }: { title: string; of?: number; plain?: boolean; rows: { label: string; value: number; display: string }[] }) {
   const max = of ?? Math.max(1, ...rows.map((r) => r.value));
   return (
     <figure aria-label={title}>
       <figcaption className="text-forge-2 font-semibold text-forge-text">{title}</figcaption>
       {rows.map((r, i) => (
-        <div key={r.label} className="mt-2 grid grid-cols-[8rem_1fr_auto] items-center gap-2 text-forge-1 text-forge-text-secondary">
+        <div key={r.label} className="mt-2 grid grid-cols-[9.5rem_1fr_auto] items-center gap-2 text-forge-1 text-forge-text-secondary">
           <span>{r.label}</span>
-          <span className="h-3 overflow-hidden rounded-full bg-forge-text/[.08]"><span className={`block h-full rounded-full ${i ? "bg-forge-confirmed" : "bg-forge-accent"}`} style={{ width: `${(Math.max(r.value, 0) / max) * 100}%` }} /></span>
+          <span className="h-3 overflow-hidden rounded-full bg-forge-text/[.08]"><span className={`block h-full rounded-full ${i && !plain ? "bg-forge-confirmed" : "bg-forge-accent"}`} style={{ width: `${(Math.max(r.value, 0) / max) * 100}%` }} /></span>
           <span className="tabular-nums text-forge-text">{r.display}</span>
         </div>
       ))}
@@ -114,21 +120,24 @@ export function MoneyMade({ finance, planned }: { finance: FinanceResult; planne
   if (!month) return null;
   const out = month.variable_costs + month.fixed_costs;
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      <UnitBreakdown result={finance} />
       <Bars title={t("A settled month")} rows={[{ label: t("Money in"), value: month.revenue, display: inr(month.revenue) }, { label: t("Money out"), value: out, display: inr(out) }]} />
-      {even && planned && <Bars title={t("Sales a month")} rows={[{ label: t("Planned"), value: planned, display: planned.toLocaleString("en-IN") }, { label: t("Break-even"), value: even, display: even.toLocaleString("en-IN") }]} />}
+      {even && planned && <Bars title={t(finance.words?.volume ?? "sales a month")} rows={[{ label: t("Planned"), value: planned, display: planned.toLocaleString("en-IN") }, { label: t("Break-even"), value: even, display: even.toLocaleString("en-IN") }]} />}
       <p className="text-forge-1 text-forge-text-tertiary">{t("Calculated from your saved figures. The planned sales still have to be tested.")}</p>
     </div>
   );
 }
 
-export function MoneyAsked({ figures }: { figures: NonNullable<BlueprintDocument["figures"]> }) {
+/** What the venture needs and has. This states a cost; it asks nobody for anything. */
+export function MoneyNeeded({ figures, finance }: { figures: NonNullable<BlueprintDocument["figures"]>; finance?: FinanceResult }) {
   const { t } = useLanguage();
   const { available, total, surplus_or_shortfall: gap } = figures;
+  const largest = [...(finance?.cost_lines?.one_time ?? [])].sort((a, b) => b.amount - a.amount).slice(0, 4);
   return (
     <div className="space-y-6">
       <p className="text-forge-6 font-bold text-forge-accent">
-        {available === null || gap === null ? t("Funding not yet confirmed") : gap < 0 ? `${inr(-gap)} ${t("still to find")}` : `${t("Capital needed")}: ${inr(total)}`}
+        {available === null || gap === null ? t("Funding not yet confirmed") : `${t(figures.provisional ? "Needed so far" : "Capital needed")}: ${inr(total)}`}
       </p>
       <Meter
         label={t("Capital needed")}
@@ -138,8 +147,11 @@ export function MoneyAsked({ figures }: { figures: NonNullable<BlueprintDocument
           { label: t("Emergency reserve"), value: figures.emergency_reserve, display: inr(figures.emergency_reserve) },
         ]}
       />
+      <div className={largest.length ? "grid gap-10 sm:grid-cols-2 print:grid-cols-2" : ""}>
       <Bars title={t("Needed and available")} rows={[{ label: t("Capital needed"), value: total, display: inr(total) }, ...(available === null ? [] : [{ label: t("Money available"), value: available, display: inr(available) }])]} />
-      <p className="text-forge-1 text-forge-text-tertiary">= {t("Calculated")}</p>
+      {largest.length > 0 && <Bars title={t("Largest set-up costs")} plain rows={largest.map((l) => ({ label: l.name, value: l.amount, display: inr(l.amount) }))} />}
+      </div>
+      {gap !== null && <p className="text-forge-2 font-semibold text-forge-text">{gap < 0 ? `${inr(-gap)} ${t("still to find")}` : t("Covered by the founder's own funds, if the cost figures hold.")}</p>}
     </div>
   );
 }
@@ -149,7 +161,38 @@ export function Progress({ doc }: { doc: BlueprintDocument }) {
   if (!doc.tasks.total) return null;
   return (
     <div className="space-y-4">
-      <Bars of={100} title={`${doc.tasks.done}/${doc.tasks.total} ${t("tasks done")}`} rows={doc.milestones.map((m) => ({ label: m.title, value: m.percent ?? 0, display: `${m.done}/${m.tasks}` }))} />
+      <Bars of={100} plain title={`${doc.tasks.done}/${doc.tasks.total} ${t("tasks done")}`} rows={doc.milestones.map((m) => ({ label: m.title, value: m.percent ?? 0, display: `${m.done}/${m.tasks}` }))} />
     </div>
+  );
+}
+
+/** How far the evidence reaches, and what is on record. */
+export function EvidenceSoFar({ position, children }: { position: Position; children?: ReactNode }) {
+  const { t } = useLanguage();
+  const e = position.evidence;
+  const rows: [number, string][] = [[e.tests, "tests with a result"], [e.remarks, "customer remarks"], [e.areas, "areas mapped"], [e.sources, "published sources kept"]];
+  return (
+    <div className="space-y-6">
+      <DemandLadder demand={position.demand} />
+      <dl className="grid grid-cols-4 gap-4">
+        {rows.map(([n, label]) => <div key={label} className="flex flex-col-reverse"><dt className="text-forge-1 text-forge-text-secondary">{t(label)}</dt><dd className="text-forge-6 font-bold tabular-nums text-forge-text">{n}</dd></div>)}
+      </dl>
+      {children}
+    </div>
+  );
+}
+
+export function NextMilestones({ doc }: { doc: BlueprintDocument }) {
+  const { t } = useLanguage();
+  return (
+    <ol aria-label={t("Milestones")} className="space-y-6 border-l-2 border-forge-accent/50 pl-5">
+      {doc.milestones.slice(0, 4).map((m) => (
+        <li key={m.id} className="relative">
+          <span aria-hidden="true" className={`absolute -left-[1.72rem] top-1 h-3.5 w-3.5 rounded-full border-2 border-forge-accent ${m.percent === 100 ? "bg-forge-accent" : "bg-forge-canvas"}`} />
+          <p className="text-forge-3 font-semibold text-forge-text">{m.title}</p>
+          <p className="text-forge-1 text-forge-text-secondary">{m.due ? shortDate(m.due) : t("no date")} · {m.done}/{m.tasks} {t("tasks done")}</p>
+        </li>
+      ))}
+    </ol>
   );
 }

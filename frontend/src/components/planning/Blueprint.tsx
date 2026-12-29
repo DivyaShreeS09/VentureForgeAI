@@ -5,7 +5,9 @@ import { useLanguage } from "../../context/LanguageContext";
 import type { BlueprintBlock, BlueprintDocument, BlueprintVersion, BlueprintView, Statement } from "../../types/planning";
 import { Figure, Loading, Meter } from "../../primitives/Workspace";
 import { VentureCover } from "../brand/VentureCover";
+import { BlueprintPaper } from "./BlueprintPaper";
 import { PitchDeck } from "./PitchDeck";
+import { Alternatives, DemandLadder, Direction, Unresolved } from "./Position";
 import { Roadmap } from "./Roadmap";
 import { BASES, BasisTag, basisLabel } from "./BasisTag";
 import { Notice, describeError, downloadText, inputClass, inr, primaryButton, quietButton, shortDate } from "./ui";
@@ -22,7 +24,14 @@ export function toMarkdown(doc: BlueprintDocument, introduction: string, t: Tran
     const { total, available, surplus_or_shortfall: gap, break_even_units: even } = doc.figures;
     lines.push(`- ${t("Capital needed")}: ${inr(total)}`, `- ${t("Money available")}: ${available !== null ? inr(available) : t("Funding not yet confirmed")}`);
     if (gap !== null) lines.push(`- ${t(gap < 0 ? "Still to find" : "Left over")}: ${inr(Math.abs(gap))}`);
-    lines.push(`- ${t("Break-even")}: ${even ? `${even.toLocaleString("en-IN")} ${t("sales a month")}` : t("not calculated")}`, "");
+    lines.push(`- ${t("Break-even")}: ${even ? `${even.toLocaleString("en-IN")} ${t(doc.figures.volume ?? "sales a month")}` : t("not calculated")}`, "");
+  }
+  if (doc.position) {
+    const { direction, demand, next, unresolved, alternatives } = doc.position;
+    lines.push(`## ${t("Summary")}`, "", `**${t(direction.title)}**`, "", ...direction.reasons.map((r) => `- ${t(r.text)}`), `- ${t("What would change this")}: ${t(direction.changes_if)}`, "");
+    lines.push(`**${t("Do people want it?")}** ${t(demand.title)}. ${t(demand.does_not_show)}`, "", `**${t("Do this now")}** ${t(next.title)}. ${t("Done when")}: ${t(next.done_when)}`, "");
+    if (unresolved.length) lines.push(`**${t("Still open")}**`, "", ...unresolved.map((x) => `- ${t(x.text)}${x.detail ? ` ${t(x.detail)}` : ""}`), "");
+    if (alternatives.length) lines.push(`**${t("Other ways to go about it")}**`, "", ...alternatives.map((x) => `- ${t(x.text)}`), "");
   }
   doc.sections.forEach((section, i) => {
     lines.push(`## ${i + 1}. ${t(section.title)}`, "");
@@ -52,17 +61,18 @@ function OpenLink({ startupId, assessmentId, to, children, onOpen }: { startupId
 }
 
 function Row({ s, tag, onOpen }: { s: Statement; tag: boolean; onOpen?: (tab: string) => void }) {
+  const { t } = useLanguage();
   const text = "text-left text-forge-text first-letter:uppercase";
   return (
     <>
       {s.link.startsWith("http")
         ? <a href={s.link} target="_blank" rel="noreferrer" className={`${text} underline underline-offset-4`}>{s.text}</a>
         : s.link && onOpen
-          ? <button type="button" className={`${text} underline decoration-forge-accent underline-offset-4`} onClick={() => onOpen(s.link)}>{s.text}</button>
-          : <p className={`${text} break-words`}>{s.text}</p>}
+          ? <button type="button" className={`${text} underline decoration-forge-accent underline-offset-4`} onClick={() => onOpen(s.link)}>{t(s.text)}</button>
+          : <p className={`${text} break-words`}>{t(s.text)}</p>}
       {(tag || s.detail) && (
         <p className="text-forge-1 text-forge-text-secondary">
-          {tag && <BasisTag basis={s.basis} />}{tag && s.detail && " · "}{s.detail}
+          {tag && <BasisTag basis={s.basis} />}{tag && s.detail && " · "}{t(s.detail)}
         </p>
       )}
     </>
@@ -103,7 +113,7 @@ function Money({ figures }: { figures: NonNullable<BlueprintDocument["figures"]>
   return (
     <div className="space-y-4">
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Figure label={t("Capital needed")} value={inr(figures.total)} />
+        <Figure label={t(figures.provisional ? "Needed so far" : "Capital needed")} value={inr(figures.total)} note={figures.provisional ? t("Provisional: some costs are not entered") : undefined} />
         {available === null || gap === null ? (
           <div className="col-span-2"><Figure label={t("Money available")} value={t("Funding not yet confirmed")} /></div>
         ) : (
@@ -112,7 +122,7 @@ function Money({ figures }: { figures: NonNullable<BlueprintDocument["figures"]>
             <Figure label={t(gap >= 0 ? "Left over" : "Still to find")} value={inr(Math.abs(gap))} tone={gap < 0 ? "text-forge-risk" : "text-forge-confirmed"} />
           </>
         )}
-        <Figure label={t("Break-even")} value={even ? even.toLocaleString("en-IN") : "—"} note={t(even ? "sales a month" : "not calculated")} />
+        <Figure label={t("Break-even")} value={even ? even.toLocaleString("en-IN") : "—"} note={t(even ? figures.volume ?? "sales a month" : "not calculated")} />
       </dl>
       <Meter
         label={t("Capital needed")}
@@ -153,7 +163,7 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
   const [editing, setEditing] = useState<{ name: string; description: string; introduction: string } | null>(null);
   const [busy, setBusy] = useState(false);
   // The six parts fold, so the document can be scanned; print shows them all.
-  const [unfolded, setUnfolded] = useState<string[]>(["next"]);
+  const [unfolded, setUnfolded] = useState<string[]>([]);
   const [deck, setDeck] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -194,7 +204,9 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
   if (deck) return <PitchDeck startupId={startupId} doc={doc} introduction={introduction} onBack={() => setDeck(false)} onWrite={() => onOpen("launch")} />;
 
   return (
-    <article className="space-y-5">
+    <>
+    <BlueprintPaper startupId={startupId} doc={doc} introduction={introduction} current={!old} on={old ? old.created_at : null} />
+    <article className="space-y-5 print:hidden">
       {error && <Notice tone="error">{error}</Notice>}
       {old && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-forge-md border border-forge-accent/60 px-4 py-2 text-forge-2 print:hidden">
@@ -203,7 +215,7 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
         </div>
       )}
       <header className="overflow-hidden rounded-forge-xl metal-panel">
-        <VentureCover id={startupId} name={doc.name} className="h-28 w-full sm:h-36" />
+        <VentureCover id={startupId} name={doc.name} className="h-16 w-full sm:h-20" />
         <div className="p-5 sm:p-8">
           <p className="text-forge-1 font-semibold text-forge-accent">{[t("Venture Blueprint"), doc.kind, doc.stage && t(doc.stage)].filter(Boolean).join(" · ")}</p>
           <h2 className="mt-1 text-forge-7 font-bold leading-tight tracking-tight text-forge-text">{doc.name}</h2>
@@ -234,7 +246,31 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
         </div>
       </header>
 
-      {doc.figures && <Money figures={doc.figures} />}
+      {doc.position && (
+        <section aria-label={t("Summary")} className="space-y-5">
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <Direction position={doc.position} />
+            <div className="space-y-5">
+              <div className="rounded-forge-lg border border-forge-accent/60 bg-forge-accent/[.07] p-5">
+                <h3 className="text-forge-1 font-semibold text-forge-accent">{t("Do this now")}</h3>
+                <p className="mt-1 text-forge-3 font-semibold text-forge-text">{t(doc.position.next.title)}</p>
+                <p className="mt-1 text-forge-1 text-forge-text-secondary">{t("Done when")}: {t(doc.position.next.done_when)}</p>
+              </div>
+              <div className="rounded-forge-lg metal-panel p-5">
+                <h3 className="mb-3 text-forge-2 font-semibold text-forge-text">{t("Do people want it?")}</h3>
+                <DemandLadder demand={doc.position.demand} />
+                <p className="mt-3 text-forge-1 text-forge-text-secondary">{t(doc.position.demand.does_not_show)}</p>
+              </div>
+            </div>
+          </div>
+          {doc.figures && <Money figures={doc.figures} />}
+          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <div className="rounded-forge-lg metal-panel p-5"><h3 className="mb-1 text-forge-3 font-semibold text-forge-text">{t("Still open")}</h3><Unresolved position={doc.position} onOpen={onOpen} /></div>
+            {doc.position.alternatives.length > 0 && <div className="rounded-forge-lg metal-panel p-5"><h3 className="mb-3 text-forge-3 font-semibold text-forge-text">{t("Other ways to go about it")}</h3><Alternatives position={doc.position} /></div>}
+          </div>
+        </section>
+      )}
+      {!doc.position && doc.figures && <Money figures={doc.figures} />}
 
       {!old && missing.length > 0 && (
         <section aria-label={t("Still missing")} className="rounded-forge-lg metal-panel p-5 print:hidden">
@@ -316,5 +352,6 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
         </div>
       </div>
     </article>
+    </>
   );
 }
