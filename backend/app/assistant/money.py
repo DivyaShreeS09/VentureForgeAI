@@ -54,6 +54,7 @@ _CARRIES_ON = re.compile(
 _HOW_MANY_COVER = re.compile(
     r"\bhow many\b[^.?!]{0,60}\b(?:break[- ]?even|cover|pay for)\b", re.I
 )
+_EACH = re.compile(r"\b(?:each|every|per|an?|one|apiece|to make)\b", re.I)
 _PAID_AHEAD = re.compile(r"\b(?:advance|deposit|first|upfront|months?)\b", re.I)
 # "Rent went up from 18000 to 21000": the first figure no longer holds.
 _REPLACED = re.compile(
@@ -275,6 +276,12 @@ def _without_guesses(book: ledger.Ledger, src: Sources) -> ledger.Ledger:
         fee = income[0].model_copy(update={"per": "sale"})
         entries = [fee if e is income[0] else e for e in entries]
         drop["asked"] = "break_even"
+    entries = [
+        e.model_copy(update={"per": "sale", "count": None})
+        if _is_cost_of_each(e, entries, src)
+        else e
+        for e in entries
+    ]
     # Known, but no part of this business's sums.
     outside = [(e, why) for e in entries if (why := _why_outside(e, entries, src.text))]
     if outside and len(outside) < len(entries):
@@ -284,6 +291,25 @@ def _without_guesses(book: ledger.Ledger, src: Sources) -> ledger.Ledger:
         ]
         entries = [e for e in entries if all(e is not o for o, _ in outside)]
     return book.model_copy(update={**drop, "entries": entries})
+
+
+def _is_cost_of_each(entry: ledger.Entry, entries: list, src: Sources) -> bool:
+    """ "I charge 600 a visit and travel costs me 120; my monthly costs are 24,000": beside a
+    stated monthly cost, a small cost with no period of its own is paid for each sale."""
+    prices = [e.amount for e in entries if e.kind == "income" and e.per == "sale"]
+    return (
+        entry.kind == "cost"
+        and entry.per in ("month", "once")
+        and bool(_HOW_MANY_COVER.search(_question_of(src)))
+        and len(prices) == 1
+        and entry.amount < prices[0]
+        and not _period_given(src.text, entry.amount)
+        and any(
+            e.kind == "cost" and e.per == "month" and _period_given(src.text, e.amount)
+            for e in entries
+            if e is not entry
+        )
+    )
 
 
 def _stated_period(entry: ledger.Entry, text: str) -> str | None:
@@ -592,6 +618,14 @@ def _notes(book: ledger.Ledger, src: Sources, result: dict) -> list[str]:
             f"{'it' if len(once) == 1 else 'them'} every month: "
             f"{_answer_if(book, once, 'month')}"
         )
+    if each := [
+        e
+        for e in book.entries
+        if e.kind == "cost" and e.per == "sale" and not e.count
+        and not _period_given(src.text, e.amount)
+        and not _EACH.search(_clause_of(src.text, e.amount))
+    ]:  # fmt: skip
+        notes.append(f"I read {_names(each)} as paid for each sale.")
     left_out = [f"{u.figure:.10g} ({u.why})" for u in book.not_used if u.figure >= 10]
     if left_out:
         notes.append(f"Not part of the sum: {', '.join(left_out)}.")

@@ -700,6 +700,32 @@ def _tools_for(capabilities: list[str]) -> list[str]:
     return tools
 
 
+# "Which side do I sign up first?" wants an answer; the drafting tools answered it with a
+# whole strategy document.
+_DRAFTS = ("draft_strategy", "edit_execution")
+_ADVISE = (
+    "The user asks for advice, not for a document. Begin with the answer itself. If they "
+    "offer a choice, or ask which or who, choose one, say why for this venture, and what "
+    "would change your mind. If they ask what is needed or what can wait, list specific "
+    "items for this venture. To find out whether people will pay, propose asking for money, "
+    "a deposit or a signed order: whom, how many, and which result means yes and which "
+    "means no. Views, enquiries, polls and praise do not show that anyone will pay. Say "
+    "which parts are your guesses. Do not mention whether an analysis has been run."
+)
+
+
+def answer_only(plan: Plan, text: str) -> Plan:
+    """A question about the plan is answered, not turned into a draft."""
+    if (
+        plan.wants_change is not False
+        or not {"strategy", "execution"} & set(plan.capabilities)
+        or _PLAN_ORDER.match(text)
+        or _orders_tasks(plan, text)
+    ):
+        return plan
+    return replace(plan, tools=[t for t in plan.tools if t not in _DRAFTS])
+
+
 def plan_note(plan: Plan) -> str:
     """Added to the model's instructions: the order of several steps, and anything not built."""
     steps = ""
@@ -713,9 +739,13 @@ def plan_note(plan: Plan) -> str:
     actions = " ".join(
         CAPABILITIES[k].action
         for k in plan.capabilities
-        if CAPABILITIES[k].action and not (k == "design" and editor_of(plan))
+        if CAPABILITIES[k].action
+        and not (k == "design" and editor_of(plan))
+        and (k not in _PRODUCES or set(_PRODUCES[k]) & set(plan.tools))
     )
     steps = f"{steps} {actions}".strip()
+    if "strategy" in plan.capabilities and "draft_strategy" not in plan.tools:
+        steps = f"{steps} {_ADVISE}".strip()
     if plan.outside:
         steps = (
             "The user asks for something you cannot do. Say first that you cannot, then "

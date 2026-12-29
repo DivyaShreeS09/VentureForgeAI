@@ -1143,3 +1143,26 @@ def test_an_open_idea_question_and_a_question_of_fact_are_simply_answered():
     assert not read("If I publish a paper, is the invention still mine?").outside
     assert read("Email the supplier for me.").outside
     assert read("Which prices have other founders on this app saved?").outside
+
+
+def test_a_question_is_answered_and_not_turned_into_a_strategy_draft():
+    asked = "Which side do I sign up first and why?"
+    plan = orchestrator.answer_only(orchestrator.make_plan(["strategy"], False), asked)
+    note = orchestrator.plan_note(plan)
+    assert "draft_strategy" not in plan.tools and "draft_strategy" not in note
+    assert "choose one" in note
+    # Asked to make one, the tool is still there.
+    made = orchestrator.make_plan(["strategy"], True)
+    assert orchestrator.answer_only(made, "Draft my strategy") is made
+    tasks = orchestrator.make_plan(["execution"], False)
+    kept = orchestrator.answer_only(tasks, "Plan the first month")
+    assert "edit_execution" in kept.tools
+
+
+def test_a_reply_that_is_only_a_control_token_is_asked_for_again(client, use_model):
+    use_model(FakeModel(rounds=[[text("<tool_call|>")], [text("Customers first.")]]))
+    sid = venture(client)
+    events = say(client, conversation(client, sid), "Who should pay first?")
+    shown = [e["text"] for e in events if e["type"] in ("token", "replace")]
+    assert events[-1]["type"] == "done"
+    assert "tool_call" not in shown[-1] and "Customers first." in shown[-1]

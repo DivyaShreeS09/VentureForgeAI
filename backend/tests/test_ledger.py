@@ -469,3 +469,19 @@ def test_what_one_sale_leaves_needs_no_sales_figure():
         *(e.model_dump() for e in read.entries), line("rent", "cost", 6950, "month")
     )
     assert ledger.statement(with_rent)["break_even"]["units_per_month"] == 10
+
+
+def test_a_cost_given_beside_the_price_of_a_visit_is_paid_for_each_visit():
+    src = money.Sources(
+        "I charge 600 a visit and travel costs me 120. My monthly costs are 24,000. "
+        "How many visits to break even?"
+    )
+    read = book(
+        line("visit", "income", 600, "sale"),
+        line("travel", "cost", 120, "once"),
+        line("running costs", "cost", 24000, "month"),
+        asked="break_even",
+    )
+    result = money.check(money._without_guesses(read, src), src)
+    assert result["break_even"]["units_per_month"] == 50
+    assert any("travel" in n and "each sale" in n for n in result["notes"])

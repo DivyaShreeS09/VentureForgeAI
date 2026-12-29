@@ -158,6 +158,10 @@ def _tokens(text: str) -> int:
     return max(1, len(text) // 4)
 
 
+# "<|channel>thought", "<tool_call|>": control tokens, never part of an answer.
+_MARKERS = re.compile(r"<\|?channel\|?>(?:thought)?|<\|\w+\|?>|<\w+\|>")
+
+
 def system_prompt(preferences: dict) -> str:
     experience = preferences.get("experience", "unspecified")
     length = preferences.get("length", "concise")
@@ -768,6 +772,7 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                         turn.text,
                         tools.saved_design_names(db, conversation.startup_id),
                     )
+                    plan = orchestrator.answer_only(plan, turn.text)
                 recorder.set_plan(plan)
                 notes_for_model.append(orchestrator.plan_note(plan))
                 yield recorder.step("plan", "done", plan.describe())
@@ -1021,6 +1026,12 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                             yield {"type": "token", "text": event.text}
                         elif event.kind == "tool_calls":
                             pending_calls.extend(event.tool_calls)
+                    # Some hosted models leak their own markers into the text; a reply that is
+                    # nothing else is asked for again below.
+                    said = "".join(reply_parts[round_start:])
+                    if (clean := _MARKERS.sub("", said)) != said:
+                        reply_parts[round_start:] = [clean]
+                        yield {"type": "replace", "text": "".join(reply_parts)}
                     if not pending_calls and use_tools:
                         # The small model sometimes writes the call as JSON in its reply.
                         written = orchestrator.text_tool_call(
@@ -1116,11 +1127,6 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                         "code": "empty_reply",
                         "message": "The model gave no answer this time. Please ask again.",
                     }
-                # Some hosted models leak their own channel markers into the text.
-                if "<|channel" in reply or "<channel|>" in reply:
-                    reply = re.sub(r"<\|?channel\|?>(?:thought)?", "", reply).strip()
-                    reply_parts[:] = [reply]
-                    yield {"type": "replace", "text": reply}
                 # Validate: money figures in the reply must trace to the user or a tool.
                 if reply and not decided:
                     texts = _supplied_texts(db, conversation, records)
