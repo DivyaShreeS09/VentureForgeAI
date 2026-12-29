@@ -10,7 +10,10 @@ vi.mock("../../src/services/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/services/api")>()),
   listVentures: vi.fn(),
   createVenture: vi.fn(),
+  getHome: vi.fn(),
 }));
+const roles = vi.hoisted(() => ({ current: ["founder"] }));
+vi.mock("../../src/context/AuthContext", () => ({ useAuth: () => ({ user: { roles: roles.current } }) }));
 
 function renderPage() {
   return render(
@@ -29,6 +32,8 @@ describe("VenturesPage", () => {
   beforeEach(() => {
     vi.mocked(api.listVentures).mockReset().mockResolvedValue([]);
     vi.mocked(api.createVenture).mockReset();
+    vi.mocked(api.getHome).mockReset().mockResolvedValue({ role: "founder", sections: [] });
+    roles.current = ["founder"];
   });
 
   it("lists ventures with how the person can use each one", async () => {
@@ -42,6 +47,17 @@ describe("VenturesPage", () => {
     expect(screen.getByText("Shared with you, view only")).toBeInTheDocument();
     const open = screen.getAllByRole("link", { name: "Assistant" });
     expect(open.map((a) => a.getAttribute("href"))).toEqual(["/ventures/a/assistant", "/ventures/b/assistant"]);
+  });
+
+  it("asks for a founder's progress only for a founder", async () => {
+    roles.current = ["supplier"];
+    const { unmount } = renderPage();
+    await screen.findByText("You have no ventures yet. Start one below.");
+    expect(api.getHome).not.toHaveBeenCalled();
+    unmount();
+    roles.current = ["founder"];
+    renderPage();
+    await waitFor(() => expect(api.getHome).toHaveBeenCalledWith("founder"));
   });
 
   it("shows an empty state", async () => {
