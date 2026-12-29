@@ -15,7 +15,7 @@ services:
     branch: preview/refinement
     autoDeployTrigger: "off"
     buildCommand: pip install -r backend/requirements.txt
-    startCommand: cd backend && alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    startCommand: cd backend && alembic upgrade head && PYTHONPATH=. python ../scripts/load_preview.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/v1/health
     envVars:
       - { key: PYTHON_VERSION, value: 3.12.8 }
@@ -30,5 +30,6 @@ services:
       - { key: EVIDENCE_MAX_BYTES, value: "2000000" }
       - { key: EVIDENCE_MAX_VENTURE_BYTES, value: "10000000" }
       - { key: DATABASE_LIMIT_MB, value: "900" }
+      - { key: PREVIEW_SEED, value: "1" }
       - key: DATABASE_URL
         fromDatabase: { name: ventureforgeai-preview-db, property: connectionString }

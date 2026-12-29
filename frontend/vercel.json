@@ -20,7 +20,7 @@
     }
   ],
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://ventureforgeai-preview-api.onrender.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://ventureforgeai-preview-api-8k4t.onrender.com/api/:path*" },
     { "source": "/((?!api/|assets/|assets3d/).*)", "destination": "/index.html" }
   ],
   "headers": [
