@@ -37,7 +37,7 @@ export function RecordOutcome({ startupId, about, fromTask, onSaved, onClose }: 
   return (
     <form className="mt-4 space-y-4 rounded-forge-md border border-forge-accent/50 bg-forge-surface-1 p-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <label className="block text-forge-1 font-medium text-forge-text">{t("What happened? Use numbers.")}
-        <textarea className={`${inputClass} mt-1 min-h-[80px] font-normal`} autoFocus maxLength={1000} value={result} onChange={(e) => setResult(e.target.value)} placeholder={t("Example: asked 10 people, 7 said they would use it, 2 paid.")} />
+        <textarea className={`${inputClass} mt-1 min-h-[80px] font-normal`} maxLength={1000} value={result} onChange={(e) => setResult(e.target.value)} placeholder={t("Example: asked 10 people, 7 said they would use it, 2 paid.")} />
       </label>
       <label className="block text-forge-1 font-medium text-forge-text">{t("Which question does it answer?")}
         <select className={`${inputClass} mt-1 min-h-[44px] font-normal`} value={tests} onChange={(e) => setTests(e.target.value)}>
