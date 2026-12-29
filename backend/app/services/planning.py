@@ -60,10 +60,24 @@ def _versions(rows: list[VentureDocument]) -> list[VersionInfo]:
     ]
 
 
+# How such a venture usually earns, until the founder picks something else in Finance.
+_USUALLY_EARNS = {"digital_product": "subscription", "service": "service"}
+
+
+def _first_finance(db: Session, startup_id: uuid.UUID) -> FinanceDocument:
+    document = FinanceDocument()
+    evidence = db.get(Startup, startup_id).market_evidence or {}
+    kind = (evidence.get("discovery") or {}).get("venture_type")
+    document.inputs.revenue_model = _USUALLY_EARNS.get(kind, "sale")
+    return document
+
+
 def finance_view(db: Session, startup_id: uuid.UUID) -> PlanView:
     saved = documents.current(db, startup_id, "finance")
     document = (
-        FinanceDocument.model_validate(saved.data) if saved else FinanceDocument()
+        FinanceDocument.model_validate(saved.data)
+        if saved
+        else _first_finance(db, startup_id)
     )
     result = finance_result(document, load_procurement(db, startup_id))
     versions = documents.history(db, startup_id, "finance")

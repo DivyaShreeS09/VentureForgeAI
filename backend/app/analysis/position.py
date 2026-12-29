@@ -515,6 +515,7 @@ def _alternatives(finance: dict | None, needs: dict, demand: dict) -> list[dict]
     ):
         fixed = finance["capital"]["monthly_fixed_costs"]
         higher = unit["price_per_unit"] * 1.1
+        higher = round(higher) if higher >= 20 else higher  # nobody charges ₹218.90
         left = higher * (1 - unit["fee_share"]) - unit["variable_cost_per_unit"]
         now = finance["break_even"].get("units_per_month")
         if now and left > 0 and (then := math.ceil(fixed / left)) < now:
