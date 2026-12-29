@@ -35,6 +35,8 @@ export interface Part {
   placement_assumed?: boolean;
 }
 export interface ProductNeed { name: string; why: string; kind: "component" | "check" }
+/** Something a design needs before it can work, and whether the design or the purchase list has it. */
+export interface DesignNeed { name: string; why: string; state: "modelled" | "on_list" | "missing" | "to_test" }
 export interface Product { name: string; parameters: Record<string, number>; parts: Part[]; needs?: ProductNeed[] }
 export interface BillLine { name: string; material: string; quantity: number; unit_cost: number | null; source: CostSource; total: number | null; ids: string[] }
 export interface ProductBill { lines: BillLine[]; total: number; missing: number; estimated: number }
@@ -50,7 +52,7 @@ export interface ProductView {
   proposal: ProductProposal | null;
   bill?: ProductBill;
   /** What it needs to work, and whether the design or the purchase list has it. */
-  needs?: (ProductNeed & { state: "modelled" | "on_list" | "missing" | "to_test" })[];
+  needs?: DesignNeed[];
 }
 
 export interface ProductFigures { parts: number; materials: Material[]; overall: number[]; total: number; missing_prices: number; problems: number }

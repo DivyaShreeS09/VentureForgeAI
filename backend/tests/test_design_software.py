@@ -305,3 +305,60 @@ def test_a_bare_screen_is_asked_for_once_more():
     assert len(model.asked) == 2
     assert "needs facts" in model.asked[1][-1]["content"]
     assert brief.model_dump() == full
+
+
+def _clinic_app():
+    pages = [("Home", "patient"), ("Queue", "staff"), ("Staff sign in", "")]
+    screens = [
+        ds.Screen(id=f"s{n}", name=name, route=f"/{n}", role=role)
+        for n, (name, role) in enumerate(pages)
+    ]
+    screens[2].components = [
+        ds.Component(id="c1", type="input", text="Password"),
+        ds.Component(id="c2", type="button", text="Sign in", target="s1"),
+    ]
+    return ds.SoftwareDoc(
+        name="CareQueue",
+        screens=screens,
+        entities=[
+            ds.Entity(id="e1", name="Patient", fields=["Name: text"]),
+            ds.Entity(id="e2", name="Appointment", fields=["Patient name: text"]),
+        ],
+    )
+
+
+def test_a_clinic_app_says_what_protects_its_records():
+    app = _clinic_app()
+
+    def states(about="A queue app for small clinics"):
+        return {n["name"]: n["state"] for n in ds.needs(app, about)}
+
+    wanted = [
+        "Sign-in for every kind of user",  # patients are not asked who they are
+        "Each organisation's records kept apart",
+        "Permissions for each role",
+        "Records that point to each other",
+        "A log of who opened which record",
+    ]
+    assert [states()[n] for n in wanted] == ["missing"] * 5
+
+    app.screens[2].components.append(
+        ds.Component(id="c3", type="card", text="Patient", target="s0")
+    )
+    app.entities[1].fields = ["Date: date"]
+    app.entities[0].links = [ds.EntityLink(to="e2")]
+    app.entities += [
+        ds.Entity(id="e3", name="Clinic", links=[ds.EntityLink(to="e1")]),
+        ds.Entity(id="e4", name="Staff member", fields=["Role: text"]),
+        ds.Entity(id="e5", name="Access log", fields=["Who: text"]),
+    ]
+    assert [states()[n] for n in wanted] == ["modelled"] * 5
+    # Drawing it does not review it.
+    for review in ("Privacy and consent", "Security", "Backup and recovery"):
+        assert states()[review] == "to_test"
+
+
+def test_an_app_for_one_shop_is_not_asked_to_separate_clinics():
+    names = {n["name"] for n in ds.needs(_clinic_app(), "A queue app for my clinic")}
+    assert "Each organisation's records kept apart" not in names
+    assert ds.needs(ds.SoftwareDoc(name="Notes")) == []
