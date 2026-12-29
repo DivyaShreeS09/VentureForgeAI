@@ -242,8 +242,9 @@ _OWN_AREAS = {"generic", "workshop", "clinic", "retail"}
 
 def _propose_areas(db, startup_id, user, brief: Brief, sides, instruction: str) -> dict:
     """A room drawn from what the venue itself needs, with what was asked for and is missing."""
+    about = f"{instruction} {db.get(Startup, startup_id).description}"
     scene, info = design_zones.generate(
-        brief.areas, *sides, brief.venue, brief.min_aisle_m
+        design_zones.with_bike_stands(brief.areas, about), *sides, brief.venue, brief.min_aisle_m
     )
     current = current_scene(db, startup_id)
     kept = design_layouts.keep_edited(scene, current[0]) if current else []
@@ -444,7 +445,7 @@ async def brief_from_text(model: ChatModel, text: str, known: str) -> Brief | No
                 "width_m: 1.6, depth_m: 0.6, height_m: 1.0, against_wall: false, "
                 "seat_at_it: false}]}, {name: Repair bays, where: middle, fittings: [{name: "
                 "Repair stand, count: 3, looks_like: machine, width_m: 0.7, depth_m: 1.8, "
-                "height_m: 1.4, against_wall: false, seat_at_it: false}]}, {name: Parts and "
+                "height_m: 1.3, against_wall: false, seat_at_it: false}]}, {name: Parts and "
                 "tools, where: back, fittings: [{name: Parts shelf, count: 3, looks_like: "
                 "shelf, width_m: 1.2, depth_m: 0.45, height_m: 2.0, against_wall: true, "
                 "seat_at_it: false}, {name: Tool bench, count: 1, looks_like: table, "

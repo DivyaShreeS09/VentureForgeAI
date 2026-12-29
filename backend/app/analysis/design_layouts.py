@@ -195,6 +195,8 @@ CATALOGUE: dict[str, Asset] = _assets(
     A("machine", "Machine", "equipment", 0.8, 0.8, 1.4, "#8a9299", "metal"),
     A("round_machine", "Round machine", "equipment", 0.7, 0.7, 0.9, "#8a9299", "metal"),
     A("tub", "Tub", "equipment", 1.2, 0.7, 0.8, "#dfe6ea", "stone"),
+    # Sized with the bicycle on it: the stand alone would leave no room for the work.
+    A("repair_stand", "Bicycle stand", "equipment", 0.65, 1.7, 1.3, "#5d6a6e", "metal"),
     A("tool_cart", "Tool cart", "equipment", 1.2, 0.75, 0.95, "#a5433a", "metal"),
     A(
         "fire_extinguisher",

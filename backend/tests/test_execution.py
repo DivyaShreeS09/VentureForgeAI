@@ -228,3 +228,26 @@ def test_goals_with_steps_become_milestones_and_dependent_tasks():
     ]
     assert all(t.due is None for t in d.tasks)  # no invented dates
     assert not [i for i in ex.check(d, TODAY) if i.severity == "error"]
+
+
+def test_drafting_a_first_plan_keeps_a_result_recorded_before_there_was_one(client):
+    sid = venture(client)
+    asked = {
+        "id": "experiment-1",
+        "hypothesis": "People will pay",
+        "status": "finished",
+        "result": "2 of 12 paid",
+    }
+    saved = client.put(
+        f"/api/v1/startups/{sid}/execution",
+        json={"document": {"experiments": [asked]}, "base_version": 0},
+    )
+    assert saved.status_code == 200, saved.text
+    r = client.post(
+        f"/api/v1/startups/{sid}/execution/start",
+        json={"brief": {"goals": ["Open the shop"]}},
+    )
+    draft = r.json()["document"]
+    assert [t["title"] for t in draft["tasks"]] == ["Open the shop"]
+    assert draft["experiments"][0]["result"] == "2 of 12 paid"
+    assert draft["legal"]

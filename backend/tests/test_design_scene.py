@@ -481,3 +481,19 @@ def test_a_green_cafe_gets_planting_without_losing_seats_or_space():
     assert seats(green) == seats(plain) == 24
     assert len(plants) >= 9
     assert not [i for i in ds.check(green) if i.severity == "error"]
+
+
+def test_a_stand_in_a_bicycle_workshop_holds_a_bicycle_not_a_cabinet():
+    from app.analysis import design_zones as zones
+
+    stand = zones.Fitting(
+        name="Work stand", count=2, looks_like="machine", width_m=0.6, depth_m=0.6,
+        height_m=2.2, against_wall=True, seat_at_it=False,
+    )  # fmt: skip
+    areas = [zones.Area(name="Repair bays", where="middle", fittings=[stand])]
+    assert zones.with_bike_stands(areas, "A photo studio") == areas
+    scene, _ = zones.generate(
+        zones.with_bike_stands(areas, "A bicycle repair workshop"), 8, 6, "generic", 0.9
+    )
+    drawn = [o for o in scene.objects if o.asset == "repair_stand"]
+    assert len(drawn) == 2 and all(o.h < 1.5 and o.d >= 1.6 for o in drawn)

@@ -626,6 +626,29 @@ function Housing({ o, glow }: P) {
   );
 }
 
+/** A clamp stand holding a bicycle, so the room shows how much floor one repair takes. */
+function BikeStand({ o, glow }: P) {
+  const { w, d, h } = o;
+  const r = Math.min(0.33, d * 0.2);
+  const axle = h - r - 0.35;
+  const [front, back, crank, seat, head]: V3[] = [[0, axle, d / 2 - r - 0.02], [0, axle, r + 0.02 - d / 2], [0, axle - 0.02, -d * 0.05], [0, axle + 0.48, -d * 0.12], [0, axle + 0.45, d * 0.2]];
+  const tube = (a: V3, b: V3, thick = 0.018) => {
+    const [dy, dz] = [b[1] - a[1], b[2] - a[2]];
+    return <group key={`${a}${b}`} position={[a[0], (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]} rotation={[Math.atan2(dz, dy), 0, 0]}><Cyl o={o} glow={glow} pos={[0, 0, 0]} r={thick} h={Math.hypot(dy, dz)} color="#b5432f" seg={10} /></group>;
+  };
+  return (
+    <group>
+      <Box o={o} glow={glow} pos={[w * 0.3, 0.02, 0]} size={[w * 0.4, 0.04, 0.6]} tone="dark" />
+      <Cyl o={o} glow={glow} pos={[w * 0.3, (axle + 0.4) / 2, 0]} r={0.03} h={axle + 0.4} tone="metal" />
+      <Box o={o} glow={glow} pos={[w * 0.15, axle + 0.38, -d * 0.08]} size={[w * 0.34, 0.06, 0.08]} tone="dark" />
+      {[front, back].map((at) => <mesh key={at[2]} position={at} rotation={[0, Math.PI / 2, 0]} castShadow><torusGeometry args={[r, 0.02, 10, 36]} /><Mat o={o} glow={glow} tone="dark" /></mesh>)}
+      {[[back, crank], [crank, seat], [seat, back], [crank, head], [seat, head], [head, front]].map(([a, b]) => tube(a, b))}
+      <Box o={o} glow={glow} pos={[0, seat[1] + 0.05, seat[2]]} size={[0.12, 0.05, 0.25]} tone="dark" />
+      <Box o={o} glow={glow} pos={[0, head[1] + 0.06, head[2]]} size={[Math.min(0.5, w * 0.8), 0.03, 0.03]} tone="metal" />
+    </group>
+  );
+}
+
 function Tub({ o, glow }: P) {
   const { w, d, h } = o;
   const wall = 0.06;
@@ -682,7 +705,7 @@ const SHAPES: Record<string, (p: P) => JSX.Element> = {
   exam_bed: ExamBed, shelf_wall: Shelving, gondola: Shelving, rack: Shelving, crate: Block, cabinet: Cabinet,
   plant: Plant, tall_plant: Plant, planter: Planter, hanging_plant: HangingPlant, menu_board: MenuBoard, window_bar: WindowBar,
   rug: Rug, pendant_light: Pendant, whiteboard: Board, fire_extinguisher: Extinguisher,
-  machine: Housing, round_machine: RoundMachine, tub: Tub, tool_cart: Cart, partition: Partition,
+  machine: Housing, round_machine: RoundMachine, tub: Tub, tool_cart: Cart, repair_stand: BikeStand, partition: Partition,
 };
 
 export function ProceduralMesh({ o, glow }: P) {

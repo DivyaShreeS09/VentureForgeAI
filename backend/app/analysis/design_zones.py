@@ -22,6 +22,7 @@ _DRAWN = {
     "cabinet": "cabinet", "bed": "exam_bed", "bench": "bench", "sofa": "sofa",
     "machine": "machine", "round_machine": "round_machine", "tub": "tub", "mat": "rug",
     "screen": "partition", "board": "whiteboard", "plant": "plant",
+    "bike_stand": "repair_stand",  # set by code below; the model is not offered it
 }  # fmt: skip
 _WORKED_AT = {"table", "desk", "counter", "machine", "round_machine"}
 _SEAT_ROOM = 0.6  # a stool in front of a station, with the knees under it
@@ -49,6 +50,38 @@ class Area(BaseModel):
 
 def describes_a_venue(areas: list[Area]) -> bool:
     return sum(len(a.fittings) for a in areas) >= 3
+
+
+_BIKE_STAND = re.compile(r"\b(repair|work|bike|bicycle|cycle) ?stands?\b", re.I)
+
+
+def with_bike_stands(areas: list[Area], venue_text: str) -> list[Area]:
+    """A stand in a bicycle workshop holds a bicycle at chest height. The model gives it the
+    size and look of a cabinet."""
+    if not re.search(r"\b(bike|bicycle|cycle)s?\b", venue_text, re.I):
+        return areas
+    stand = CATALOGUE["repair_stand"]
+    return [
+        area.model_copy(
+            update={
+                "fittings": [
+                    f.model_copy(
+                        update={
+                            "looks_like": "bike_stand",
+                            "width_m": stand.w,
+                            "depth_m": stand.d,
+                            "height_m": stand.h,
+                            "against_wall": False,
+                        }
+                    )
+                    if _BIKE_STAND.search(f.name)
+                    else f
+                    for f in area.fittings
+                ]
+            }
+        )
+        for area in areas
+    ]
 
 
 def _object(plan: Plan, f: Fitting) -> SceneObject:

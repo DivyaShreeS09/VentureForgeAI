@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import * as api from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
+import type { Position } from "../../types/planning";
 import type { ExecutionDoc, ExecutionView, Row } from "../../types/execution";
 import { describeError, downloadText, inputClass, inr, primaryButton, quietButton, toCsv } from "../planning/ui";
 import { Loading, Panel } from "../../primitives/Workspace";
@@ -40,7 +41,14 @@ export function ExecutionPanel({ startupId, canWrite }: { startupId: string; can
   useEffect(() => void load(), [load]);
   // A first plan starts from what the founder said they want; they can reword it before sending.
   const answers = useGuide(startupId)?.answers;
-  const unplanned = view !== null && !view.document;
+  // A recorded test result makes a document, but not yet a plan.
+  const unplanned = view !== null && !view.document?.tasks.length && !view.document?.milestones.length;
+  const [next, setNext] = useState<Position["next"] | null>(null);
+  useEffect(() => {
+    let current = true;
+    if (unplanned) api.getCheckup(startupId).then(({ position }) => current && setNext(position?.next ?? null), () => undefined);
+    return () => { current = false; };
+  }, [startupId, unplanned]);
   useEffect(() => {
     if (!unplanned || !answers) return;
     const goals = answers.filter((a) => ["Priorities", "Aim", "Stage"].includes(a.topic) && a.value).map((a) => `${a.topic}: ${a.value}`);
@@ -66,7 +74,7 @@ export function ExecutionPanel({ startupId, canWrite }: { startupId: string; can
   const doc = previewing && proposal ? proposal.document : draft;
   const readOnly = !canWrite || previewing;
   const ask = () => run(async () => {
-    await (view.document ? api.editExecution(startupId, text) : api.startExecution(startupId, text));
+    await (unplanned ? api.startExecution(startupId, text) : api.editExecution(startupId, text));
     setText("");
     await load();
   });
@@ -88,12 +96,24 @@ export function ExecutionPanel({ startupId, canWrite }: { startupId: string; can
       {canWrite && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="min-w-[16rem] grow text-forge-1 text-forge-text-secondary">
-            {view.document ? t("Ask for a change (for example: add a task to sign the lease by 2027-01-31)") : t("Describe your goals to draft a first plan, or start blank")}
+            {!unplanned ? t("Ask for a change (for example: add a task to sign the lease by 2027-01-31)") : t("Describe your goals to draft a first plan, or start blank")}
             <input className={inputClass} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} />
           </label>
           <button type="button" className={quietButton} disabled={busy || text.trim().length < 3} onClick={ask}>{busy ? t("Working…") : t("Suggest")}</button>
           {!view.document && <button type="button" className={quietButton} disabled={busy} onClick={() => run(async () => apply(await api.saveExecution(startupId, blank(), "Blank plan")))}>{t("Start blank")}</button>}
         </div>
+      )}
+      {unplanned && next && !draft?.tasks.length && !previewing && (
+        <Panel title={t("Start with one task")}>
+          <p className="font-semibold text-forge-text">{t(next.title)}</p>
+          <p className="mt-1 text-forge-2 text-forge-text-secondary">{t(next.why)}</p>
+          {canWrite && (
+            <button type="button" className={`${primaryButton} mt-3`} onClick={() => setDraft((d) => {
+              const plan = d ?? blank();
+              return { ...plan, tasks: [{ ...blank("tasks", plan), title: next.title, detail: next.done_when }] };
+            })}>{t("Add it to the plan")}</button>
+          )}
+        </Panel>
       )}
       {!doc ? (
         <p className="text-forge-2 text-forge-text-secondary">{t("No launch plan yet. Describe your goals above, and a first plan is drafted for you to review.")}</p>
@@ -121,7 +141,7 @@ export function ExecutionPanel({ startupId, canWrite }: { startupId: string; can
           ) : open === "plan" ? (
             <div className="space-y-6">
               {/* The counts describe the saved plan, so they hold still while a draft is being edited. */}
-              {s && view.document && !previewing && <ExecutionOverview doc={view.document} summary={s} />}
+              {s && view.document && !unplanned && !previewing && <ExecutionOverview doc={view.document} summary={s} />}
               <TaskBoard doc={doc} readOnly={readOnly} edit={edit} />
               {doc.milestones.length > 0 && <Panel title={t("Roadmap")}><Roadmap stages={stagesOf(doc)} /></Panel>}
               <ExecutionTimeline doc={doc} />

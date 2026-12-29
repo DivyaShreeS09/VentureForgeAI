@@ -360,6 +360,14 @@ def propose_start(mode: Mode, db, startup_id, user, brief, instruction: str) -> 
     doc = mode.starter(brief)
     if mode.name == "execution":
         applied = ["Drafted a first execution record"]
+        saved = current(mode, db, startup_id)
+        kept = saved[0] if saved else execution.Execution()
+        if not kept.tasks and not kept.milestones:
+            # A test result or a remark may be saved before there is any plan: keep it.
+            drafted = ("tasks", "milestones", "risks", "legal")
+            doc = kept.model_copy(
+                update={n: getattr(doc, n) for n in drafted if not getattr(kept, n)}
+            )
     else:
         label, items = (
             ("Screens", doc.screens)
