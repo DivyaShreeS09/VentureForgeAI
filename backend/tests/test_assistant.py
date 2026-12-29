@@ -1030,7 +1030,7 @@ def test_ollama_complete_json_sends_the_schema_as_format():
     assert json.loads(out) == {"facts": []}
     assert seen["body"]["format"] == schema and seen["body"]["stream"] is False
     # Without a limit a repeating answer holds the model until the request times out.
-    assert seen["body"]["options"]["num_predict"] == 2048
+    assert seen["body"]["options"]["num_predict"] == 4096
 
 
 def test_ollama_complete_json_tries_once_more_after_a_server_error():
