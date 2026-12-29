@@ -66,7 +66,24 @@ SOFTWARE = Mode(
         "own subject (a tutoring app: 'Algebra revision, 45 min'); never invent people, "
         "prices or statistics. records are the things the app keeps (at most 4, the main one "
         "first), each a singular name with 2 to 6 short field names a person would fill in "
-        "('Appointment': patient name, phone, date, time)."
+        "('Appointment': patient name, phone, date, time).\n"
+        "screens are 6 to 10 screens that together let people do every feature, designed for "
+        "this app and nobody else's. role is who uses the screen, in one or two words, "
+        "singular; when two kinds of people use the app (a customer and the staff who serve "
+        "them) give each their own screens, the public first. Each role's first screen is "
+        "what that person needs most when they open the app, never a list of links. shows: "
+        "status for where one thing stands now, list to pick from, form to fill in, record "
+        "for one item in full, figures for totals. facts are 'Label: value' with a "
+        "believable example value, most important first (a clinic patient: 'Your place: 4th "
+        "in line', 'Expected wait: about 25 min', 'Now seeing: token 17'). entries are 3 to 5 "
+        "example rows 'title, detail, detail'. columns and rows make a table, cells split by "
+        "|. fields are what a person types or picks, a pick as 'Doctor: Dr Rao, Dr Iyer'; "
+        "never ask for something the app already knows or decides, such as a status. actions "
+        "are 1 to 3 buttons with goes_to naming another screen of the same role; a form's "
+        "first action sends it. when_empty, when_it_fails and when_done are the exact words "
+        "shown: what happened and what to do now. Give a form a when_done with the details "
+        "it confirms. All example values are invented placeholders; use short names like "
+        "'Meena R.'."
     ),
     edit_prompt=(
         "Turn the request into editing operations on the app design. Use only screen and "
@@ -75,6 +92,14 @@ SOFTWARE = Mode(
         "there is nothing yet or something failed. Return no operation for something you cannot do.\n\n"
     ),
 )
+
+
+def _bought(db: Session, startup_id: uuid.UUID) -> list[str]:
+    """Names on the purchase list, less anything the person chose not to buy."""
+    row = documents.current(db, startup_id, "procurement")
+    return [i["name"] for i in row.data.get("items", [])] if row else []
+
+
 PRODUCT = Mode(
     name="product",
     doc_model=product.Product,
@@ -85,7 +110,10 @@ PRODUCT = Mode(
     ground=product.keep_stated_sizes,
     describe=product.describe,
     operation_list=product.OperationList,
-    extra=lambda doc, db, startup_id: {"bill": product.bill(doc)},
+    extra=lambda doc, db, startup_id: {
+        "bill": product.bill(doc),
+        "needs": product.needs(doc, _bought(db, startup_id)),
+    },
     brief_prompt=(
         "Design the requested physical product as a concept assembly of simple shapes: box, "
         "cylinder, sphere, cone, tray (an open-topped round pot, planter, bowl or bin), ring "
@@ -106,7 +134,10 @@ PRODUCT = Mode(
         "tapered cylinder or a tray; use cone only for something that ends in a point. A flat panel on the "
         "front has a small depth. color is a hex colour that suits the part, so that "
         "neighbouring parts can be told apart and the whole looks like one product. Tilt, in degrees, only parts that lean. Parts on a "
-        "repeated part repeat with it.\n"
+        "repeated part repeat with it. needs lists 3 to 8 things this product must have to do "
+        "its job that the outside shape does not show: kind component for what is bought or "
+        "made (a battery, a hinge spring, a filter), kind check for what must be tested or "
+        "calculated (load, heat, leaks). why is one short plain reason for this product.\n"
         "Examples. Chair: seat box 420x420x40; leg 40x40x430 on seat bottom, corners; "
         "backrest box 420x30x450 on seat top, back. Desk lamp: base cylinder 160x160x20; stem "
         "cylinder 15x15x300 on base top; arm cylinder 12x12x200 on stem top, tilt_sideways "

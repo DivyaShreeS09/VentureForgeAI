@@ -23,6 +23,7 @@ const DEFAULTS: Record<ComponentType, Partial<UiComponent>> = {
   navbar: { text: "Brand", items: ["Home", "About"] },
   sidebar: { items: ["Overview", "Settings"] },
   dialog: { text: "Are you sure?", items: ["Cancel", "OK"] },
+  stat: { text: "Waiting now", items: ["6 people"] },
 };
 
 export function addScreen(doc: SoftwareDoc, name: string): { doc: SoftwareDoc; id: string } {

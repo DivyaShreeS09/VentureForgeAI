@@ -162,8 +162,8 @@ class OllamaChat:
                     "options": {
                         "num_ctx": self._context,
                         "temperature": 0,  # the same message is read the same way
-                        # Real answers are a few hundred tokens; a repeating one never ends.
-                        "num_predict": 2048,
+                        # A repeating answer never ends; a drafted app is the longest real one.
+                        "num_predict": 4096,
                     },
                 }
                 response = await client.post(f"{self._url}/api/chat", json=payload)
@@ -298,6 +298,7 @@ class HostedChat:
         for temperature in (0, 0.4):
             body = hosted.payload(
                 [hosted.ONE_LINE, *_openai_messages(messages)],
+                max_tokens=hosted.MAX_JSON_TOKENS,
                 temperature=temperature,
                 response_format={
                     "type": "json_schema",

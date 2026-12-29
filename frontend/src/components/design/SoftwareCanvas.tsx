@@ -48,7 +48,26 @@ function Piece({ c, doc, go, editing }: { c: UiComponent; doc: SoftwareDoc; go: 
     }
     case "button":
       return <button type={c.style === "primary" ? "submit" : "button"} tabIndex={tab} onClick={c.style === "primary" ? undefined : link} className={`min-h-[44px] rounded-lg px-4 text-sm ${BUTTON[c.style]}`} value={c.target ?? ""}>{c.text || "Button"}</button>;
+    case "stat":
+      return (
+        <div className={`rounded-lg px-4 py-3 ${c.width === "full" ? "bg-teal-800 text-white" : "border border-slate-200 bg-slate-50 text-slate-900"}`}>
+          <p className={`text-xs ${c.width === "full" ? "text-teal-50" : "text-slate-600"}`}>{c.text}</p>
+          <p className={`font-semibold leading-tight ${c.width === "full" ? "text-3xl" : "text-lg"}`}>{c.items[0]}</p>
+          {c.items[1] && <p className="mt-0.5 text-xs">{c.items[1]}</p>}
+        </div>
+      );
     case "input":
+      if (c.items.length > 0) {
+        return (
+          <label className="block text-sm font-medium text-slate-700">
+            {c.text}{!c.required && <span className="font-normal text-slate-500"> (optional)</span>}
+            <select required={c.required && !editing} tabIndex={tab} defaultValue="" className="mt-1 block min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 font-normal text-slate-900">
+              <option value="" disabled>Choose</option>
+              {c.items.map((x) => <option key={x}>{x}</option>)}
+            </select>
+          </label>
+        );
+      }
       return (
         <label className="block text-sm font-medium text-slate-700">
           {c.text}{!c.required && inputType(c.text) !== "search" && <span className="font-normal text-slate-500"> (optional)</span>}
@@ -66,8 +85,8 @@ function Piece({ c, doc, go, editing }: { c: UiComponent; doc: SoftwareDoc; go: 
       );
     case "list":
       return (
-        <div><h3 className="text-sm font-semibold text-slate-900">{c.text}</h3>
-          <ul className="mt-2 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200">
+        <div>{c.text && <h3 className="mb-2 text-sm font-semibold text-slate-900">{c.text}</h3>}
+          <ul className="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200">
             {c.items.map((it, i) => {
               const [name, ...rest] = it.split(", ");
               return (
@@ -84,7 +103,7 @@ function Piece({ c, doc, go, editing }: { c: UiComponent; doc: SoftwareDoc; go: 
     case "table":
       return (
         <table className="w-full border-collapse text-sm text-slate-800">{c.text && <caption className="pb-1 text-left font-semibold text-slate-900">{c.text}</caption>}<thead><tr>{c.items.map((h, i) => <th key={i} className="border-b border-slate-300 bg-slate-50 px-2 py-2 text-left text-xs">{h}</th>)}</tr></thead>
-          <tbody>{[1, 2, 3].map((r) => <tr key={r}>{c.items.map((_, i) => <td key={i} className="border-b border-slate-100 px-2 py-2 text-slate-400">—</td>)}</tr>)}</tbody></table>
+          <tbody>{(c.rows?.length ? c.rows : ["", "", ""]).map((r, n) => <tr key={n}>{c.items.map((_, i) => <td key={i} className="border-b border-slate-100 px-2 py-2">{r.split("|")[i]?.trim() || <span className="text-slate-400">—</span>}</td>)}</tr>)}</tbody></table>
       );
     case "form": return <h3 className="border-b border-slate-200 pb-1 text-sm font-semibold text-slate-900">{c.text || "Form"}</h3>;
     case "tabs": return <div role="tablist" className="flex gap-1 border-b border-slate-300">{c.items.map((t, i) => <span key={i} role="tab" aria-selected={i === 0} className={`px-3 py-2 text-sm ${i === 0 ? "border-b-2 border-teal-800 font-medium text-teal-900" : "text-slate-500"}`}>{t}</span>)}</div>;
@@ -114,7 +133,14 @@ export function ScreenCanvas({ doc, screen, device, selectedId, onSelect, go, on
   const editing = onSelect !== null;
   // An empty screen has no entries; a failure is shown with the form still filled in.
   const visible = screen.components.filter((c) => (c.state ?? "") === "" ? !(shown === "empty" && ["list", "table"].includes(c.type)) : c.state === shown);
-  const topMenu = doc.navigation.kind === "top" && doc.navigation.items.length > 0 && !screen.components.some((c) => c.type === "navbar");
+  // People see only the menu of their own role. A phone has no room for a row of links, so
+  // there the menu is a bar at the bottom, with what does not fit behind "More".
+  const role = (id: string) => doc.screens.find((s) => s.id === id)?.role ?? "";
+  const menu = doc.navigation.items.filter((i) => ["", screen.role ?? ""].includes(role(i.screen)));
+  const tabs = menu.length > 0 && (doc.navigation.kind === "tabs" || (doc.navigation.kind === "top" && narrow));
+  const fits = menu.length > 4 ? menu.slice(0, 3) : menu;
+  const more = menu.slice(fits.length);
+  const topMenu = !narrow && doc.navigation.kind === "top" && menu.length > 0 && !screen.components.some((c) => c.type === "navbar");
   // Like a real form, a main button only goes on once the required fields are filled in.
   const submit = (e: SyntheticEvent<HTMLFormElement, SubmitEvent>) => {
     e.preventDefault();
@@ -124,9 +150,9 @@ export function ScreenCanvas({ doc, screen, device, selectedId, onSelect, go, on
   return (
     <form onSubmit={submit} style={{ width: DEVICE_WIDTH[device], maxWidth: "100%" }} className={`mx-auto flex flex-col overflow-hidden border-[6px] border-neutral-800 bg-white shadow-xl ${narrow ? "min-h-[38rem] rounded-[2.25rem]" : "min-h-[30rem] rounded-xl"}`} data-testid="screen-frame" aria-label={`${screen.name}, ${device} layout`}>
       {topMenu && (
-        <nav aria-label="Main" className={`flex items-center gap-1 border-b border-slate-200 bg-slate-50 px-4 py-1 ${narrow ? "overflow-x-auto whitespace-nowrap" : "flex-wrap"}`}>
-          {!narrow && <strong className="mr-3 text-sm text-slate-900">{doc.name}</strong>}
-          {doc.navigation.items.map((i) => <button key={i.screen} type="button" tabIndex={editing ? -1 : 0} aria-current={i.screen === screen.id ? "page" : undefined} onClick={editing ? undefined : () => go(i.screen)} className={`min-h-[40px] rounded px-2 text-sm ${i.screen === screen.id ? "font-semibold text-teal-900" : "text-slate-600"}`}>{i.label}</button>)}
+        <nav aria-label="Main" className={`flex items-center gap-1 border-b border-slate-200 bg-slate-50 px-4 py-1 flex-wrap`}>
+          <strong className="mr-3 text-sm text-slate-900">{doc.name}</strong>
+          {menu.map((i) => <button key={i.screen} type="button" tabIndex={editing ? -1 : 0} aria-current={i.screen === screen.id ? "page" : undefined} onClick={editing ? undefined : () => go(i.screen)} className={`min-h-[40px] rounded px-2 text-sm ${i.screen === screen.id ? "font-semibold text-teal-900" : "text-slate-600"}`}>{i.label}</button>)}
         </nav>
       )}
       <div className={`flex w-full flex-wrap content-start items-start gap-4 p-5 ${narrow ? "" : "mx-auto max-w-3xl"}`}>
@@ -148,9 +174,17 @@ export function ScreenCanvas({ doc, screen, device, selectedId, onSelect, go, on
           </div>
         ))}
       </div>
-      {doc.navigation.kind === "tabs" && doc.navigation.items.length > 0 && (
-        <nav aria-label="Tabs" className="mt-auto flex justify-around border-t border-slate-200 bg-slate-50 px-2 py-1">
-          {doc.navigation.items.map((i) => <button key={i.screen} type="button" tabIndex={editing ? -1 : 0} onClick={editing ? undefined : () => go(i.screen)} aria-current={i.screen === screen.id ? "page" : undefined} className={`min-h-[44px] flex-1 px-1 text-xs ${i.screen === screen.id ? "font-semibold text-teal-900" : "text-slate-600"}`}>{i.label}</button>)}
+      {tabs && (
+        <nav aria-label="Tabs" className="relative mt-auto flex justify-around border-t border-slate-200 bg-slate-50 px-1 py-1">
+          {fits.map((i) => <button key={i.screen} type="button" tabIndex={editing ? -1 : 0} onClick={editing ? undefined : () => go(i.screen)} aria-current={i.screen === screen.id ? "page" : undefined} className={`min-h-[44px] flex-1 px-1 text-xs ${i.screen === screen.id ? "font-semibold text-teal-900" : "text-slate-600"}`}>{i.label}</button>)}
+          {more.length > 0 && (
+            <details className="flex-1 text-center">
+              <summary className={`flex min-h-[44px] cursor-pointer list-none items-center justify-center px-1 text-xs ${more.some((i) => i.screen === screen.id) ? "font-semibold text-teal-900" : "text-slate-600"}`}>More</summary>
+              <div className="absolute bottom-full right-1 mb-1 grid min-w-[10rem] rounded-lg border border-slate-300 bg-white p-1 text-left shadow-lg">
+                {more.map((i) => <button key={i.screen} type="button" tabIndex={editing ? -1 : 0} onClick={editing ? undefined : () => go(i.screen)} className="min-h-[44px] rounded px-3 text-left text-sm text-slate-800 hover:bg-slate-100">{i.label}</button>)}
+              </div>
+            </details>
+          )}
         </nav>
       )}
     </form>

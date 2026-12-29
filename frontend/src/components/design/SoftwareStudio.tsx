@@ -14,9 +14,9 @@ import { BuildPlan } from "./BuildPlan";
 import { Loading, Fold, Segmented } from "../../primitives/Workspace";
 import { Examples, StudioStart } from "./StudioStart";
 
-const TYPES: ComponentType[] = ["heading", "text", "button", "input", "image", "list", "card", "table", "form", "tabs", "navbar", "sidebar", "dialog"];
+const TYPES: ComponentType[] = ["heading", "text", "button", "input", "image", "list", "card", "table", "form", "tabs", "navbar", "sidebar", "dialog", "stat"];
 const WIDTHS: Width[] = ["full", "half", "third"];
-const LISTY: ComponentType[] = ["list", "table", "tabs", "navbar", "sidebar", "dialog"];
+const LISTY: ComponentType[] = ["list", "table", "tabs", "navbar", "sidebar", "dialog", "stat", "input"];
 const LINKY: ComponentType[] = ["button", "card", "list", "dialog"];
 
 function download(name: string, text: string, type: string) {

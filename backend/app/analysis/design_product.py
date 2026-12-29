@@ -15,6 +15,7 @@ import ast
 import math
 import operator
 import re
+from collections.abc import Iterable
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
@@ -132,10 +133,22 @@ class Part(BaseModel):
     placement_assumed: bool = False
 
 
+class Need(BaseModel):
+    """Something the product must have, or have proved, before it works. A shape model shows
+    where parts sit; it cannot show this."""
+
+    name: str = Field(min_length=1, max_length=60)
+    why: str = Field(default="", max_length=200)
+    # A component is bought or made; a check is something a person has to test or calculate.
+    kind: Literal["component", "check"] = "component"
+
+
 class Product(BaseModel):
     name: str = Field(default="Untitled product", max_length=80)
     parameters: dict[str, float] = Field(default_factory=dict)
     parts: list[Part] = Field(default_factory=list, max_length=200)
+    # What the draft said it needs to work; `needs` adds what is known for its kind.
+    needs: list[Need] = Field(default_factory=list, max_length=20)
 
 
 def sizes(product: Product, part: Part) -> tuple[float, float, float]:
@@ -398,6 +411,74 @@ def bill(product: Product) -> dict:
     }
 
 
+# ---- what it needs to work ----------------------------------------------------------------
+
+# Words in the product's or its parts' names -> what such a product cannot work without.
+# shortcut: a short list of common kinds; the drafting model adds what is special to the product.
+_KNOWN_NEEDS: list[tuple[str, list[tuple[str, str, str]]]] = [
+    (r"solar|photovoltaic", [
+        ("Battery", "stores the day's charge for shade and night", "component"),
+        ("Charge controller", "stops the panel over-charging the battery", "component"),
+        ("Wiring and connectors", "carries power from panel to battery to outlets", "component"),
+        ("Fuse or circuit protection", "cuts the power if a wire is damaged", "component"),
+        ("Energy balance", "does a day of sun cover a day of use?", "check"),
+    ]),
+    (r"charg|usb|socket|outlet", [
+        ("Voltage regulator", "gives devices the steady voltage they expect", "component"),
+        ("Electrical safety", "a qualified person tests it, wet and dry", "check"),
+    ]),
+    (r"\blamp|\blight\b|\blantern|\bled\b", [
+        ("Power supply", "feeds the light", "component"),
+        ("Heat", "does it stay cool enough to touch?", "check"),
+    ]),
+    (r"motor|pump|\bfan\b|robot|drone", [
+        ("Power supply", "runs the motor", "component"),
+        ("Motor controller", "starts, stops and protects the motor", "component"),
+    ]),
+    (r"bench|chair|stool|seat|shelf|table|\bdesk\b|\bbed\b", [
+        ("Load strength", "how much weight can it carry with a margin?", "check"),
+        ("Stability", "does it tip when used at one edge?", "check"),
+    ]),
+    (r"solar|outdoor|garden|street|\bpark\b", [
+        ("Weather sealing", "keeps rain and dust out of joints and electrics", "check"),
+    ]),
+]  # fmt: skip
+# Words too common to show that a part is the thing needed.
+_WEAK = {"and", "or", "the", "a", "of", "for", "power", "supply", "unit", "system"}
+
+
+def _words(text: str) -> set[str]:
+    found = re.findall(r"[a-z]+", text.casefold())
+    return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in found} - _WEAK
+
+
+def needs(product: Product, bought: Iterable[str] = ()) -> list[dict]:
+    """Each thing the product needs, and whether the model or the purchase list has it. A check
+    is never marked done here: drawing something does not test it."""
+    named = " ".join([product.name, *(p.name for p in product.parts)]).casefold()
+    wanted = list(product.needs)
+    for pattern, known in _KNOWN_NEEDS:
+        if re.search(pattern, named):
+            wanted += [Need(name=n, why=w, kind=k) for n, w, k in known]
+    parts, items = [p.name for p in product.parts], list(bought)
+    rows: list[dict] = []
+    for need in wanted:
+        words = _words(need.name)
+        if any(words and words <= _words(r["name"]) for r in rows):
+            continue
+
+        def has(names: list[str], words=words) -> bool:
+            return any(words and words <= _words(n) for n in names)
+
+        state = "to_test" if need.kind == "check" else "missing"
+        if need.kind == "component" and has(parts):
+            state = "modelled"
+        elif need.kind == "component" and has(items):
+            state = "on_list"
+        rows.append({**need.model_dump(), "state": state})
+    return rows
+
+
 # ---- operations ---------------------------------------------------------------------------
 
 
@@ -657,6 +738,8 @@ class Brief(BaseModel):
     stated_depth: Stated
     stated_height: Stated
     parts: list[AssemblyPart] = Field(max_length=10)
+    # What it needs to work that the shapes do not show.
+    needs: list[Need] = Field(default_factory=list, max_length=12)
     # What to ask when there are no parts.
     question: str = Field(max_length=300)
 
@@ -705,7 +788,7 @@ def starter(brief: Brief) -> Product:
             or "This does not describe a physical product I can build from simple shapes. "
             "Say what the product is, its main parts and rough sizes."
         )
-    product = Product(name=brief.name)
+    product = Product(name=brief.name, needs=brief.needs)
     made: dict[str, list[Part]] = {}  # proposed name -> every copy built from it
     waiting = list(brief.parts)
     assumed: set[str] = set()  # parts whose parent code had to choose

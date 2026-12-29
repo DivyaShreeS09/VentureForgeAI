@@ -23,6 +23,8 @@ from app.models.user import RateLimitEvent
 logger = logging.getLogger(__name__)
 USED_UP = "Today's free AI allowance is used up. It starts again at 00:00 UTC."
 MAX_TOKENS = 2048
+# A drafted app with ten screens is far longer than any chat answer.
+MAX_JSON_TOKENS = 4096
 # Held to a JSON schema, Gemma 4 can write blank lines until its limit; on one line it does not.
 ONE_LINE = {
     "role": "system",
@@ -69,7 +71,9 @@ def metered(body: dict) -> Iterator[dict]:
     finally:
         if not bill.get("refused"):
             prompt = len(json.dumps(body)) / 4
-            guess = (prompt * 9091 + MAX_TOKENS * 27273) / 1_000_000
+            guess = (
+                prompt * 9091 + body.get("max_tokens", MAX_TOKENS) * 27273
+            ) / 1_000_000
             cost = math.ceil(bill.get("neurons") or guess)
             with SessionLocal() as db:
                 db.execute(

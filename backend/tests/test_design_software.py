@@ -199,3 +199,82 @@ def test_lists_and_forms_must_say_what_happens_when_empty_or_failed():
     for screen in d.screens:
         screen.components = [c for c in screen.components if not c.state]
     assert {"no_empty_state", "no_error_state"} <= codes(d)
+
+
+def _clinic():
+    act = lambda label, to="": {"label": label, "goes_to": to}  # noqa: E731
+    return ds.Brief(
+        name="CareQueue",
+        features=["Join the queue", "Call the next patient", "Export tax forms"],
+        records=[{"name": "Visit", "fields": ["patient name", "token"]}],
+        screens=[
+            {
+                "name": "Your place in line",
+                "role": "Patient",
+                "shows": "status",
+                "facts": ["Your place: 4th", "Expected wait: about 25 min"],
+                "actions": [act("Join the queue", "Join the queue")],
+            },
+            {
+                "name": "Join the queue",
+                "role": "Patient",
+                "shows": "form",
+                "fields": ["Phone", "Doctor: Dr Rao, Dr Iyer", "Note"],
+                "actions": [act("Join", "Your place in line")],
+                "when_done": "You are in line. We will text you when 2 people are ahead.",
+            },
+            {
+                "name": "Today's queue",
+                "role": "Receptionist",
+                "shows": "list",
+                "entries": ["Token 17, Meena R., with Dr Rao", "Token 18, Arun K."],
+                "actions": [act("Call the next patient", "Visit record")],
+            },
+            {
+                "name": "Visit record",
+                "role": "Receptionist",
+                "shows": "record",
+                "facts": ["Token: 17", "Reason: fever"],
+            },
+            {
+                "name": "Add a walk-in",
+                "role": "Receptionist",
+                "shows": "form",
+                "fields": ["Patient name", "Phone"],
+            },
+        ],
+    )
+
+
+def test_each_role_gets_its_own_screens_menu_and_way_through():
+    d = ds.starter(_clinic())
+    by = {s.name: s for s in d.screens}
+    problems = {(i.code, i.message) for i in ds.check(d)}
+    # The one feature no screen covers is reported, not quietly dropped.
+    assert problems == {
+        ("requirement_unplaced", "No screen delivers 'Export tax forms'.")
+    }
+    assert by["Join the queue"].id in ds.menu(d, by["Your place in line"])
+    assert by["Today's queue"].id not in ds.menu(d, by["Your place in line"])
+    assert ds.reachable(d) == {s.id for s in d.screens}
+    assert by["Receptionist sign in"].id in ds.links(by["Welcome"])
+    doctor = next(c for c in by["Join the queue"].components if c.text == "Doctor")
+    assert doctor.items == ["Dr Rao", "Dr Iyer"] and doctor.required
+    place = next(c for c in by["Your place in line"].components if c.type == "stat")
+    assert (place.text, place.items) == ("Your place", ["4th"])
+
+
+def test_every_form_confirms_what_happened_and_leads_on():
+    d = ds.starter(_clinic())
+    names = {s.id: s.name for s in d.screens}
+    walks = {j.name: [names[i] for i in j.steps] for j in d.journeys}
+    assert walks["Patient: Join the queue"] == [
+        "Your place in line",
+        "Join the queue",
+        "Join the queue done",
+        "Your place in line",
+    ]
+    assert walks["Receptionist: open visit record"] == ["Today's queue", "Visit record"]
+    done = next(s for s in d.screens if s.name == "Join the queue done")
+    assert done.components[0].text == "You are in line"
+    assert "text you" in done.components[1].text

@@ -325,3 +325,29 @@ def test_pots_stand_around_the_post_that_runs_through_their_tray():
         gap = abs(at[pot.id][0] - at[post.id][0]) + abs(at[pot.id][2] - at[post.id][2])
         assert gap > 60
     assert {i.code for i in dp.check(product)} == {"no_cost"}
+
+
+def test_a_drawn_solar_bench_still_lacks_what_makes_it_work():
+    product = dp.Product(
+        name="Solar charging bench",
+        parts=[
+            dp.Part(id="p1", name="Seat"),
+            dp.Part(id="p2", name="Battery box"),
+        ],
+        needs=[
+            dp.Need(name="Battery", why="stores power"),
+            dp.Need(name="USB outlets"),
+        ],
+    )
+    state = {n["name"]: n["state"] for n in dp.needs(product, ["Charge controllers"])}
+    assert state["Battery"] == "modelled"  # said twice, listed once
+    assert state["Charge controller"] == "on_list"
+    assert state["Fuse or circuit protection"] == "missing"
+    assert state["USB outlets"] == "missing"
+    # Drawing a seat does not show that it carries anyone.
+    assert state["Load strength"] == "to_test"
+
+
+def test_a_plain_product_is_not_given_electrical_needs():
+    names = {n["name"] for n in dp.needs(dp.Product(name="Water bottle"))}
+    assert names == set()

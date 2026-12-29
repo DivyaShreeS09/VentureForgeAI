@@ -2,7 +2,7 @@ import type { Issue } from "./design";
 
 export type ComponentType =
   | "heading" | "text" | "button" | "input" | "image" | "list" | "card" | "table" | "form"
-  | "tabs" | "navbar" | "sidebar" | "dialog";
+  | "tabs" | "navbar" | "sidebar" | "dialog" | "stat";
 export type Width = "full" | "half" | "third";
 
 export interface UiComponent {
@@ -11,6 +11,8 @@ export interface UiComponent {
   text: string;
   placeholder: string;
   items: string[];
+  /** Example rows of a table, with cells separated by "|". */
+  rows?: string[];
   target: string | null;
   width: Width;
   style: "primary" | "secondary" | "plain";
@@ -18,7 +20,7 @@ export interface UiComponent {
   /** Shows only while the screen has nothing yet, or something failed. */
   state?: "" | "empty" | "error";
 }
-export interface Screen { id: string; name: string; route: string; components: UiComponent[] }
+export interface Screen { id: string; name: string; route: string; /** Who uses it; empty for everybody. */ role?: string; components: UiComponent[] }
 export interface Journey { id: string; name: string; steps: string[] }
 export interface Requirement { id: string; title: string; priority: "must" | "should" | "could"; screens: string[] }
 export interface Entity { id: string; name: string; fields: string[]; links: { to: string; kind: "has_one" | "has_many" | "many_to_many" }[] }

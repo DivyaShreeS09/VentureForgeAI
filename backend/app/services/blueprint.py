@@ -97,6 +97,41 @@ def _designs(db: Session, startup_id: uuid.UUID) -> list[dict]:
     return found
 
 
+def _design_gaps(db: Session, startup_id: uuid.UUID) -> list[dict]:
+    """What a saved design still lacks before it could work, however good it looks."""
+    view = design_modes.view(design_modes.PRODUCT, db, startup_id)
+    if not view["document"]:
+        return []
+    name, needs = view["document"]["name"], view["needs"]
+    missing = [n["name"] for n in needs if n["state"] == "missing"]
+    tests = [n["name"] for n in needs if n["state"] == "to_test"]
+    gaps = []
+    if missing:
+        gaps.append(
+            {
+                "text": f"The {name} design has no {_listed(missing)}.",
+                "detail": "The shape is drawn, but it cannot work without them. Add them to "
+                "the design or the purchase list.",
+                "tab": "design",
+            }
+        )
+    if tests:
+        gaps.append(
+            {
+                "text": f"Nobody has tested the {name} for: {', '.join(tests).lower()}.",
+                "detail": "A drawing does not show this. A prototype or a qualified person "
+                "has to.",
+                "tab": "design",
+            }
+        )
+    return gaps
+
+
+def _listed(names: list[str]) -> str:
+    low = [n[0].lower() + n[1:] for n in names]
+    return low[0] if len(low) == 1 else ", ".join(low[:-1]) + " or " + low[-1]
+
+
 def _state(version: int, problems: int) -> str:
     return f"Version {version}. " + (
         f"{problems} thing(s) to look at in the studio." if problems else "No problems."
@@ -326,7 +361,7 @@ def _records(db: Session, startup: Startup) -> dict:
         if ready
         else None,
         "needs": needs,
-        "design_gaps": [],
+        "design_gaps": _design_gaps(db, sid),
         "conflicts": _conflicts(db, sid, finance),
         "needs_place": bool(needs.get("location")),
         "needs_buying": bool(needs.get("procurement")),

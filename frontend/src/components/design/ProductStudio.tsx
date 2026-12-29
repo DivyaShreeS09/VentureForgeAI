@@ -24,6 +24,7 @@ const MATERIALS: Material[] = ["plastic", "aluminium", "steel", "wood", "rubber"
 const AXES = ["x", "y", "z"];
 const SIDES: Record<Side, string> = { top: "Top", bottom: "Bottom", left: "Left side", right: "Right side", front: "Front", back: "Back", inside: "Inside" };
 const JOINTS: Record<Joint, string> = { unspecified: "not stated", fixed: "fixed", screwed: "screwed", glued: "glued", welded: "welded", hinged: "hinged", sliding: "sliding", press_fit: "press fit" };
+const NEED_STATE = { modelled: "In the model", on_list: "On the purchase list", missing: "Not in the plan yet", to_test: "To be tested" };
 const DIRECTIONS: Record<Axis, string> = { upright: "Upright", left_right: "Lying left to right", front_back: "Lying front to back" };
 const options = (names: Record<string, string>, t: (key: string) => string) => Object.entries(names).map(([id, name]) => <option key={id} value={id}>{t(name)}</option>);
 
@@ -362,6 +363,22 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
                   )}
                 </div>
               </Fold>
+              {!!view.needs?.length && !variantKey && (
+                <Fold open title={t("What it needs to work")}>
+                  <p className="text-forge-1 text-forge-text-tertiary">{t("The model shows shape and size only. These make it work.")}</p>
+                  <ul className="space-y-3 text-forge-2">
+                    {view.needs.map((n) => (
+                      <li key={n.name}>
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="font-medium">{t(n.name)}</span>
+                          <span className={`shrink-0 text-forge-1 ${n.state === "missing" ? "text-forge-notsure" : "text-forge-text-secondary"}`}>{t(NEED_STATE[n.state])}</span>
+                        </div>
+                        {n.why && <p className="text-forge-1 text-forge-text-tertiary">{t(n.why)}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                </Fold>
+              )}
               <Fold title={t("Bill of materials")}>
                 {bill && (
                   <>

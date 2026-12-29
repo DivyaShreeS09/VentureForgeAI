@@ -34,7 +34,8 @@ export interface Part {
   cost_note: string;
   placement_assumed?: boolean;
 }
-export interface Product { name: string; parameters: Record<string, number>; parts: Part[] }
+export interface ProductNeed { name: string; why: string; kind: "component" | "check" }
+export interface Product { name: string; parameters: Record<string, number>; parts: Part[]; needs?: ProductNeed[] }
 export interface BillLine { name: string; material: string; quantity: number; unit_cost: number | null; source: CostSource; total: number | null; ids: string[] }
 export interface ProductBill { lines: BillLine[]; total: number; missing: number; estimated: number }
 export interface ProductProposal {
@@ -48,6 +49,8 @@ export interface ProductView {
   versions: { version: number; created_at: string; summary: string }[];
   proposal: ProductProposal | null;
   bill?: ProductBill;
+  /** What it needs to work, and whether the design or the purchase list has it. */
+  needs?: (ProductNeed & { state: "modelled" | "on_list" | "missing" | "to_test" })[];
 }
 
 export interface ProductFigures { parts: number; materials: Material[]; overall: number[]; total: number; missing_prices: number; problems: number }
