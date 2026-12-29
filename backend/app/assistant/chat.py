@@ -478,13 +478,10 @@ def _numbers_in(value) -> list[str]:
 
 
 def _user_texts(db: Session, conversation: Conversation) -> list[str]:
-    return list(
-        db.scalars(
-            select(Message.content).where(
-                Message.conversation_id == conversation.id, Message.role == "user"
-            )
-        )
+    said = select(Message.content).where(
+        Message.conversation_id == conversation.id, Message.role == "user"
     )
+    return [intent.plain_amounts(text) for text in db.scalars(said)]
 
 
 def _supplied_texts(
@@ -655,6 +652,7 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                     turn.text.strip().replace("\n", " ")[:60] or "Conversation"
                 )
                 db.commit()
+        turn = replace(turn, text=intent.plain_amounts(turn.text))
         memory.set_turn_text(db, turn.text)
         recorder = orchestrator.RunRecorder(
             db,

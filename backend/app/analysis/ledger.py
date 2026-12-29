@@ -534,8 +534,38 @@ _ANY = (
 )
 
 
+def _compared(options: list, lines: list, notes: list) -> tuple[str, float]:
+    """Ways to earn beside each other, the higher first."""
+    ranked = sorted(options, key=lambda o: o["monthly_income"], reverse=True)
+    best, other = ranked[:2]
+    ahead = best["monthly_income"] - other["monthly_income"]
+    working = {x["name"]: x["working"] for x in lines if x["kind"] == "income"}
+    each = "\n".join(
+        f"- {o['name'][:1].upper()}{o['name'][1:]}: {_money(o['monthly_income'])} a month"
+        f" ({working[o['name']]})"
+        + (
+            f", which leaves {_money(o['left_a_month'])} after the costs you gave"
+            if o["left_a_month"] is not None
+            else ""
+        )
+        for o in ranked
+    )
+    lead = (
+        f"On these figures “{best['name']}” brings in {_money(ahead)} more a month."
+        if ahead
+        else "On these figures both bring in the same."
+    )
+    caution = (
+        "This holds only if everyone counted pays. Ask a few of each to pay before you "
+        "choose: how many agree, and how much work collecting is, can reverse it."
+    )
+    return "\n\n".join([lead, each, caution, *notes]), best["monthly_income"]
+
+
 def render(r: dict) -> tuple[str, float | None]:
     """The result in words, the answer to what was asked first, and the figure it rests on."""
+    if options := r.get("options"):
+        return _compared(options, r["lines"], r["notes"])
     say = _sentences(r)
     asked = r["asked"]
     if asked == "enough_money" and not r["money_in_hand"]:

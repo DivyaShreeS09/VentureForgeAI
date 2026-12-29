@@ -1166,3 +1166,9 @@ def test_a_reply_that_is_only_a_control_token_is_asked_for_again(client, use_mod
     shown = [e["text"] for e in events if e["type"] in ("token", "replace")]
     assert events[-1]["type"] == "done"
     assert "tool_call" not in shown[-1] and "Customers first." in shown[-1]
+
+
+def test_a_supposition_is_discussed_and_not_drafted():
+    plan = orchestrator.make_plan(["strategy"], True)
+    asked = "Suppose I had 50 lakh. What would you change?"
+    assert "draft_strategy" not in orchestrator.answer_only(plan, asked).tools

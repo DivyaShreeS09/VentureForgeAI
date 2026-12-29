@@ -54,6 +54,8 @@ _CARRIES_ON = re.compile(
 _HOW_MANY_COVER = re.compile(
     r"\bhow many\b[^.?!]{0,60}\b(?:break[- ]?even|cover|pay for)\b", re.I
 )
+# "Compare charging parents 60 with charging the school 6000": ways to earn, not two incomes.
+_COMPARES = re.compile(r"\bcompar\w+\b|\bversus\b|\bvs\b|\binstead of\b|\bbetter\b", re.I)
 _EACH = re.compile(r"\b(?:each|every|per|an?|one|apiece|to make)\b", re.I)
 _PAID_AHEAD = re.compile(r"\b(?:advance|deposit|first|upfront|months?)\b", re.I)
 # "Rent went up from 18000 to 21000": the first figure no longer holds.
@@ -562,6 +564,24 @@ def check(book: ledger.Ledger, src: Sources) -> dict:
     except ledger.Unclear as exc:
         raise ledger.Unclear(f"I haven't given a total. {exc}") from exc
     result["notes"] = _notes(book, src, result)
+    incomes = [e for e in book.entries if e.kind == "income"]
+    if len(incomes) > 1 and _COMPARES.search(src.text):
+        rest = [e for e in book.entries if e.kind != "income"]
+        ways = [
+            (e.name, ledger.statement(book.model_copy(update={"entries": [e, *rest]})))
+            for e in incomes
+        ]
+        if all(way["monthly_income"] is not None for _, way in ways):
+            result["options"] = [
+                {
+                    "name": name,
+                    "monthly_income": way["monthly_income"],
+                    "left_a_month": way["left_a_month"] if rest else None,
+                }
+                for name, way in ways
+            ]
+            # Added together they would describe a business nobody proposed.
+            result["left_a_month"] = result["monthly_income"] = None
     return result
 
 

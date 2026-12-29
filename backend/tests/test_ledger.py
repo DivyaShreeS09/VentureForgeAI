@@ -485,3 +485,18 @@ def test_a_cost_given_beside_the_price_of_a_visit_is_paid_for_each_visit():
     result = money.check(money._without_guesses(read, src), src)
     assert result["break_even"]["units_per_month"] == 50
     assert any("travel" in n and "each sale" in n for n in result["notes"])
+
+
+def test_two_ways_to_charge_are_compared_and_never_added_together():
+    src = money.Sources(
+        "Compare charging parents 60 a month with charging the school 6,000 a month for "
+        "150 children."
+    )
+    read = book(
+        line("parents", "income", 60, "month", 150),
+        line("school", "income", 6000, "month"),
+        asked="revenue",
+    )
+    text, _ = ledger.render(money.check(read, src))
+    assert "₹3,000 more a month" in text and "₹9,000" in text and "₹6,000" in text
+    assert "15,000" not in text

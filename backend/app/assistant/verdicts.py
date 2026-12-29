@@ -2,8 +2,10 @@
 against renting, and where to start. Each is worked out from the saved plan or the message
 itself, in English, Hindi, Tamil or Telugu."""
 
+import json
 import math
 import re
+from pathlib import Path
 
 from app.analysis.financial_model import rupees_text
 from app.assistant import extraction
@@ -225,17 +227,41 @@ _THIS = {
 _SENTENCE = re.compile(r"(?<=[.!?।])\s+|\n+")
 
 
+_ROWS = json.loads(
+    Path(__file__).with_name("server_sentences.json").read_text(encoding="utf8")
+)
+
+
+def in_language(sentence: str, language: str | None) -> str:
+    """A sentence the code wrote, as the interface shows it in that language. The rows are
+    the interface's own (frontend/src/context/serverTranslations.ts; a test compares them)."""
+    column = {"Hindi": 1, "Tamil": 2, "Telugu": 3}.get(language or "")
+    for row in _ROWS if column else []:
+        pattern = re.sub(r"\\\{\d\\\}", "(.+?)", re.escape(row[0]))
+        if m := re.fullmatch(pattern, sentence):
+            return re.sub(
+                r"\{(\d)\}",
+                lambda n: in_language(m[int(n[1])], language),
+                row[column],
+            )
+    if column and sentence.endswith("."):
+        shorter = in_language(sentence[:-1], language)
+        return f"{shorter}." if shorter != sentence[:-1] else sentence
+    return sentence
+
+
 def next_step(position: dict | None, language: str | None) -> str:
     """The one step the saved records point to, as the Overview shows it."""
     if not position:
         return ""
     head, done = _THIS.get(language or "English", _THIS["English"])
     step = position["next"]
+    title, why, until = (
+        in_language(step[k], language) for k in ("title", "why", "done_when")
+    )
     then = position["then"]
     after = f" Then: {then[0]['title']}." if then and not language else ""
-    return (
-        f"**{head}:** {step['title']}. {step['why']} {done}: {step['done_when']}{after}"
-    )
+    return f"**{head}:** {title.rstrip('.।')}. {why} {done}: {until}{after}"
 
 
 def _others(text: str, reply: str) -> str:

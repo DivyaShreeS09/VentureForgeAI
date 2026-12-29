@@ -702,6 +702,9 @@ def _tools_for(capabilities: list[str]) -> list[str]:
 
 # "Which side do I sign up first?" wants an answer; the drafting tools answered it with a
 # whole strategy document.
+_WHAT_WOULD = re.compile(
+    r"\b(?:what|which|who|how)\b[^.?!]*\b(?:would|should|must|do|does|can)\b", re.I
+)
 _DRAFTS = ("draft_strategy", "edit_execution")
 _ADVISE = (
     "The user asks for advice, not for a document. Begin with the answer itself. If they "
@@ -716,8 +719,9 @@ _ADVISE = (
 
 def answer_only(plan: Plan, text: str) -> Plan:
     """A question about the plan is answered, not turned into a draft."""
+    asks = bool(_WHAT_WOULD.search(text)) and not _MAKE.search(text)
     if (
-        plan.wants_change is not False
+        not (plan.wants_change is False or asks)
         or not {"strategy", "execution"} & set(plan.capabilities)
         or _PLAN_ORDER.match(text)
         or _orders_tasks(plan, text)

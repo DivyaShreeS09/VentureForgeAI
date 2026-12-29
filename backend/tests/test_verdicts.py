@@ -1,3 +1,8 @@
+import json
+import re
+from pathlib import Path
+
+import pytest
 from app.assistant import verdicts
 
 FINANCE = {
@@ -114,3 +119,40 @@ def test_rent_or_buy_from_the_saved_list_is_answered_in_the_founders_language():
         said = verdicts.rent_or_buy_saved(text, {"items": items}, language)
         assert "₹45,000" in said and "₹15,000" in said and "Drill press" in said
         assert "to buy" not in said and "{" not in said
+
+
+@pytest.mark.parametrize(
+    "said, amount",
+    [
+        ("என்னிடம் 3 லட்சம் இருக்கிறது", 300000),
+        ("मेरे पास ५० हज़ार हैं", 50000),
+        ("నా దగ్గర 2.5 లక్షలు ఉన్నాయి", 250000),
+        ("ரூபாய் 22000", 22000),
+    ],
+)
+def test_amounts_in_indian_scripts_keep_their_size(said, amount):
+    from app.assistant import extraction, intent
+
+    assert extraction.parse_inr(intent.plain_amounts(said)) == amount
+
+
+def test_the_next_step_is_said_in_the_language_of_the_question():
+    step = {
+        "title": "Sell at ₹180 from a stall or borrowed space for one weekend",
+        "why": "Nothing recorded yet shows that anyone would pay.",
+        "done_when": "Write down how many people passed, how many stopped and how many "
+        "paid.",
+    }
+    said = verdicts.next_step({"next": step, "then": []}, "Tamil")
+    assert "₹180" in said
+    assert not re.search(r"[a-z]{4,}", said)
+
+
+def test_the_assistant_and_the_interface_translate_sentences_the_same_way():
+    source = Path(__file__).parents[2] / "frontend/src/context/serverTranslations.ts"
+    rows = [
+        json.loads(line.strip().rstrip(","))
+        for line in source.read_text(encoding="utf8").splitlines()
+        if line.strip().startswith('["')
+    ]
+    assert rows == verdicts._ROWS
