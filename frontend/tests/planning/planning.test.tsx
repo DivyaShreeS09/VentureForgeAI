@@ -242,6 +242,13 @@ describe("LocationPanel", () => {
     fireEvent.change(screen.getByLabelText("Add a kind of place: Competitors"), { target: { value: "cafe" } });
     fireEvent.click(screen.getByRole("button", { name: "Search the map" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("could not be reached");
+    // The search is not a dead end: try again, try closer, or look at the area yourself.
+    expect(screen.getByRole("link", { name: "x" })).toHaveAttribute("href", "https://www.openstreetmap.org/search?query=x");
+    mocked.searchLocations.mockClear().mockResolvedValue(LOCATION);
+    fireEvent.click(screen.getByRole("button", { name: "Search within 1 km" }));
+    await screen.findByText(/What is mapped in each area/);
+    expect(mocked.searchLocations.mock.calls[0][1].radius_m).toBe(1000);
+    expect(screen.queryByRole("button", { name: "Search within 1 km" })).toBeNull();
   });
 });
 
