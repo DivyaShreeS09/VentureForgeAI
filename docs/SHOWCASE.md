@@ -7,9 +7,8 @@ The ventures, people, prices and plans are fictional demonstrations. Mapped busi
 | Demonstration venture | Kind |
 | --- | --- |
 | **Canopy Garden Café** | Physical business in Coimbatore |
-| **TerraTier Indoor Garden** | Physical product |
+| **Suryaseat Solar Charging Bench** | Physical product |
 | **CareQueue Clinic Scheduling** | Software |
-| **Huskform Compostable Packaging** | Research-led product |
 
 [Back to the README](../README.md)
 
@@ -25,7 +24,7 @@ The ventures, people, prices and plans are fictional demonstrations. Mapped busi
 
 **Ventures**
 
-![Four demonstration ventures](screenshots/ventures.jpg)
+![Demonstration ventures](screenshots/ventures.jpg)
 
 **Founder home**
 
@@ -53,7 +52,7 @@ The ventures, people, prices and plans are fictional demonstrations. Mapped busi
 
 **Publications, with links to the source**
 
-![Publication search for Huskform](screenshots/publications.jpg)
+![Publication search for Suryaseat](screenshots/publications.jpg)
 
 **Technology readiness: a self-assessment backed by attached evidence**
 
@@ -67,7 +66,7 @@ The ventures, people, prices and plans are fictional demonstrations. Mapped busi
 
 **Product**
 
-![TerraTier Indoor Garden in the product studio](screenshots/product-design.jpg)
+![Suryaseat Solar Charging Bench in the product studio](screenshots/product-design.jpg)
 
 **Software**
 
@@ -85,7 +84,7 @@ The ventures, people, prices and plans are fictional demonstrations. Mapped busi
 
 **Launch plan**
 
-![Huskform launch plan](screenshots/execution.jpg)
+![Canopy Garden Café launch plan](screenshots/execution.jpg)
 
 **History: every saved version**
 

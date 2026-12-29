@@ -134,7 +134,7 @@ Three editors support AI-drafted and manual design, with undo and saved versions
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/product-design.jpg" alt="Product studio showing a tiered indoor garden made of connected parts" width="100%" /><br/><b>Product studio</b><br/>An indoor garden built from connected, parametric parts.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/product-design.jpg" alt="Product studio showing a solar charging bench made of connected parts" width="100%" /><br/><b>Product studio</b><br/>A solar bench built from connected parts, with what it still needs to work.</td>
 <td width="50%" valign="top"><img src="docs/screenshots/software-design.jpg" alt="Software studio showing an editable mobile screen" width="100%" /><br/><b>Software studio</b><br/>An editable mobile screen with components and user journeys.</td>
 </tr>
 </table>

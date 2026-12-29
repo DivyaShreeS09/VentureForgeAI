@@ -54,9 +54,9 @@ show light trails.
 ## Made from the application
 
 `preview-*-dark.webp` and `preview-*-light.webp` (1536x960) are screenshots of this application
-with four fictional ventures, shown on the landing page by `Preview`: the part that matters first,
-the whole screen when pressed. Canopy Garden Café (`location`, `space`, `procurement`), TerraTier
-Indoor Garden (`product`), CareQueue Clinic Scheduling (`finance`, `software`), Huskform Compostable
-Packaging (`launch`) and an empty `discovery`. The café has one design, one list of things to buy
+with three fictional ventures, shown on the landing page by `Preview`: the part that matters first,
+the whole screen when pressed. Canopy Garden Café (`location`, `space`, `procurement`, `launch`),
+Suryaseat Solar Charging Bench (`product`), CareQueue Clinic Scheduling (`finance`, `software`) and an
+empty `discovery`. The café has one design, one list of things to buy
 and one finance plan, and they agree. Take them again when those screens change; do not replace
 them with generated pictures.

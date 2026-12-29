@@ -15,12 +15,12 @@ const STAGES: Stage[] = [
 ];
 const STUDIOS = [
   { name: "space", title: "Physical spaces", text: "Lay out an office, a shop or a workshop to scale, walk through it, and price what is in it.", caption: "Canopy Garden Café, a fictional demonstration venture", crop: [0.252, 0.21, 0.52, "aspect-[4/3]"] as Crop, at: "lg:row-[5/7]", side: "right" },
-  { name: "product", title: "Products", text: "Build a concept from connected parts, try materials and variants, and list the components.", caption: "TerraTier Indoor Garden, a fictional demonstration venture", crop: [0.315, 0.235, 0.4, "aspect-square"] as Crop, at: "lg:row-[6/8] lg:-mt-52", side: "left" },
+  { name: "product", title: "Products", text: "Build a concept from connected parts, try materials and variants, and list the components.", caption: "Suryaseat Solar Charging Bench, a fictional demonstration venture", crop: [0.315, 0.235, 0.4, "aspect-square"] as Crop, at: "lg:row-[6/8] lg:-mt-52", side: "left" },
   { name: "software", title: "Software", text: "Arrange screens, link them into a clickable prototype, and plan the build.", caption: "CareQueue Clinic Scheduling, a fictional demonstration venture", crop: [0.252, 0.25, 0.52, "aspect-[5/4]"] as Crop, at: "lg:row-[7/9]", side: "right" },
 ] as const;
 const LATER: Stage[] = [
   { id: "build", icon: "procurement", title: "Build", text: "Compare buying, renting and quotations item by item. What you approve flows into the finance plan.", points: ["Procurement", "Resources", "Suppliers", "Finance"], preview: "procurement", caption: "Canopy Garden Café, a fictional demonstration venture. The prices are illustrative.", crop: [0.166, 0.155, 0.824, "aspect-[8/5]"], at: "lg:row-[8/10]", side: "left" },
-  { id: "launch", icon: "execution", title: "Launch", text: "Give tasks owners and dates, follow what is blocked, and bring in mentors, suppliers and collaborators.", points: ["Tasks", "Milestones", "Collaboration", "Progress"], preview: "launch", caption: "Huskform Compostable Packaging, a fictional demonstration venture", crop: [0.166, 0.115, 0.826, "aspect-[3/2]"], at: "lg:row-[9/11]", side: "right" },
+  { id: "launch", icon: "execution", title: "Launch", text: "Give tasks owners and dates, follow what is blocked, and bring in mentors, suppliers and collaborators.", points: ["Tasks", "Milestones", "Collaboration", "Progress"], preview: "launch", caption: "Canopy Garden Café, a fictional demonstration venture", crop: [0.166, 0.115, 0.826, "aspect-[3/2]"], at: "lg:row-[9/11]", side: "right" },
 ];
 const RAIL = [...STAGES, ...LATER];
 
