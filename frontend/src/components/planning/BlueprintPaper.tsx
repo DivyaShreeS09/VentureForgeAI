@@ -155,7 +155,7 @@ export function BlueprintPaper({ doc, introduction, records, still, on }: { doc:
           {drawings.length > 0 && <p className="text-[9pt] text-forge-text-secondary">{t("A concept drawing. It has not been checked by an engineer, architect or safety officer.")}</p>}
           {drawings.map((one, i) => (
             // Screens keep their own height, so none is cut off at its menu.
-            <div key={i} className={`${one.software ? "" : drawings.length > 1 ? "h-[150mm]" : "h-[92mm]"} mt-3 break-inside-avoid [&>figure]:h-full`}><DesignPicture records={one} still={still} whole /></div>
+            <div key={i} className={`${one.software ? "" : drawings.length > 1 ? "h-[150mm]" : "h-[84mm]"} mt-3 break-inside-avoid [&>figure]:h-full`}><DesignPicture records={one} still={still} whole /></div>
           ))}
           {records.software && <Built app={records.software} />}
           <Needs title={t("What it needs besides screens")} needs={records.softwareNeeds} />

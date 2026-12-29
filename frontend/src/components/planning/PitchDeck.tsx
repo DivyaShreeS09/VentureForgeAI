@@ -104,7 +104,7 @@ export function PitchDeck({ startupId, doc, introduction, onBack, onWrite }: { s
           <div key={slide.title} className={`${SLIDE} ${shown(i + 1)}`}>
             <h3 className="flex items-baseline gap-3 text-forge-5 font-bold text-forge-accent">{t(slide.title)}<span className="ml-auto text-forge-1 font-normal text-forge-text-tertiary">{doc.name} · {i + 2}</span></h3>
             <div className={`mt-5 grid min-h-0 flex-1 gap-8 ${WIDE.has(slide.title) ? "" : "items-center"} ${picture && lines.length ? "sm:grid-cols-2 print:grid-cols-2" : ""}`}>
-              {risks ? <RiskCards lines={lines} /> : lines.length > 0 && (slide.title === "The solution" && host === slide.title && whoCard ? <div className="flex flex-col justify-center gap-6"><Lines lines={lines} alone={false} />{whoCard}</div> : <Lines lines={lines} alone={!picture} />)}
+              {risks ? <RiskCards lines={lines} /> : lines.length > 0 && (slide.title === "The solution" && host === slide.title && whoCard ? <div className="flex flex-col justify-center gap-6"><Lines lines={lines} alone={false} /><div>{whoCard}</div></div> : <Lines lines={lines} alone={!picture} />)}
               {picture}
             </div>
           </div>

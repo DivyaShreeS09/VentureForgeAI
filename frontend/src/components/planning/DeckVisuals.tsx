@@ -52,8 +52,9 @@ export function useDeckRecords(startupId: string): DeckRecords {
   return records;
 }
 
-/** Who would pay, as recorded: the first page of the Blueprint names them on screen and on paper. */
-export const customersOf = (doc: BlueprintDocument) => doc.sections.flatMap((s) => s.blocks).find((b) => b.title === "Who it is for")?.statements.slice(0, 2) ?? [];
+/** Who would pay, as recorded: the first page of the Blueprint names them on screen and on paper.
+ * Advice from before the latest changes stays in its own part, where its date is shown. */
+export const customersOf = (doc: BlueprintDocument) => doc.sections.flatMap((s) => s.blocks).find((b) => b.title === "Who it is for")?.statements.filter((s) => !s.detail.includes("before your latest changes")).slice(0, 2) ?? [];
 
 /** What the first page still has to say: demand and money have panels of their own. */
 export const risksOf = (position: Position) => position.unresolved.filter((x) => !["demand", "money"].includes(x.key));
@@ -124,7 +125,7 @@ export function DesignPicture({ records, still, whole, small }: { records: DeckR
           {rows.map((row) => (
             <div key={row[0]?.[0].id} className="flex break-inside-avoid items-start justify-center gap-3">
               {row.map(([s, device]) => (
-                <div key={s.id + device} className={phones ? "w-1/2" : device === "mobile" ? "shrink-0" : "min-w-0 flex-1"} style={{ zoom: small ? zoom * 0.5 : zoom }}>
+                <div key={s.id + device} className={phones ? "w-1/2" : device === "mobile" || small ? "shrink-0" : "min-w-0 flex-1"} style={small ? { zoom: zoom * 0.5, width: phones || device === "mobile" ? undefined : 1080 } : { zoom }}>
                   <ScreenCanvas doc={software} screen={s} device={device} selectedId={null} onSelect={null} go={nothing} />
                 </div>
               ))}

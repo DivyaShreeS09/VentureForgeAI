@@ -130,6 +130,19 @@ Test expectations changed with intended behaviour: the software draft limit is 4
 - Browser checks changed with the screens: an empty launch plan offers a first task instead of "0/0", break-even is read from the visible figures, and clean-up compares counts instead of expecting an empty database.
 - The translation check now also reads text chosen inside `t(…)`; it found 13 missing entries.
 
+## Final acceptance pass, 2026-12-29
+
+| Defect | Root cause | Resolution |
+| --- | --- | --- |
+| A save without a version silently replaced newer work | A missing `X-Base-Version` header meant "do not check" | Missing now means "nothing saved yet", so it is refused with 409 once a record exists. The 409 body carries `version`; "save mine anyway" is sent on top of that version. Saved searches, Blueprint versions, supplier quotes and assistant updates follow the same rule |
+| The Blueprint answered with a server error | A product whose parts were all removed has no size | Its size is zero and it is not listed as a design |
+| Advice about an earlier design read as current, and was pitched | Only the last suggestion was dated, and assessment text never was | Every suggestion older than the latest change is dated, and left out of the pitch deck |
+| "No problems." on a design | One sentence for three kinds of check | Each studio names what was checked: layout conflicts, geometric conflicts, or broken links and unreachable screens |
+| A 600 × 400 mm tray became a 400 mm disc | Every tray was drawn round | A tray with two different sides is rectangular |
+| A ₹200 part offered against a gap of a lakh | The three largest costs were listed whatever their size | Costs under 5% of the gap are left out |
+
+API compatibility: a client that saves finance, procurement, launch plans, designs, sources, readiness, saved searches or Blueprint versions must send `X-Base-Version` after the first save. Restoring a version and making a variant the main design need no header: they are asked for by name and keep the history. Fourteen tests saved the same record twice without naming a version; they now name it, and their assertions are unchanged.
+
 ## Remaining limitations
 
 - Hosted model, 24 unseen questions: 24/24 on the automatic checks, 21/24 read by hand. The three failures (rent-or-buy wording, an unproven health claim, leaked model tags) were fixed and pass when re-asked, so that set is no longer unseen. It was written after the answering code and was not run on the local model.
