@@ -71,17 +71,17 @@ async function newUser(viewport = { width: 1280, height: 800 }, label = "ctx", e
   watch(page, label);
   return { context, page };
 }
-async function api(page, method, path, body) {
+async function api(page, method, path, body, base = 0) {
   return page.evaluate(
-    async ({ API, method, path, body }) => {
+    async ({ API, method, path, body, base }) => {
       const me = await fetch(`${API}/auth/me`, { credentials: "include" });
       const csrf = me.ok ? (await me.json()).csrf_token : "";
-      const r = await fetch(`${API}${path}`, { method, credentials: "include", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf }, body: body ? JSON.stringify(body) : undefined });
+      const r = await fetch(`${API}${path}`, { method, credentials: "include", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf, "X-Base-Version": String(base) }, body: body ? JSON.stringify(body) : undefined });
       let json = null;
       try { json = await r.json(); } catch { /* none */ }
       return { status: r.status, json };
     },
-    { API, method, path, body },
+    { API, method, path, body, base },
   );
 }
 async function register(page, email, name) {
@@ -193,7 +193,7 @@ await step("software: a stale suggestion is refused and history restores", async
   const v = (await api(page, "GET", `/startups/${ids.app}/design/software`)).json;
   const ops = [{ op: "rename_screen", id: v.document.screens[0].id, name: "Landing" }];
   const p = (await api(page, "POST", `/startups/${ids.app}/design/software/operations`, { operations: ops, instruction: "rename" })).json;
-  await api(page, "PUT", `/startups/${ids.app}/design/software`, { document: v.document, summary: "manual" });
+  await api(page, "PUT", `/startups/${ids.app}/design/software`, { document: v.document, summary: "manual" }, v.versions[0].version);
   expected.push({ status: 409, path: "/startups" });
   const stale = await api(page, "POST", `/startups/${ids.app}/design/software/proposal/approve`, { base_version: p.base_version });
   check(stale.status === 409, `stale approval returned ${stale.status}`);

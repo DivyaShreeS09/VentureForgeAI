@@ -3,7 +3,7 @@ bill of materials."""
 
 import pytest
 from app.services import design as studio
-from test_support import FakeModel, share, venture
+from test_support import FakeModel, at, share, venture
 from tests.test_planning_api import FINANCE, PROCUREMENT, url
 
 BRIEF = {
@@ -82,7 +82,9 @@ def test_a_suggestion_made_on_an_old_version_cannot_be_approved(client):
         json={"operations": [{"op": "set_room", "width": 12}], "instruction": "wider"},
     ).json()
     scene = client.get(design(sid)).json()["scene"]
-    client.put(design(sid), json={"scene": scene, "summary": "meanwhile"})
+    client.put(
+        design(sid), json={"scene": scene, "summary": "meanwhile"}, headers=at(1)
+    )
     response = client.post(
         design(sid, "/proposal/approve"), json={"base_version": stale["base_version"]}
     )
@@ -126,7 +128,7 @@ def test_versions_are_kept_and_can_be_restored(client):
     first = approve(client, sid)["scene"]
     changed = {**first, "room": {**first["room"], "width": first["room"]["width"] + 1}}
     assert (
-        client.put(design(sid), json={"scene": changed}).json()["saved"]["version"] == 2
+        client.put(design(sid), json={"scene": changed}, headers=at(1)).json()["saved"]["version"] == 2
     )
     restored = client.post(design(sid, "/restore/1")).json()
     assert restored["saved"]["version"] == 3 and restored["scene"] == first
@@ -612,7 +614,9 @@ def test_a_variant_is_a_separate_design_that_can_be_edited_and_compared(client):
     slim = client.get(product(sid, "/variants/slim-version")).json()["document"]
     slim["parameters"]["width"] = 50
     slim["parts"][0]["unit_cost"] = 80
-    saved = client.put(product(sid, "/variants/slim-version"), json={"document": slim})
+    saved = client.put(
+        product(sid, "/variants/slim-version"), json={"document": slim}, headers=at(1)
+    )
     assert saved.status_code == 200
     table = client.get(product(sid, "/variants")).json()
     assert table["main"]["overall"][0] == 70 and table["main"]["total"] == 100

@@ -5,7 +5,7 @@ import uuid
 import pytest
 from app.models.workspace import VentureDocument
 from sqlalchemy import select
-from test_support import share, venture
+from test_support import at, share, venture
 
 FINANCE = {
     "inputs": {
@@ -47,7 +47,7 @@ def test_each_save_adds_a_version_and_the_latest_is_calculated(client):
     assert first["saved"]["version"] == 1
     assert first["result"]["break_even"]["units_per_month"] == 500
     changed = {"inputs": {**FINANCE["inputs"], "price_per_unit": 120}}
-    second = client.put(url(sid, "finance"), json=changed).json()
+    second = client.put(url(sid, "finance"), json=changed, headers=at(1)).json()
     assert second["saved"]["version"] == 2
     assert second["result"]["break_even"]["units_per_month"] == 375  # 30,000 / 80
     assert [v["version"] for v in second["versions"]] == [2, 1]
@@ -65,7 +65,9 @@ def test_a_what_if_is_calculated_without_being_saved(client):
 def test_restoring_adds_a_new_version_and_keeps_history(client):
     sid = venture(client)
     client.put(url(sid, "finance"), json=FINANCE)
-    client.put(url(sid, "finance"), json={"inputs": {"price_per_unit": 999}})
+    client.put(
+        url(sid, "finance"), json={"inputs": {"price_per_unit": 999}}, headers=at(1)
+    )
     restored = client.post(url(sid, "finance/restore/1")).json()
     assert restored["saved"]["version"] == 3
     assert restored["saved"]["summary"] == "Restored from version 1"
@@ -106,7 +108,7 @@ def test_editing_procurement_changes_the_next_finance_calculation(client):
     cheaper = {
         "items": [{"name": "oven", "options": [{"kind": "used", "unit_price": 15000}]}]
     }
-    client.put(url(sid, "procurement"), json=cheaper)
+    client.put(url(sid, "procurement"), json=cheaper, headers=at(1))
     capital = client.get(url(sid, "finance")).json()["result"]["capital"]
     assert capital["one_time_costs"] == 15000
 
@@ -162,7 +164,7 @@ def test_export_includes_every_version_and_deleting_the_venture_removes_them(
 ):
     sid = venture(client)
     client.put(url(sid, "finance"), json=FINANCE)
-    client.put(url(sid, "finance"), json=FINANCE)
+    client.put(url(sid, "finance"), json=FINANCE, headers=at(1))
     client.put(url(sid, "procurement"), json=PROCUREMENT)
     exported = client.get(f"/api/v1/startups/{sid}/export").json()["documents"]
     assert [(d["kind"], d["version"]) for d in exported] == [
@@ -228,6 +230,7 @@ def test_an_older_page_cannot_save_over_a_newer_version(client):
         "research/readiness": lambda n: {},
         "execution": lambda n: {"document": {}, "summary": str(n)},
         "design/software": lambda n: {"document": {"name": f"App {n}"}},
+        "design/product": lambda n: {"document": {"name": f"Lamp {n}"}},
     }
     for path, body in saves.items():
         first = client.put(f"{url}/{path}", json=body(1), headers=since)
@@ -235,9 +238,24 @@ def test_an_older_page_cannot_save_over_a_newer_version(client):
         late = client.put(f"{url}/{path}", json=body(2), headers=since)
         assert late.status_code == 409, path
         assert "newer version" in late.json()["detail"]
+        assert late.json()["version"] == 1, path
+        unnamed = client.put(f"{url}/{path}", json=body(2))
+        assert unnamed.status_code == 409, path
         assert client.put(
             f"{url}/{path}", json=body(3), headers={"X-Base-Version": "1"}
         ).is_success
     saved = client.get(f"{url}/finance").json()
     assert saved["saved"]["version"] == 2
     assert saved["document"]["inputs"]["price_per_unit"] == 3
+    # Going back to an earlier version is asked for by name, and hides nothing.
+    back = client.post(f"{url}/finance/restore/1").json()
+    assert back["saved"]["version"] == 3
+    assert back["document"]["inputs"]["price_per_unit"] == 1
+
+
+def test_a_blueprint_version_is_not_saved_over_a_newer_one(client):
+    path = f"/api/v1/startups/{venture(client)}/blueprint/versions"
+    body = {"introduction": "Ours.", "summary": "First"}
+    assert client.post(path, json=body).is_success
+    assert client.post(path, json=body).status_code == 409
+    assert client.post(path, json=body, headers=at(1)).is_success

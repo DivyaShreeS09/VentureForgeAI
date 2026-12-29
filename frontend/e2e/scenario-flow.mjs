@@ -79,15 +79,15 @@ async function open(label, viewport = { width: 1280, height: 850 }) {
   return page;
 }
 
-const api = (page, method, path, body) =>
+const api = (page, method, path, body, base = 0) =>
   page.evaluate(
-    async ({ API, method, path, body }) => {
+    async ({ API, method, path, body, base }) => {
       const me = await fetch(`${API}/auth/me`, { credentials: "include" });
       const csrf = me.ok ? (await me.json()).csrf_token : "";
-      const r = await fetch(`${API}${path}`, { method, credentials: "include", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf }, body: body ? JSON.stringify(body) : undefined });
+      const r = await fetch(`${API}${path}`, { method, credentials: "include", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf, "X-Base-Version": String(base) }, body: body ? JSON.stringify(body) : undefined });
       return { status: r.status, json: await r.json().catch(() => null) };
     },
-    { API, method, path, body },
+    { API, method, path, body, base },
   );
 
 const accounts = [];
@@ -430,7 +430,7 @@ await journey("A5", "two people: viewer, editor, viewer, removed", async (step) 
   await saveFinance(page, id, { price: "60", cost: "25", volume: "900", money: "50000", fixed: "20000" });
   const other = await person("founder", "Omar Other", "other");
   const o = other.page;
-  const save = () => api(o, "PUT", `/startups/${id}/finance`, { inputs: {} });
+  const save = async () => api(o, "PUT", `/startups/${id}/finance`, { inputs: {} }, (await api(page, "GET", `/startups/${id}/finance`)).json.versions[0].version);
   let member;
   const give = async (access) => {
     const r = await api(page, "PUT", `/startups/${id}/members`, { email: other.email, access });

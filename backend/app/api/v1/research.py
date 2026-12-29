@@ -89,7 +89,7 @@ def save_readiness(
     body: readiness.Readiness,
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
-    base: int | None = Depends(base_version),
+    base: int = Depends(base_version),
 ) -> dict:
     require_startup(db, startup_id, user, Access.EDITOR)
     level = readiness.assess(body, evidence.count_by_level(db, startup_id))

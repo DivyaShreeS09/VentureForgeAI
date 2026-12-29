@@ -69,7 +69,7 @@ def save_finance(
     body: FinanceDocument,
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
-    base: int | None = Depends(base_version),
+    base: int = Depends(base_version),
 ) -> PlanView:
     require_startup(db, startup_id, user, Access.EDITOR)
     return planning.save_finance(db, startup_id, body, user.id, base)
@@ -113,7 +113,7 @@ def save_procurement(
     body: ProcurementDocument,
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
-    base: int | None = Depends(base_version),
+    base: int = Depends(base_version),
 ) -> PlanView:
     require_startup(db, startup_id, user, Access.EDITOR)
     documents.save(

@@ -69,7 +69,7 @@ describe("received backend responses", () => {
 
 
 describe("saving over a newer version", () => {
-  const conflict = { ok: false, status: 409, json: async () => ({ detail: "A newer version was saved" }) };
+  const conflict = { ok: false, status: 409, json: async () => ({ detail: "A newer version was saved", version: 4 }) };
   const saved = { ok: true, status: 200, json: async () => ({ saved: { version: 5 } }) };
   const doc = {} as Parameters<typeof saveFinance>[1];
   const sent = () => (fetch as ReturnType<typeof vi.fn>).mock.calls.map(([, init]) => (init.headers as Record<string, string>)["X-Base-Version"]);
@@ -87,6 +87,6 @@ describe("saving over a newer version", () => {
     (fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(conflict).mockResolvedValueOnce(saved);
     setConflictQuestion(() => true);
     await expect(saveFinance("v1", doc, 3)).resolves.toMatchObject({ saved: { version: 5 } });
-    expect(sent()).toEqual(["3", undefined]);
+    expect(sent()).toEqual(["3", "4"]);
   });
 });

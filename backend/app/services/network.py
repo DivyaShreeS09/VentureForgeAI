@@ -683,6 +683,7 @@ def quote_to_procurement(
         document.model_dump(mode="json"),
         procurement.summarize(planning.procurement_result(document)),
         user.id,
+        base=procurement_version,
     )
     req.payload = {**req.payload, "applied_version": getattr(version, "version", True)}
     audit(db, "network.quote_applied", user.id, "request", req.id)

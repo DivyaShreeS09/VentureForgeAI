@@ -8,7 +8,7 @@ from app.geo.client import Element
 from app.models.workspace import SourceCacheEntry, VentureDocument
 from app.services import rate_limit
 from sqlalchemy import select
-from test_support import city, nominatim, share, venture
+from test_support import at, city, nominatim, share, venture
 
 SIGNALS = {"competitors": ["cafe"], "demand": ["college"], "access": ["bus_stop"]}
 
@@ -184,7 +184,9 @@ def test_saving_a_search_stores_a_snapshot_and_versions_and_flags_age(
     first = client.put(url(sid, "searches/Chennai shortlist"), json=SEARCH).json()
     assert first["version"] == 1 and first["outdated"] is False
     assert first["snapshot"]["areas"][0]["profile"]["freshness"]["retrieved_at"]
-    second = client.put(url(sid, "searches/Chennai shortlist"), json=SEARCH).json()
+    second = client.put(
+        url(sid, "searches/Chennai shortlist"), json=SEARCH, headers=at(1)
+    ).json()
     assert second["version"] == 2 and len(second["versions"]) == 2
     assert [s["name"] for s in client.get(url(sid, "searches")).json()] == [
         "Chennai shortlist"

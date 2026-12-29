@@ -31,8 +31,9 @@ class Access(IntEnum):
     OWNER = 3
 
 
-def base_version(x_base_version: int | None = Header(None, ge=0)) -> int | None:
-    """The saved version the page was showing when it sent this change (0: none yet)."""
+def base_version(x_base_version: int = Header(0, ge=0)) -> int:
+    """The saved version the page was showing when it sent this change. Left out, it means
+    none was saved yet, so a change that does not say never covers one it has not seen."""
     return x_base_version
 
 

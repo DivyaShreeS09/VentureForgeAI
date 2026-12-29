@@ -1,7 +1,7 @@
 """One change after another: every place that shows a figure or a verdict follows."""
 
 from test_support import venture
-from tests.test_blueprint import save_finance
+from tests.test_blueprint import put_latest, save_finance
 from tests.test_planning_api import url
 
 
@@ -24,7 +24,7 @@ def buy(client, sid, price, quantity=2, **option):
         "options": [{"kind": "new", "unit_price": price, "source": "quote", **option}],
     }
     body = {"items": [item], "horizon_months": 12}
-    assert client.put(url(sid, "procurement"), json=body).status_code == 200
+    put_latest(client, url(sid, "procurement"), body)
     return client.get(url(sid, "procurement")).json()["result"]["totals"]
 
 
@@ -91,7 +91,7 @@ def test_a_part_dropped_from_the_design_leaves_the_list_and_the_budget(client):
             for n, name in enumerate(names)
         ]
         body = {"document": {"name": "Solar bench", "parts": parts}}
-        assert client.put(url(sid, "design/product"), json=body).status_code == 200
+        put_latest(client, url(sid, "design/product"), body)
         path = url(sid, "design/procurement")
         shown = client.get(path, params={"source": "product"}).json()
         done = client.post(

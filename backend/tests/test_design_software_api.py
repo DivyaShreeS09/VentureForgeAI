@@ -1,6 +1,6 @@
 """The software design workspace over HTTP: persistence, approval, sharing and isolation."""
 
-from test_support import share, venture
+from test_support import at, share, venture
 from tests.test_design_product import STOOL, brief
 from tests.test_planning_api import url
 
@@ -49,7 +49,9 @@ def test_edits_are_proposals_and_a_stale_one_is_refused(client):
     first = client.post(soft(sid, "/operations"), json={"operations": ops}).json()
     # Someone saves directly after the suggestion was made.
     doc = client.get(soft(sid)).json()["document"]
-    client.put(soft(sid), json={"document": doc, "summary": "manual"})
+    client.put(
+        soft(sid), json={"document": doc, "summary": "manual"}, headers=at(1)
+    )
     stale = client.post(
         soft(sid, "/proposal/approve"), json={"base_version": first["base_version"]}
     )

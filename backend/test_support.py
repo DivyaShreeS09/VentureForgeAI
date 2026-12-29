@@ -16,6 +16,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 
+def at(version: int) -> dict:
+    """The header that names the saved version a change was made from."""
+    return {"X-Base-Version": str(version)}
+
+
 @pytest.fixture(autouse=True)
 def _isolate_provider_from_the_real_network(monkeypatch):
     monkeypatch.setattr("app.core.config.settings.disable_external_ai", True)

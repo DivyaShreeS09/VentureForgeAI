@@ -77,7 +77,7 @@ def add_mode_routes(
         body: ModeSave,
         db: Session = Depends(get_db),
         user: User = Depends(current_user),
-        since: int | None = Depends(base_version),
+        since: int = Depends(base_version),
     ) -> dict:
         require_startup(db, startup_id, user, Access.EDITOR)
         return design_modes.save(

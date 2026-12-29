@@ -5,7 +5,7 @@ import copy
 
 from app.analysis.business_plan import build_business_plan
 from app.services import planning
-from test_support import venture
+from test_support import at, venture
 from tests.conftest import wait_for_terminal_analysis
 from tests.test_planning_api import FINANCE, PROCUREMENT, url
 
@@ -122,6 +122,7 @@ def test_the_analysis_endpoint_reflects_the_latest_documents(client):
     client.put(
         url(sid, "finance"),
         json={"inputs": {**FINANCE["inputs"], "one_time_costs": []}},
+        headers=at(1),
     )
     third = client.get(f"/api/v1/analyses/{started['id']}").json()
     assert (

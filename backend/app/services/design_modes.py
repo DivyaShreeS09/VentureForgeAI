@@ -410,7 +410,7 @@ def approve(mode: Mode, db, startup_id, user: User, base_version: int) -> dict:
         )
     documents.save(
         db, startup_id, mode.doc_kind, proposal["document"],
-        f"Approved: {proposal['instruction'][:80]}", user.id,
+        f"Approved: {proposal['instruction'][:80]}", user.id, base=base_version,
     )  # fmt: skip
     _close(mode, db, startup_id, user, proposal, "approved")
     return view(mode, db, startup_id)
