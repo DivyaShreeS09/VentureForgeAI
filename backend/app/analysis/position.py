@@ -411,6 +411,14 @@ def _unresolved(r: dict, plan, finance, demand, money) -> list[dict]:
             f"The largest is “{largest['name']}” at {rupees_text(largest['amount'])}.",
             "procurement" if largest["from_procurement"] else "finance",
         )
+    for s in r["sources"]:
+        if s.get("stance") == "against":
+            add(
+                "source",
+                f"A source you kept counts against the plan: “{s['title']}”.",
+                s["note"] or "Write down what it means for your plan.",
+                "research",
+            )
     for gap in r["design_gaps"]:
         add("design", gap["text"], gap["detail"], gap["tab"])
     for b in execution.summary(plan)["blocked"]:

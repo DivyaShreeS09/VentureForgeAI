@@ -144,10 +144,17 @@ export function ProcurementPanel({ startupId, canWrite: mayWrite }: { startupId:
       {result && (
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-live="polite">
           <Figure value={inr(result.totals.one_time)} label={t("Up front")} />
-          <Figure value={inr(result.totals.monthly)} label={t("Rent per month")} />
+          <Figure value={inr(result.totals.monthly)} label={t("Equipment rent per month")} />
           <Figure value={inr(result.totals.essential_one_time)} label={t("Essential items")} />
           <Figure value={inr(result.totals.optional_one_time)} label={t("Optional items")} />
         </dl>
+      )}
+      {result && result.totals.delivery + result.totals.deposit > 0 && (
+        <p className="text-forge-1 text-forge-text-secondary">
+          {t("Up front")}: {inr(result.totals.goods)} {t("for the items")}
+          {result.totals.delivery > 0 && ` + ${inr(result.totals.delivery)} ${t("delivery and installation")}`}
+          {result.totals.deposit > 0 && ` + ${inr(result.totals.deposit)} ${t("rental deposits")}`} = {inr(result.totals.one_time)}. {t("Rent for your premises belongs in Finance.")}
+        </p>
       )}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <div className="space-y-2">
@@ -201,6 +208,11 @@ export function ProcurementPanel({ startupId, canWrite: mayWrite }: { startupId:
                     onChange={(e) => setOption(i, k, o.kind === "rent" ? { deposit: Number(e.target.value) } : { delivery: Number(e.target.value) })}
                   />
                 </Field>
+                {o.kind === "rent" && (
+                  <Field label={t("Delivery (₹)")}>
+                    <input type="number" min={0} className={inputClass} disabled={!canWrite} value={o.delivery} onChange={(e) => setOption(i, k, { delivery: Number(e.target.value) })} />
+                  </Field>
+                )}
                 <Field label={t("Price is")} hideLabel={k > 0}>
                   <select className={inputClass} disabled={!canWrite} value={o.source} onChange={(e) => setOption(i, k, { source: e.target.value as ProcurementOption["source"] })}>
                     <option value="estimate">{t("My estimate")}</option>

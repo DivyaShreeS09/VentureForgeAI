@@ -55,6 +55,10 @@ def _priced(option: Option) -> bool:
     return option.unit_price > 0 or option.deposit > 0
 
 
+def _deposit(option: Option) -> float:
+    return option.deposit if option.kind == "rent" else 0.0
+
+
 def _costs(item: Item, option: Option, months: int) -> dict:
     """Money out for one option: at the start, every month, and in total over `months`."""
     if option.kind == "rent":
@@ -70,6 +74,10 @@ def _costs(item: Item, option: Option, months: int) -> dict:
         "lead_time_days": option.lead_time_days,
         "note": option.note,
         "upfront": rupees(upfront),
+        # What the up-front figure is made of, so that a total never hides a charge.
+        "goods": rupees(upfront - option.delivery - _deposit(option)),
+        "delivery": rupees(option.delivery),
+        "deposit": rupees(_deposit(option)),
         "monthly": rupees(monthly),
         "total_over_horizon": rupees(upfront + monthly * months),
     }
@@ -155,11 +163,16 @@ def plan(items: list[Item], horizon_months: int = 12) -> dict:
         "monthly": 0,
         "essential_one_time": 0,
         "optional_one_time": 0,
+        "goods": 0,
+        "delivery": 0,
+        "deposit": 0,
     }
     for r in priced:
         c = r["chosen"]
         totals["one_time"] += c["upfront"]
         totals["monthly"] += c["monthly"]
+        for part in ("goods", "delivery", "deposit"):
+            totals[part] += c[part]
         totals["essential_one_time" if r["essential"] else "optional_one_time"] += c[
             "upfront"
         ]

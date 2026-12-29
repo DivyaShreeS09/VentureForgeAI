@@ -101,6 +101,9 @@ def test_totals_split_essential_from_optional_and_one_time_from_monthly():
         "monthly": 1500,
         "essential_one_time": 42000,
         "optional_one_time": 9000,
+        "goods": 49000,
+        "delivery": 0,
+        "deposit": 2000,
     }
 
 

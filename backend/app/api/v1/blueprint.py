@@ -1,6 +1,8 @@
 """The Venture Blueprint, its saved versions, and the sources kept from Research."""
 
 import uuid
+from datetime import UTC, date, datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -34,6 +36,10 @@ class Source(BaseModel):
     year: int | None = Field(default=None, ge=1500, le=2200)
     # What the founder takes from it, in their own words.
     note: str = Field(default="", max_length=500)
+    # The assumption it bears on, and which way, as the founder reads it.
+    bears_on: Literal["", "demand", "price", "design", "rules", "competition"] = ""
+    stance: Literal["", "supports", "against"] = ""
+    kept_on: date | None = None
 
 
 class Sources(BaseModel):
@@ -112,6 +118,8 @@ def save_sources(
     user: User = Depends(current_user),
 ) -> dict:
     require_startup(db, startup_id, user, Access.EDITOR)
+    for item in body.items:
+        item.kept_on = item.kept_on or datetime.now(UTC).date()
     documents.save(
         db,
         startup_id,

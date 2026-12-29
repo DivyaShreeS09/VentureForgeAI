@@ -140,7 +140,7 @@ export interface ProcurementResult {
     chosen_by: string | null;
     rent_vs_buy: { reading: string } | null;
   }[];
-  totals: { one_time: number; monthly: number; essential_one_time: number; optional_one_time: number };
+  totals: { one_time: number; monthly: number; essential_one_time: number; optional_one_time: number; goods: number; delivery: number; deposit: number };
   needs_a_quote: string[];
   note: string;
 }
@@ -329,4 +329,4 @@ export interface BlueprintVersion {
 }
 
 /** A publication or patent the founder kept from Research. */
-export interface KeptSource { title: string; url: string; origin: string; year: number | null; note: string }
+export interface KeptSource { title: string; url: string; origin: string; year: number | null; note: string; bears_on?: "" | "demand" | "price" | "design" | "rules" | "competition"; stance?: "" | "supports" | "against"; kept_on?: string | null }

@@ -116,9 +116,10 @@ def _design_gaps(db: Session, startup_id: uuid.UUID) -> list[dict]:
             }
         )
     if tests:
+        untested = ", ".join(tests).lower()
         gaps.append(
             {
-                "text": f"Nobody has tested the {name} for: {', '.join(tests).lower()}.",
+                "text": f"Nobody has tested the {name} for: {untested}.",
                 "detail": "A drawing does not show this. A prototype or a qualified person "
                 "has to.",
                 "tab": "design",

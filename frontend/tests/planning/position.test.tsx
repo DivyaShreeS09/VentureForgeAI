@@ -85,7 +85,7 @@ describe("sentences written by the server", () => {
     const parts = (s: string) => [...s.matchAll(/\{\d\}/g)].map((m) => m[0]).sort().join();
     for (const row of SERVER_ROWS) for (const text of row) expect([row[0], parts(text)]).toEqual([row[0], parts(row[0])]);
     // Words the server no longer writes would leave its sentences in English.
-    const source = ["position", "checkup", "blueprint"].map((f) => readFileSync(`../backend/app/analysis/${f}.py`, "utf-8")).join("\n").replace(/"\s*\n\s*f?"/g, "").replace(/\{(?=[a-z_(])[^{}]*\}/g, "{}");
+    const source = ["analysis/position", "analysis/checkup", "analysis/blueprint", "services/blueprint"].map((f) => readFileSync(`../backend/app/${f}.py`, "utf-8")).join("\n").replace(/"\s*\n\s*f?"/g, "").replace(/\{(?=[a-z_(])[^{}]*\}/g, "{}");
     const missing = SERVER_ROWS.map(([en]) => en).filter((en) => !source.includes(en.replace(/\{\d\}/g, "{}")));
     expect(missing).toEqual([]);
   });

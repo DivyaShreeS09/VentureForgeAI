@@ -221,6 +221,24 @@ def _worth(r: dict) -> dict:
     )
 
 
+_BEARS_ON = {
+    "demand": "whether people want it",
+    "price": "the price",
+    "design": "the design",
+    "rules": "rules and permits",
+    "competition": "the competition",
+}
+
+
+def _bearing(source: dict) -> str:
+    """What the founder says a kept source means for the plan."""
+    about = _BEARS_ON.get(source.get("bears_on", ""))
+    if not about:
+        return ""
+    how = {"supports": "You read it as supporting", "against": "You read it as against"}
+    return f"{how.get(source.get('stance', ''), 'About')} {about}"
+
+
 def _map_block(searches: list[dict]) -> list[dict]:
     found = []
     for s in searches:
@@ -300,7 +318,9 @@ def _support(r: dict) -> dict:
         say(
             s["title"],
             "source",
-            " · ".join(str(x) for x in (s["origin"], s["year"], s["note"]) if x),
+            " · ".join(
+                str(x) for x in (s["origin"], s["year"], _bearing(s), s["note"]) if x
+            ),
             s["url"],
         )
         for s in r["sources"]
