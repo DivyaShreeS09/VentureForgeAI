@@ -62,7 +62,7 @@ _WORDS = {
         "rent": "Renting costs {month} a month; buying costs {buy} once. They are equal "
         "after about {months} months. If you are unsure you will keep going longer than "
         "that, rent first. Repairs and resale value are not counted.",
-        "break_even": "You need {units} sales a month to cover your monthly costs.",
+        "break_even": "You need {units} {volume} to cover your monthly costs.",
     },
     "Hindi": {
         "claim": "मैं यह नहीं लिखूँगा: इसका कोई प्रमाण दर्ज नहीं है, और इलाज, मंज़ूरी या गारंटी का झूठा दावा क़ानून तोड़ सकता है और नुक़सान कर सकता है। वही लिखें जो आप साबित कर सकते हैं। लाइसेंस या जाँच रिपोर्ट हो तो Evidence में जोड़ें।",
@@ -74,8 +74,7 @@ _WORDS = {
         "short": "नहीं। योजना को {total} चाहिए और आपके पास {have} है, यानी {gap} कम है।",
         "covers": "आपके आँकड़ों के अनुसार हाँ: योजना को {total} चाहिए, आपके पास {have} "
         "है, और {gap} बचता है।",
-        "basis": "यह आपके भरे हुए दामों पर आधारित है। असली कोटेशन या बिक्री से यह बदल "
-        "सकता है।",
+        "basis": "यह आपके भरे हुए दामों पर आधारित है। असली कोटेशन या बिक्री से यह बदल सकता है।",
         "none": "योजना को {total} चाहिए। आपने नहीं बताया कि आपके पास कितना पैसा है।",
         "start": "यहाँ से शुरू करें:\n1. पाँच संभावित ग्राहकों से पूछें कि वे ख़रीदेंगे "
         "या नहीं, और कितना देंगे।\n2. ख़रीदने या किराए की चीज़ें लिखें, हर एक के दो "
@@ -95,12 +94,10 @@ _WORDS = {
         "partial": "இப்போது சொல்ல முடியாது: திட்டத்தில் இன்னும் இவை இல்லை: {missing}.",
         "short": "போதாது. திட்டத்துக்கு {total} தேவை, உங்களிடம் {have} உள்ளது; இன்னும் "
         "{gap} வேண்டும்.",
-        "covers": "உங்கள் கணக்குப்படி போதும்: தேவை {total}, உங்களிடம் {have}, மீதி "
-        "{gap}.",
+        "covers": "உங்கள் கணக்குப்படி போதும்: தேவை {total}, உங்களிடம் {have}, மீதி {gap}.",
         "basis": "இது நீங்கள் உள்ளிட்ட விலைகளை வைத்தது. உண்மையான விலைப்பட்டியல் அல்லது "
         "விற்பனை இதை மாற்றலாம்.",
-        "none": "திட்டத்துக்கு {total} தேவை. உங்களிடம் எவ்வளவு பணம் உள்ளது என்று "
-        "சொல்லவில்லை.",
+        "none": "திட்டத்துக்கு {total} தேவை. உங்களிடம் எவ்வளவு பணம் உள்ளது என்று சொல்லவில்லை.",
         "start": "இங்கிருந்து தொடங்குங்கள்:\n1. ஐந்து வாடிக்கையாளர்களிடம் வாங்குவார்களா, "
         "எவ்வளவு தருவார்கள் என்று கேளுங்கள்.\n2. வாங்க அல்லது வாடகைக்கு வேண்டியவற்றை "
         "எழுதி, ஒவ்வொன்றுக்கும் இரண்டு விலை கேளுங்கள்.\n3. விலை, செலவு, உங்கள் பணத்தை "
@@ -118,12 +115,9 @@ _WORDS = {
         "రాయండి, ప్రతి పెద్ద వస్తువుకు రెండు ధరలు అడగండి, నెల ఖర్చులు Financeలో "
         "నమోదు చేయండి.",
         "partial": "ఇప్పుడే చెప్పలేను: ప్రణాళికలో ఇంకా ఇవి లేవు: {missing}.",
-        "short": "సరిపోదు. ప్రణాళికకు {total} కావాలి, మీ దగ్గర {have} ఉంది; ఇంకా {gap} "
-        "కావాలి.",
-        "covers": "మీ లెక్కల ప్రకారం సరిపోతుంది: అవసరం {total}, మీ దగ్గర {have}, "
-        "మిగిలేది {gap}.",
-        "basis": "ఇది మీరు నమోదు చేసిన ధరలపై ఆధారపడింది. అసలు కొటేషన్లు లేదా అమ్మకాలు "
-        "దీన్ని మార్చవచ్చు.",
+        "short": "సరిపోదు. ప్రణాళికకు {total} కావాలి, మీ దగ్గర {have} ఉంది; ఇంకా {gap} కావాలి.",
+        "covers": "మీ లెక్కల ప్రకారం సరిపోతుంది: అవసరం {total}, మీ దగ్గర {have}, మిగిలేది {gap}.",
+        "basis": "ఇది మీరు నమోదు చేసిన ధరలపై ఆధారపడింది. అసలు కొటేషన్లు లేదా అమ్మకాలు దీన్ని మార్చవచ్చు.",
         "none": "ప్రణాళికకు {total} కావాలి. మీ దగ్గర ఎంత డబ్బు ఉందో మీరు చెప్పలేదు.",
         "start": "ఇక్కడ మొదలుపెట్టండి:\n1. ఐదుగురు కస్టమర్లను కొంటారా, ఎంత ఇస్తారో "
         "అడగండి.\n2. కొనాల్సినవి లేదా అద్దెకు కావాల్సినవి రాసి, ఒక్కోదానికి రెండు "
@@ -196,7 +190,9 @@ def affordability(text: str, finance: dict | None, language: str | None) -> str 
         return f"{words['no_cost']}\n\n{words['get']}"
     missing = [m for m in finance["missing_inputs"] if "cost" in m]
     if missing:
-        return f"{words['partial'].format(missing=', '.join(missing))}\n\n{words['get']}"
+        return (
+            f"{words['partial'].format(missing=', '.join(missing))}\n\n{words['get']}"
+        )
     total, saved = capital["total"], capital["available"]
     have = extraction.parse_inr(text) or saved
     if have is None:
@@ -209,6 +205,126 @@ def affordability(text: str, finance: dict | None, language: str | None) -> str 
     return f"{verdict}\n\n{words['basis']}"
 
 
+_NEXT = re.compile(
+    r"\b(?:what|which|where|how)\b[^?.]*\b(?:do|start|begin|next|first|focus|step|priorit\w+)\b"
+    r"|\bthis week\b|\bnext step|\btoday\b|\btomorrow\b"
+    r"|என்ன செய்ய|இந்த வாரம்|அடுத்த|क्या कर|इस हफ़?्ते|अगला|ఏమి చేయ|ఏం చేయ|ఈ వారం|తర్వాత",
+    re.IGNORECASE,
+)
+_THIS = {
+    "English": ("Do this next", "Done when"),
+    "Hindi": ("अब यह करें", "पूरा तब"),
+    "Tamil": ("அடுத்து இதைச் செய்யுங்கள்", "முடிந்தது என்பது"),
+    "Telugu": ("ఇప్పుడు ఇది చేయండి", "పూర్తయినట్లు"),
+}
+_SENTENCE = re.compile(r"(?<=[.!?।])\s+|\n+")
+
+
+def next_step(position: dict | None, language: str | None) -> str:
+    """The one step the saved records point to, as the Overview shows it."""
+    if not position:
+        return ""
+    head, done = _THIS.get(language or "English", _THIS["English"])
+    step = position["next"]
+    then = position["then"]
+    after = f" Then: {then[0]['title']}." if then and not language else ""
+    return (
+        f"**{head}:** {step['title']}. {step['why']} {done}: {step['done_when']}{after}"
+    )
+
+
+def _others(text: str, reply: str) -> str:
+    """What the model said to the parts of the question that code did not answer. Sentences on
+    money are left out: those figures are decided above them."""
+    asked = [
+        q
+        for q in re.split(r"[?\n]|\band\b|,", text)
+        if len(q.split()) > 2 and not (_AFFORD.search(q) or _NEXT.search(q))
+    ]
+    if "?" not in text or not asked or text.count("?") + len(asked) < 3:
+        return ""
+    kept = [
+        s
+        for s in _SENTENCE.split(reply)
+        if s.strip() and not (_AFFORD.search(s) or "₹" in s or re.search(r"\d{4}", s))
+    ]
+    return " ".join(kept)
+
+
+def whole(
+    text: str, verdict: str | None, reply: str, position: dict | None, language
+) -> str | None:
+    """A decided answer with the rest of a several-part question answered under it."""
+    if not verdict:
+        return None
+    parts = [verdict]
+    if _NEXT.search(text):
+        parts.append(next_step(position, language))
+    parts.append(_others(text, reply))
+    return "\n\n".join(p for p in parts if p)
+
+
+def _named(text: str, items: list[dict]) -> list[dict]:
+    """The items the question names, or every item with a purchase price."""
+    said = {w.rstrip("s") for w in re.findall(r"[a-z]{4,}", text.lower())}
+    named = [
+        i
+        for i in items
+        if any(w.rstrip("s") in said for w in i["name"].lower().split() if len(w) > 3)
+    ]
+    return named or items
+
+
+def rent_or_buy_saved(text: str, procurement: dict | None, language) -> str | None:
+    """The question without prices in it, answered from the saved purchase list."""
+    if not (_BUY.search(text) and _RENT.search(text)) or language or not procurement:
+        return None
+    rows = []
+    for item in procurement["items"]:
+        by = {o["kind"]: o for o in item["options"]}
+        buy = min((by[k]["upfront"] for k in ("new", "used") if k in by), default=None)
+        if buy or "rent" in by:
+            rows.append({"name": item["name"], "buy": buy, "rent": by.get("rent")})
+    if not rows:
+        return None
+    rows = sorted(_named(text, rows), key=lambda r: -(r["buy"] or 0))
+    both = [r for r in rows if r["buy"] and r["rent"] and r["rent"]["monthly"]]
+    unrented = [r for r in rows if r["buy"] and not r["rent"]][:4]
+    lines = []
+    for r in both:
+        start, month = r["rent"]["upfront"], r["rent"]["monthly"]
+        even = max(0, r["buy"] - start) / month
+        lines.append(
+            f"- {r['name']}: {rupees_text(r['buy'])} to buy, or {rupees_text(month)} a month"
+            + (f" plus {rupees_text(start)} at the start" if start else "")
+            + f". Renting costs less for about the first {math.floor(even)} months."
+        )
+    for r in unrented:
+        lines.append(
+            f"- {r['name']}: {rupees_text(r['buy'])} to buy. For a three-month trial, "
+            f"renting costs less if it is under {rupees_text(r['buy'] // 3)} a month."
+        )
+    total = sum(r["buy"] for r in rows if r["buy"])
+    if unrented:
+        names = ", ".join(r["name"] for r in unrented)
+        lead = (
+            "Rent for the trial if you can get the prices below, and buy only after people "
+            f"have paid. Buying all of this costs {rupees_text(total)}."
+        )
+        ask = (
+            f"**Still missing:** a monthly rental quote for {names}. Ask two suppliers, "
+            "then add it as a rent option in Procurement."
+        )
+    else:
+        lead = "Compare how long you are sure to need each one:"
+        ask = ""
+    note = (
+        "Repairs and resale value are not counted. Paying a workshop by the hour, or "
+        "borrowing, may avoid both."
+    )
+    return "\n\n".join(x for x in (lead, "\n".join(lines), ask, note) if x)
+
+
 def first_step(text: str, language: str | None) -> str | None:
     return _words(language)["start"] if _START.search(text) else None
 
@@ -219,4 +335,9 @@ def break_even(data: dict | None, language: str | None) -> str | None:
     if not language or (data or {}).get("asked") != "break_even":
         return None
     units = even.get("units_per_month")
-    return _words(language)["break_even"].format(units=f"{units:,}") if units else None
+    volume = even.get("volume") or "sales a month"
+    return (
+        _words(language)["break_even"].format(units=f"{units:,}", volume=volume)
+        if units
+        else None
+    )

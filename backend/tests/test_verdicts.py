@@ -24,10 +24,14 @@ def test_money_is_compared_with_the_saved_plan():
 
 
 def test_buying_and_renting_are_compared_only_with_a_frequency():
-    text = "Compare buying it for 120000 with renting at 9000 per event. 2 events a month."
+    text = (
+        "Compare buying it for 120000 with renting at 9000 per event. 2 events a month."
+    )
     said = _plain(verdicts.rent_or_buy(text, None))
     assert "Rs 18,000 a month" in said and "about 7 months" in said
-    assert verdicts.rent_or_buy("Buy for 120000 or rent at 9000 per event?", None) is None
+    assert (
+        verdicts.rent_or_buy("Buy for 120000 or rent at 9000 per event?", None) is None
+    )
 
 
 def test_first_step_and_break_even_are_said_in_the_founders_language():
@@ -54,3 +58,41 @@ def test_prices_written_before_their_words_and_unproven_claims():
         assert verdicts.claim(text, None).startswith("I won't write that")
     assert verdicts.claim("How do I get FSSAI approved?", None) is None
     assert verdicts.claim("Write a post about our soap.", None) is None
+
+
+POSITION = {
+    "next": {
+        "title": "Interview ten people",
+        "why": "Nobody has been asked.",
+        "done_when": "Ten answers are written down.",
+    },
+    "then": [{"title": "Run a stall"}],
+}
+
+
+def test_a_money_question_that_also_asks_what_to_do_gets_both_answers():
+    text = "Can I afford the café with my money, and what should I do this week?"
+    verdict = verdicts.affordability(text, FINANCE, None)
+    said = verdicts.whole(text, verdict, "You can afford it easily.", POSITION, None)
+    assert "still missing" in said and "Interview ten people" in said
+    assert "easily" not in said
+    alone = "Is my budget enough?"
+    verdict = verdicts.affordability(alone, FINANCE, None)
+    assert verdicts.whole(alone, verdict, "Yes.", POSITION, None) == verdict
+
+
+def test_renting_is_answered_from_the_saved_purchase_prices():
+    new = {"kind": "new", "upfront": 90000, "monthly": 0}
+    rent = {"kind": "rent", "upfront": 5000, "monthly": 8000}
+    plan = {
+        "items": [
+            {"name": "MIG welder", "options": [new]},
+            {"name": "Drill press", "options": [{**new, "upfront": 21000}, rent]},
+        ]
+    }
+    said = verdicts.rent_or_buy_saved("Should I rent or buy tools?", plan, None)
+    assert "MIG welder: ₹90,000 to buy" in said and "under ₹30,000 a month" in said
+    assert "rental quote for MIG welder." in said and "first 2 months" in said
+    one = verdicts.rent_or_buy_saved("Rent or buy the drill press?", plan, None)
+    assert "Drill press" in one and "MIG" not in one
+    assert verdicts.rent_or_buy_saved("Rent or buy?", {"items": []}, None) is None

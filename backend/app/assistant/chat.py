@@ -953,10 +953,30 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                     language = _script_of(turn.text)
                     if saved:
                         result = planning.finance_view(db, conversation.startup_id)
-                    edited = (
+                    decision = (
                         verdicts.rent_or_buy(turn.text, language)
+                        or verdicts.rent_or_buy_saved(
+                            turn.text,
+                            planning.procurement_view(
+                                db, conversation.startup_id
+                            ).result,
+                            language,
+                        )
                         or verdicts.affordability(
                             turn.text, result.result if saved else None, language
+                        )
+                    )
+                    edited = (
+                        verdicts.whole(
+                            turn.text,
+                            decision,
+                            "".join(reply_parts),
+                            blueprint.position(
+                                db, db.get(Startup, conversation.startup_id)
+                            )
+                            if decision
+                            else None,
+                            language,
                         )
                         # With a saved plan, the next step comes from its records.
                         or (
@@ -967,9 +987,7 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                             )
                             else verdicts.first_step(turn.text, language)
                         )
-                        or verdicts.break_even(
-                            (statement or {}).get("data"), language
-                        )
+                        or verdicts.break_even((statement or {}).get("data"), language)
                     )
                     if edited:
                         statement, decided = None, True
