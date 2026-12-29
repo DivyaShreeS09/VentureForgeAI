@@ -92,7 +92,7 @@ export default function ProductViewport({ product, selectedId, onSelect, explode
   const filled = useMemo(() => holdsParts(product), [product]);
   const visible = product.parts.filter((p) => p.step <= upToStep);
   return (
-    <Canvas shadows dpr={[1, 2]} camera={{ position: [3.4, 2.1, 3.4], fov: 40 }} gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: still }} aria-label={t("3D view of the product")} onPointerMissed={() => !(gizmo.current as { axis?: string | null } | null)?.axis && onSelect(null)}>
+    <Canvas frameloop="demand" shadows dpr={[1, 2]} camera={{ position: [3.4, 2.1, 3.4], fov: 40 }} gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: still }} aria-label={t("3D view of the product")} onPointerMissed={() => !(gizmo.current as { axis?: string | null } | null)?.axis && onSelect(null)}>
       <color attach="background" args={[stage]} />
       <Environment resolution={128}>
         {/* A photographer's set: a large soft light above, a warm strip to the side, a cool fill

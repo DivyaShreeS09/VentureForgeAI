@@ -75,10 +75,10 @@ async function create(name) {
 const titles = (guide) => guide.next_steps.map((s) => s.title).join(" | ");
 async function blueprint(id) {
   await page.goto(`${FRONT}/ventures/${id}/plan?tab=blueprint`);
-  // The parts open folded; the answers are in the first.
+  // The parts open folded; the answers are in the first. The print copy holds the same words, hidden.
   await page.getByRole("button", { name: "What you are building" }).click();
-  await page.getByText("Your direction").first().waitFor();
-  await page.getByText("Startup budget").first().waitFor();
+  await page.getByText("Your direction").filter({ visible: true }).first().waitFor();
+  await page.getByText("Startup budget").filter({ visible: true }).first().waitFor();
 }
 async function ask(id, text) {
   await page.goto(`${FRONT}/ventures/${id}/assistant`);
@@ -116,7 +116,7 @@ await step("a clinic with a place in mind and a budget range: both reach the blu
   check(clinic.guide.workspaces.includes("location"), `no location workspace: ${clinic.guide.workspaces}`);
   check(clinic.guide.next_steps[0].title === "Work out what it costs", titles(clinic.guide));
   await blueprint(clinic.id);
-  await page.getByText("Anna Nagar, Chennai").first().waitFor();
+  await page.getByText("Anna Nagar, Chennai").filter({ visible: true }).first().waitFor();
   await page.goto(`${FRONT}/ventures/${clinic.id}/plan?tab=location`);
   await page.waitForFunction(() => [...document.querySelectorAll("input")].some((i) => /Anna Nagar/.test(i.value)));
 });
@@ -137,7 +137,7 @@ await step("software sold online with an exact dollar budget: no place is asked 
   check(!saas.guide.workspaces.includes("location") && saas.guide.workspaces.includes("software"), `workspaces: ${saas.guide.workspaces}`);
   check(!/Look at the area/.test(titles(saas.guide)), titles(saas.guide));
   await blueprint(saas.id);
-  await page.getByText(/USD 12,000/).first().waitFor();
+  await page.getByText(/USD 12,000/).filter({ visible: true }).first().waitFor();
 });
 
 await step("making things, comparing two places, unsure of the budget: places compared, costs offered, no figure invented", async () => {
@@ -164,7 +164,7 @@ await step("nothing decided: 'not sure' stands alone, skipping works, and every 
   check(guide.label === null && guide.workspaces.length === 0, `assumed ${guide.label} ${guide.workspaces}`);
   check(guide.next_steps[0].title === "Explore ideas with the assistant", titles(guide));
   await blueprint(id);
-  await page.getByText("Not decided yet").first().waitFor();
+  await page.getByText("Not decided yet").filter({ visible: true }).first().waitFor();
 });
 
 await step("a half-finished draft resumes, and on a phone the keyboard alone can answer", async () => {
