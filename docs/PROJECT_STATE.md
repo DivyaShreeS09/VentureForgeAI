@@ -1,6 +1,6 @@
 # Project state
 
-What is implemented, how it was checked and what is still open. Last updated: 2026-12-27. The application is not declared production-ready; see [SECURITY.md](SECURITY.md). Decisions and fixed defects are in the [engineering record](CLEANUP_REPORT.md).
+What is implemented, how it was checked and what is still open. Last updated: 2026-12-29. The application is not declared production-ready; see [SECURITY.md](SECURITY.md). Decisions and fixed defects are in the [engineering record](CLEANUP_REPORT.md).
 
 **Statuses:** Verified (run evidence named), Implemented but unverified, Partial, Blocked, Intentionally removed. "Browser" means installed Chrome against the real backend, PostgreSQL and, where a model is involved, Ollama `qwen3:8b`. "API tests" use a scripted model. The browser journeys are in `frontend/e2e/`.
 
@@ -192,3 +192,16 @@ conditions differed, so how much of the drop at 220 objects comes from the redes
 - Pitch decks show a design picture, money charts and milestone progress.
 - Checked: related backend suites, frontend tests, build, founder journey. The full backend suite
   was not rerun after the funding change.
+
+## Final correction, state at the preview (29 Dec 2026)
+
+- Changes and their causes are in the [engineering record](CLEANUP_REPORT.md).
+- Assistant, hosted model, first run on unseen questions: set 24 passed 20 of 24 automatic checks and
+  about 14 to 15 of 24 when read; set 25 passed 10 of 16, and 16 of 16 answered the question. Replies
+  took 17 to 76 s.
+- New-account journeys through the interface: physical business, physical product and service
+  finished; digital finished except its software draft, which took longer than the test waited on the
+  local model. Research and marketplace were not completed.
+- Put off so the computer can be used for other research, and **not passed**: the full suites on
+  this build on Windows, the remaining journeys, new unseen assistant runs, role journeys, tablet and
+  keyboard sweeps, load and memory measurements, and refreshed README screenshots.
