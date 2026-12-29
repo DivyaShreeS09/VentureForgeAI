@@ -99,6 +99,30 @@ Expectations changed only with intended behaviour: Indian digit grouping, reword
 - Money questions, rent-or-buy, vague openers and requests to state unproven claims are answered by code.
 - Tests removed with the old report page covered scores and browser history (removed on purpose) and content now in the Blueprint, which has tests for the deck, roadmap, ideas and missing-information list.
 
+## Final correction, 2026-12-29
+
+Root causes, and what replaced them. Everything is on the local branch `product-refinement`; the starting point is the branch `baseline-before-final-correction`.
+
+| Defect | Root cause | Resolution |
+| --- | --- | --- |
+| "Nothing needs attention", and finished tasks read as proof | Each page judged the venture for itself, by counting records | One calculation (`analysis/position.py`) reads the saved records. Home, Overview, Blueprint, pitch deck and assistant all show it |
+| The same test suggested again after a mixed result | The next step looked only at whether payment was proven | A mixed result asks why people hesitated, and quotes the result |
+| A real problem read as people wanting the product | Any supportive test counted as interest | Tests about the problem, interest and payment are kept apart |
+| Blueprint said "no initial budget" beside ₹2,00,000 | The first answer was never compared with Finance | Finance is shown, with the first answer beside it |
+| Template growth advice for unproven ventures | Stored analysis text was always printed | Shown only once people have paid |
+| An unexplained 2% inside the margin | The fee was folded into the cost | A named line wherever the margin is shown |
+| Costs counted twice, or a price for each sale read as monthly | Amounts saved from a message were added to the same message | Sources skip facts quoted from the message; costs of one sale have their own key |
+| Assistant refused, or listed what it had not been told | Advice, comparisons and what-ifs shared one route | Money is calculated by code (`assistant/money.py`, `analysis/ledger.py`); advice is asked for a decision, a reason and a test |
+| Purchase list kept parts and sizes of an earlier design | Synchronising only added items and quantities | Removed parts are offered for removal and changed sizes are updated. Prices and words a person typed are kept |
+| The solar bench: solid block, roof through its posts, no battery | The model's boxes were drawn as given | Frames stand on legs, one roof lies across its posts with headroom, and what makes it work is listed apart from the model |
+| Every app had the same screens | One template for each kind of app | Screens are drafted for each role with their own content, empty and error states |
+| Bicycle stands drawn as cabinets | No model in the library, and a default size | A stand holding a bicycle |
+| Drafting a launch plan could drop a saved test result | A draft replaced the whole record | Results saved before there is a plan are kept |
+
+New serialized fields: position, `needs` and purchase-list prices on a product design; `bears_on`, `stance` and `kept_on` on kept sources; `goods`, `delivery` and `deposit` on purchase options; change type `remove`; `areas` on a layout; ledger `options` and `flat_or_each`. No endpoint or database revision was removed.
+
+Test expectations changed with intended behaviour: the software draft limit is 4,096 tokens (ten-screen drafts were cut off at 2,048), and purchase totals now include what makes a product work.
+
 ## Remaining limitations
 
 - Hosted model, 24 unseen questions: 24/24 on the automatic checks, 21/24 read by hand. The three failures (rent-or-buy wording, an unproven health claim, leaked model tags) were fixed and pass when re-asked, so that set is no longer unseen. It was written after the answering code and was not run on the local model.
