@@ -161,7 +161,8 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
   const apply = useCallback((next: ProductView) => {
     setView(next);
     setHistory(next.document ? begin(next.document) : null);
-    setPreviewing(false);
+    // With nothing saved yet, the suggestion is the only thing to look at.
+    setPreviewing(!next.saved && next.proposal?.status === "pending");
     setSelected(null);
     setVariantKey(null);
     setVariant(null);

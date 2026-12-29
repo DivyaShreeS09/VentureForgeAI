@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.analysis import design_product as product
 from app.analysis import design_software as software
 from app.analysis import execution
-from app.assistant.llm import ChatModel
+from app.assistant.llm import ChatModel, ModelUnavailable
 from app.models.startup import Startup
 from app.models.user import User
 from app.services import documents
@@ -36,6 +36,8 @@ class Mode:
     extra: Callable = field(default=lambda doc, db, startup_id: {})
     # Checks a model-written brief against the person's own words.
     ground: Callable = field(default=lambda brief, text: brief)
+    # What a brief left out that is worth asking for once more.
+    missing: Callable = field(default=lambda brief: [])
     # The stored document kind, when it is not design_<name>.
     kind: str = ""
 
@@ -56,6 +58,7 @@ SOFTWARE = Mode(
     apply=software.apply_operations,
     starter=software.starter,
     describe=software.describe,
+    missing=software.bare_screens,
     operation_list=software.OperationList,
     brief_prompt=(
         "Fill in a software product brief from what the person wrote. Use only what they "
@@ -76,13 +79,25 @@ SOFTWARE = Mode(
         "for one item in full, figures for totals. facts are 'Label: value' with a "
         "believable example value, most important first (a clinic patient: 'Your place: 4th "
         "in line', 'Expected wait: about 25 min', 'Now seeing: token 17'). entries are 3 to 5 "
-        "example rows 'title, detail, detail'. columns and rows make a table, cells split by "
+        "example rows 'title, detail, detail', with days such as 'Tue' and no years. columns and rows make a table, cells split by "
         "|. fields are what a person types or picks, a pick as 'Doctor: Dr Rao, Dr Iyer'; "
         "never ask for something the app already knows or decides, such as a status. actions "
         "are 1 to 3 buttons with goes_to naming another screen of the same role; a form's "
         "first action sends it. when_empty, when_it_fails and when_done are the exact words "
         "shown: what happened and what to do now. Give a form a when_done with the details "
-        "it confirms. All example values are invented placeholders; use short names like "
+        "it confirms. Never leave a status, record or figures screen without facts, a list "
+        "without entries or rows, or a form without fields.\n"
+        "Example of three screens for a bicycle repair shop. {name: My repair, role: "
+        "customer, shows: status, facts: ['Status: waiting for a brake cable', 'Ready by: "
+        "Thu, 5 pm', 'Cost so far: Rs 450'], entries: ['Mon, bike received', 'Tue, brakes "
+        "checked'], actions: [Ask a question]}. {name: Book a repair, role: customer, shows: "
+        "form, fields: ['What is wrong: Brakes, Puncture, Gears, Not sure', 'Drop-off day', "
+        "'Phone'], when_done: 'Repair booked. Bring the bike on Tuesday before 6 pm; your "
+        "job number is 214.', when_it_fails: 'That day just filled up. Pick another day.'}. "
+        "{name: Job card, role: mechanic, shows: record, facts: ['Job: 214', 'Bike: red "
+        "roadster', 'Problem: brakes', 'Promised: Thu, 5 pm'], entries: ['Tue, new cable "
+        "ordered'], actions: [Mark as ready]}.\n"
+        "All example values are invented placeholders; use short names like "
         "'Meena R.'."
     ),
     edit_prompt=(
@@ -379,20 +394,39 @@ def _close(mode: Mode, db, startup_id, user, proposal: dict, status: str) -> Non
 
 
 async def brief_from_text(mode: Mode, model: ChatModel, text: str, known: str):
-    raw = await model.complete_json(
-        [
-            {"role": "system", "content": mode.brief_prompt},
+    messages = [
+        {"role": "system", "content": mode.brief_prompt},
+        {
+            "role": "user",
+            "content": f"Confirmed facts:\n{known}\n\nRequest: {text}",
+        },
+    ]
+    brief, raw = await _brief(mode, model, messages)
+    left_out = mode.missing(brief) if brief else []
+    if left_out:
+        messages += [
+            {"role": "assistant", "content": raw},
             {
                 "role": "user",
-                "content": f"Confirmed facts:\n{known}\n\nRequest: {text}",
+                "content": "Return the whole answer again with these filled in: "
+                + "; ".join(left_out),
             },
-        ],
-        mode.brief_model.model_json_schema(),
-    )
+        ]
+        try:
+            fuller, _ = await _brief(mode, model, messages)
+        except ModelUnavailable:
+            fuller = None
+        if fuller and len(mode.missing(fuller)) < len(left_out):
+            brief = fuller
+    return mode.ground(brief, text) if brief else None
+
+
+async def _brief(mode: Mode, model: ChatModel, messages: list[dict]):
+    raw = await model.complete_json(messages, mode.brief_model.model_json_schema())
     try:
-        return mode.ground(mode.brief_model.model_validate(json.loads(raw)), text)
+        return mode.brief_model.model_validate(json.loads(raw)), raw
     except (ValueError, ValidationError):
-        return None
+        return None, raw
 
 
 async def operations_from_text(

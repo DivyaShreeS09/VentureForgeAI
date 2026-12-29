@@ -24,6 +24,13 @@ export interface DeckRecords {
   planned?: number | null;
 }
 
+/** The first screen of each kind of user, which says most about the app; else its first two. */
+function shownScreens({ screens }: SoftwareDoc) {
+  const useful = screens.filter((s) => !/sign ?(in|up)|log ?in|^welcome$/i.test(s.name));
+  const firsts = useful.filter((s, i) => s.role && useful.findIndex((x) => x.role === s.role) === i);
+  return (firsts.length > 1 ? firsts : useful).slice(0, 2);
+}
+
 export function useDeckRecords(startupId: string): DeckRecords {
   const [records, setRecords] = useState<DeckRecords>({});
   useEffect(() => {
@@ -76,7 +83,7 @@ export function DesignPicture({ records, still }: { records: DeckRecords; still:
     return (
       <Picture caption={`${t("Saved screens")}: ${software.screens.length}`}>
         <div className="flex justify-center gap-3" aria-hidden="true" style={{ pointerEvents: "none" }}>
-          {software.screens.filter((s) => !/sign|log ?in/i.test(s.name)).slice(0, 2).map((s) => (
+          {shownScreens(software).map((s) => (
             <div key={s.id} className="w-1/2 [zoom:0.55]">
               <ScreenCanvas doc={software} screen={s} device="mobile" selectedId={null} onSelect={null} go={nothing} />
             </div>

@@ -61,7 +61,8 @@ export function DesignPanel({ startupId, canWrite, switcher }: { startupId: stri
   // the person is editing.
   const apply = useCallback((next: DesignView, keepEdits = false) => {
     setView(next);
-    setPreviewing(false);
+    // With nothing saved yet, the suggestion is the only thing to look at.
+    setPreviewing(!next.saved && next.proposal?.status === "pending");
     if (keepEdits) return;
     setHistory(next.scene ? startHistory(next.scene) : null);
     setDraft(null);
@@ -324,6 +325,7 @@ export function DesignPanel({ startupId, canWrite, switcher }: { startupId: stri
                 <Versions versions={view.versions} current={view.saved?.version} disabled={!canWrite || busy || dirty} onRestore={restore} />
               </Fold>
               <p className="px-1 text-forge-1 text-forge-text-tertiary">{t("Models are drawn at the sizes you set, so their proportions may be stretched. They are not exact products.")}</p>
+              <p className="px-1 text-forge-1 text-forge-text-tertiary">{t("Checked here: overlaps, doors and walking space. Not checked: building, fire, electrical, plumbing or accessibility rules.")}</p>
               {missingModels.length > 0 && <p role="status" className="px-1 text-forge-1 text-forge-notsure">{t("Some realistic models could not be loaded, so simple shapes are shown instead")}: {missingModels.join(", ")}.</p>}
             </>
           }

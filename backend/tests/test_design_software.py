@@ -278,3 +278,30 @@ def test_every_form_confirms_what_happened_and_leads_on():
     done = next(s for s in d.screens if s.name == "Join the queue done")
     assert done.components[0].text == "You are in line"
     assert "text you" in done.components[1].text
+
+
+def test_a_bare_screen_is_asked_for_once_more():
+    import asyncio
+    import json
+
+    from app.services import design_modes
+
+    full = _clinic().model_dump()
+    thin = json.loads(json.dumps(full))
+    for screen in thin["screens"]:
+        screen.update(facts=[], entries=[], rows=[])
+
+    class Model:
+        asked = []
+
+        async def complete_json(self, messages, schema):
+            self.asked.append(messages)
+            return json.dumps(thin if len(self.asked) == 1 else full)
+
+    model = Model()
+    brief = asyncio.run(
+        design_modes.brief_from_text(design_modes.SOFTWARE, model, "A clinic queue", "")
+    )
+    assert len(model.asked) == 2
+    assert "needs facts" in model.asked[1][-1]["content"]
+    assert brief.model_dump() == full

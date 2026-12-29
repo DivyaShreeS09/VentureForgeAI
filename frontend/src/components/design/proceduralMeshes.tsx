@@ -600,6 +600,45 @@ function Machine({ o, glow }: P) {
   );
 }
 
+/** Round equipment without a model of its own, such as a potter's wheel: a base, a drum and a top. */
+function RoundMachine({ o, glow }: P) {
+  const { w, d, h } = o;
+  const r = Math.min(w, d) / 2;
+  return (
+    <group>
+      <Cyl o={o} glow={glow} pos={[0, h * 0.04, 0]} r={r * 0.8} h={h * 0.08} tone="dark" />
+      <Cyl o={o} glow={glow} pos={[0, h * 0.46, 0]} r={r} h={h * 0.76} />
+      <Cyl o={o} glow={glow} pos={[0, h * 0.92, 0]} r={r * 0.62} h={h * 0.16} tone="metal" />
+    </group>
+  );
+}
+
+/** A plain housing with a front panel, for equipment the library cannot draw. */
+function Housing({ o, glow }: P) {
+  const { w, d, h } = o;
+  return (
+    <group>
+      <Box o={o} glow={glow} pos={[0, 0.04, 0]} size={[w * 0.94, 0.08, d * 0.94]} tone="dark" />
+      <RBox o={o} glow={glow} pos={[0, h * 0.5 + 0.04, 0]} size={[w, h - 0.08, d]} r={0.03} />
+      <Box o={o} glow={glow} pos={[0, h * 0.46, d / 2 + 0.005]} size={[w * 0.74, h * 0.5, 0.01]} tone="dark" />
+      <Led pos={[w * 0.3, h * 0.86, d / 2 + 0.008]} size={[0.04, 0.02, 0.004]} color="#7fe3a3" />
+    </group>
+  );
+}
+
+function Tub({ o, glow }: P) {
+  const { w, d, h } = o;
+  const wall = 0.06;
+  return (
+    <group>
+      <Box o={o} glow={glow} pos={[0, h * 0.25, 0]} size={[w, h * 0.5, d]} />
+      {[-1, 1].map((s) => <Box key={`x${s}`} o={o} glow={glow} pos={[s * (w - wall) / 2, h * 0.75, 0]} size={[wall, h * 0.5, d]} />)}
+      {[-1, 1].map((s) => <Box key={`z${s}`} o={o} glow={glow} pos={[0, h * 0.75, s * (d - wall) / 2]} size={[w - 2 * wall, h * 0.5, wall]} />)}
+      <Cyl o={o} glow={glow} pos={[0, h + 0.12, -d / 2 + 0.04]} r={0.015} h={0.24} tone="metal" seg={12} />
+    </group>
+  );
+}
+
 function Cart({ o, glow }: P) {
   const { w, d, h } = o;
   return (
@@ -643,7 +682,7 @@ const SHAPES: Record<string, (p: P) => JSX.Element> = {
   exam_bed: ExamBed, shelf_wall: Shelving, gondola: Shelving, rack: Shelving, crate: Block, cabinet: Cabinet,
   plant: Plant, tall_plant: Plant, planter: Planter, hanging_plant: HangingPlant, menu_board: MenuBoard, window_bar: WindowBar,
   rug: Rug, pendant_light: Pendant, whiteboard: Board, fire_extinguisher: Extinguisher,
-  tool_cart: Cart, partition: Partition,
+  machine: Housing, round_machine: RoundMachine, tub: Tub, tool_cart: Cart, partition: Partition,
 };
 
 export function ProceduralMesh({ o, glow }: P) {

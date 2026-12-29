@@ -15,7 +15,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
-from app.analysis import design_layouts, design_scene, financial_model
+from app.analysis import design_layouts, design_scene, design_zones, financial_model
 from app.analysis.design_scene import Scene
 from app.assistant import memory
 from app.assistant.llm import ChatModel
@@ -63,6 +63,12 @@ class Brief(BaseModel):
     min_aisle_m: float = Field(default=0.8, ge=0.5, le=1.5)
     # Areas for guests in a cafe, bakery or restaurant.
     include: list[Area] = Field(default_factory=list, max_length=4)
+    # What this venue in particular is made of, for places no recipe covers.
+    areas: list[design_zones.Area] = Field(default_factory=list, max_length=5)
+
+    model_config = {
+        "json_schema_extra": lambda schema: schema.update(required=["venue", "areas"])
+    }
 
 
 def dimensions(brief: Brief) -> tuple[float, float] | None:
@@ -230,6 +236,47 @@ def _include(db: Session, startup_id: uuid.UUID, brief: Brief) -> list[str]:
     return list(dict.fromkeys([*brief.include, *extra]))
 
 
+# Recipes for these are too general to be any one trade's room.
+_OWN_AREAS = {"generic", "workshop", "clinic", "retail"}
+
+
+def _propose_areas(db, startup_id, user, brief: Brief, sides, instruction: str) -> dict:
+    """A room drawn from what the venue itself needs, with what was asked for and is missing."""
+    scene, info = design_zones.generate(
+        brief.areas, *sides, brief.venue, brief.min_aisle_m
+    )
+    current = current_scene(db, startup_id)
+    kept = design_layouts.keep_edited(scene, current[0]) if current else []
+    placed = [
+        design_zones.names(f"{o.label} {o.asset.replace('_', ' ')}")
+        for o in scene.objects
+    ]
+    asked = [
+        design_layouts.CATALOGUE[a].label.lower() for a in named_objects(instruction)
+    ]
+    asked += [name for _, name in unknown_objects(instruction)]
+    absent = [
+        a for a in asked if not any(design_zones.names(a) & words for words in placed)
+    ]
+    notes = [
+        info["note"],
+        f"Not in the layout, so add them yourself: {', '.join(absent)}."
+        if absent
+        else "",
+        f"Kept your own changes: {', '.join(kept)}." if kept else "",
+        "There are no prices yet; add costs from quotes or estimates.",
+    ]
+    what = "" if brief.venue == "generic" else f"{brief.venue} "
+    return store_proposal(
+        db, startup_id, user, scene, kind="layout", instruction=instruction,
+        applied=[
+            f"Laid out a {what}room of {sides[0]:g} x {sides[1]:g} m: "
+            + ", ".join(a.name for a in brief.areas)
+        ],
+        refused=[], notes=" ".join(n for n in notes if n),
+    )  # fmt: skip
+
+
 def propose_layout(
     db: Session, startup_id: uuid.UUID, user: User, brief: Brief, instruction: str
 ) -> dict:
@@ -238,6 +285,8 @@ def propose_layout(
         raise ValueError(
             "I need the size of the space: either its width and depth, or its area."
         )
+    if brief.venue in _OWN_AREAS and design_zones.describes_a_venue(brief.areas):
+        return _propose_areas(db, startup_id, user, brief, sides, instruction)
     scene, info = design_layouts.generate(
         brief.venue,
         sides[0],
@@ -362,9 +411,9 @@ _VENUE_MEANS = {
     "cafe": "drinks and light food at tables",
     "restaurant": "cooked meals at tables",
     "retail": "goods on display for sale",
-    "office": "people work at desks, also a shared workspace, studio or agency",
+    "office": "people work at desks with computers, also a shared workspace or an agency",
     "clinic": "people are examined or treated",
-    "workshop": "things are built, machined or repaired by hand",
+    "workshop": "things are made, machined or repaired by hand, also a craft or art studio",
     "classroom": "a group is taught",
     "generic": "anything else, such as a gym, gallery, lab, farm or storage",
 }
@@ -380,7 +429,27 @@ async def brief_from_text(model: ChatModel, text: str, known: str) -> Brief | No
                 "Do not invent dimensions or seat counts. venue says what people do "
                 "there: "
                 + "; ".join(f"{k} = {v}" for k, v in _VENUE_MEANS.items())
-                + ". A kitchen is true when food is prepared on site."
+                + ". A kitchen is true when food is prepared on site.\n"
+                "areas are the 2 to 5 parts this venue needs to do its work, in this trade "
+                "and no other, each at the entrance, in the middle or at the back. fittings "
+                "are the things standing there: first everything the person named, with "
+                "their count and under their words, then what the trade cannot work "
+                "without. Give real sizes in metres. against_wall is true for storage, "
+                "sinks, ovens and tall machines; seat_at_it for a station someone sits at. "
+                "looks_like is the nearest shape. Choose so that all of it fits with room "
+                "to walk: the things together cover at most a third of the floor. Never "
+                "leave out the equipment the venue is named after.\n"
+                "Example, a bicycle repair shop: areas [{name: Reception, where: entrance, "
+                "fittings: [{name: Drop-off counter, count: 1, looks_like: counter, "
+                "width_m: 1.6, depth_m: 0.6, height_m: 1.0, against_wall: false, "
+                "seat_at_it: false}]}, {name: Repair bays, where: middle, fittings: [{name: "
+                "Repair stand, count: 3, looks_like: machine, width_m: 0.7, depth_m: 1.8, "
+                "height_m: 1.4, against_wall: false, seat_at_it: false}]}, {name: Parts and "
+                "tools, where: back, fittings: [{name: Parts shelf, count: 3, looks_like: "
+                "shelf, width_m: 1.2, depth_m: 0.45, height_m: 2.0, against_wall: true, "
+                "seat_at_it: false}, {name: Tool bench, count: 1, looks_like: table, "
+                "width_m: 1.8, depth_m: 0.7, height_m: 0.9, against_wall: true, seat_at_it: "
+                "false}]}]."
             ),
         },
         {

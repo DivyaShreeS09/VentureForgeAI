@@ -165,10 +165,10 @@ export function ScreenCanvas({ doc, screen, device, selectedId, onSelect, go, on
             onDragStart={(e) => e.dataTransfer.setData("text/plain", c.id)}
             onDragOver={onDrop && ((e) => e.preventDefault())}
             onDrop={onDrop && ((e) => { e.preventDefault(); onDrop(e.dataTransfer.getData("text/plain"), c.id); })}
-            className={`min-w-0 grow-0 rounded ${editing ? "cursor-grab hover:outline hover:outline-1 hover:outline-offset-2 hover:outline-amber-600/60" : ""} ${editing && c.id === selectedId ? "!outline !outline-2 outline-offset-2 !outline-amber-600" : ""}`}
+            className={`group/piece min-w-0 grow-0 rounded ${editing ? "cursor-grab hover:outline hover:outline-1 hover:outline-offset-2 hover:outline-amber-600/60" : ""} ${editing && c.id === selectedId ? "!outline !outline-2 outline-offset-2 !outline-amber-600" : ""}`}
           >
             {editing && (
-              <button type="button" aria-label={`Select ${c.type}: ${c.text || c.items.join(", ")}`} aria-pressed={c.id === selectedId} onClick={() => onSelect(c.id)} className="mb-1 block text-[10px] uppercase tracking-wide text-slate-500 underline">{c.type}</button>
+              <button type="button" aria-label={`Select ${c.type}: ${c.text || c.items.join(", ")}`} aria-pressed={c.id === selectedId} onClick={() => onSelect(c.id)} className="mb-1 block text-[10px] uppercase tracking-wide text-slate-500 underline focus-visible:opacity-100 aria-pressed:opacity-100 group-hover/piece:opacity-100 [@media(hover:hover)]:opacity-0">{c.type}</button>
             )}
             <div onClick={editing ? () => onSelect(c.id) : undefined} role="presentation"><Piece c={c} doc={doc} go={go} editing={editing} /></div>
           </div>

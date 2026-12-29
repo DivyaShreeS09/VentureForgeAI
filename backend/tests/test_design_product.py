@@ -332,11 +332,11 @@ def test_a_drawn_solar_bench_still_lacks_what_makes_it_work():
         name="Solar charging bench",
         parts=[
             dp.Part(id="p1", name="Seat"),
-            dp.Part(id="p2", name="Battery box"),
+            dp.Part(id="p2", name="Lithium battery"),
         ],
         needs=[
             dp.Need(name="Battery", why="stores power"),
-            dp.Need(name="USB outlets"),
+            dp.Need(name="USB outlets", why="charges phones"),
         ],
     )
     state = {n["name"]: n["state"] for n in dp.needs(product, ["Charge controllers"])}
@@ -351,3 +351,42 @@ def test_a_drawn_solar_bench_still_lacks_what_makes_it_work():
 def test_a_plain_product_is_not_given_electrical_needs():
     names = {n["name"] for n in dp.needs(dp.Product(name="Water bottle"))}
     assert names == set()
+
+
+def test_a_box_for_a_battery_is_not_a_battery():
+    product = dp.Product(
+        name="Solar lamp", parts=[dp.Part(id="p1", name="Battery box")]
+    )
+    states = {n["name"]: n["state"] for n in dp.needs(product)}
+    assert states["Battery"] == "missing"
+
+
+@pytest.mark.parametrize("wide", [None, 1200])
+def test_one_roof_rests_on_all_its_posts_and_posts_stand_on_the_ground(wide):
+    def part(name, size, to, side, placement):
+        w, d, h = size
+        return dp.AssemblyPart(
+            name=name, shape="box", width=w, depth=d, height=h, bottom_diameter=None,
+            axis="upright", material="steel", attached_to=to, side=side,
+            placement=placement, count=1, tilt_forward=0, tilt_sideways=0, joint="fixed",
+        )  # fmt: skip
+
+    product = dp.starter(
+        dp.Brief(
+            names_a_physical_object=True, name="Shelter", question="",
+            stated_width=wide, stated_depth=None, stated_height=None,
+            parts=[
+                part("bench base", (1800, 500, 450), None, "top", "center"),
+                part("roof post", (60, 60, 2200), "bench base", "back", "corners"),
+                part("solar roof", (1900, 900, 40), "roof post", "top", "center"),
+            ],
+        )
+    )  # fmt: skip
+    names = [p.name for p in product.parts]
+    assert names.count("roof post") == 2 and names.count("solar roof") == 1
+    boxes = {p.id: dp.bounds(product)[p.id] for p in product.parts}
+    base, post, _, roof = (boxes[p.id] for p in product.parts)
+    assert abs(base[1][0] - post[1][0]) < 1
+    assert abs(sum(roof[0]) - sum(base[0])) < 2
+    assert dp.overall(product)[0] == pytest.approx(wide or 1900, abs=2)
+    assert not [i for i in dp.check(product) if i.code in ("overlap", "loose")]

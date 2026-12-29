@@ -191,6 +191,10 @@ CATALOGUE: dict[str, Asset] = _assets(
         False,
     ),
     A("drill_press", "Drill press", "equipment", 0.53, 0.61, 1.05, "#5d6a6e", "metal"),
+    # Plain shapes for equipment the library has no model of; the label says what it is.
+    A("machine", "Machine", "equipment", 0.8, 0.8, 1.4, "#8a9299", "metal"),
+    A("round_machine", "Round machine", "equipment", 0.7, 0.7, 0.9, "#8a9299", "metal"),
+    A("tub", "Tub", "equipment", 1.2, 0.7, 0.8, "#dfe6ea", "stone"),
     A("tool_cart", "Tool cart", "equipment", 1.2, 0.75, 0.95, "#a5433a", "metal"),
     A(
         "fire_extinguisher",
@@ -849,19 +853,10 @@ def keep_edited(new: Scene, old: Scene) -> list[str]:
     return [o.label or o.asset for o in kept]
 
 
-def generate(
-    venue: str,
-    width: float,
-    depth: float,
-    seats: int = 0,
-    kitchen: bool = True,
-    extra: list[str] | None = None,
-    min_aisle: float = 0.8,
-    height: float = 3.0,
-) -> tuple[Scene, dict]:
-    """A first layout for a venue type in a room of the given size, and a summary of it.
-
-    Unknown venue types fall back to the generic recipe and say so in the summary."""
+def empty_room(
+    venue: str, width: float, depth: float, min_aisle: float = 0.8, height: float = 3.0
+) -> Scene:
+    """The room itself: its floor, a door on the south wall and windows."""
     kind = venue if venue in RECIPES else "generic"
     room = Room(width=width, depth=depth, height=height, **FLOORS.get(kind, {}))
     scene = Scene(room=room, venue=kind, min_aisle=min_aisle)
@@ -891,6 +886,24 @@ def generate(
                 sill=0.9,
             )
         )
+    return scene
+
+
+def generate(
+    venue: str,
+    width: float,
+    depth: float,
+    seats: int = 0,
+    kitchen: bool = True,
+    extra: list[str] | None = None,
+    min_aisle: float = 0.8,
+    height: float = 3.0,
+) -> tuple[Scene, dict]:
+    """A first layout for a venue type in a room of the given size, and a summary of it.
+
+    Unknown venue types fall back to the generic recipe and say so in the summary."""
+    scene = empty_room(venue, width, depth, min_aisle, height)
+    kind = scene.venue
     if "window_bar" in (extra or []):
         # A window bar needs windows to look out of.
         for i in range(max(1, int(depth // 4))):

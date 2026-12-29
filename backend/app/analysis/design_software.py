@@ -903,6 +903,32 @@ class ScreenBrief(BaseModel):
     # A form's words once it has worked: what was done, and what happens next.
     when_done: str = Field(default="", max_length=200)
 
+    # The model has to answer every one, or it leaves out what makes a screen worth opening.
+    model_config = {
+        "json_schema_extra": lambda schema: schema.update(
+            required=list(schema["properties"])
+        )
+    }
+
+
+# What a screen is nothing without.
+_CONTENT = {
+    "status": ("facts",),
+    "figures": ("facts",),
+    "record": ("facts",),
+    "list": ("entries", "rows"),
+    "form": ("fields",),
+}
+
+
+def bare_screens(brief: "Brief") -> list[str]:
+    """Screens that show nothing of what they say they show, as things to ask for."""
+    return [
+        f"{s.name} ({s.shows}) needs {' or '.join(_CONTENT[s.shows])}"
+        for s in brief.screens
+        if not any(getattr(s, field) for field in _CONTENT[s.shows])
+    ]
+
 
 AppKind = Literal["marketplace", "booking", "dashboard", "content", "generic"]
 
@@ -1047,9 +1073,11 @@ def _named(wanted: str, among: list[Screen]) -> Screen | None:
 def _fill(doc, page: Screen, plan: ScreenBrief, record: Screen | None) -> None:
     """What a person reads and fills in on the screen, by what the screen is for."""
     _c(doc, page, "heading", text=plan.name)
-    if plan.says:
-        _c(doc, page, "text", text=plan.says)
     facts = [f for f in map(_fact, plan.facts) if all(f)]
+    if plan.shows == "status" and all(_fact(plan.says)):
+        facts.insert(0, _fact(plan.says))
+    elif plan.says:
+        _c(doc, page, "text", text=plan.says)
     if plan.shows in ("status", "figures"):
         for n, (label, value) in enumerate(facts):
             width = "full" if n == 0 and plan.shows == "status" else "half"
@@ -1057,7 +1085,8 @@ def _fill(doc, page: Screen, plan: ScreenBrief, record: Screen | None) -> None:
     else:
         for label, value in facts:
             _c(doc, page, "text", text=f"{label}: {value}", width="half")
-    if plan.columns and plan.rows:
+    # The same rows are often given both ways; the list is the one that opens a record.
+    if plan.columns and plan.rows and not plan.entries:
         _c(doc, page, "table", text="", items=plan.columns, rows=plan.rows)
     if plan.entries:
         target = record.id if record and record is not page else None
@@ -1083,6 +1112,10 @@ def _fill(doc, page: Screen, plan: ScreenBrief, record: Screen | None) -> None:
     if plan.entries or plan.rows:
         _c(doc, page, "text", text=empty, state="empty")
     _c(doc, page, "text", text=failed, state="error")
+
+
+def _upper(text: str) -> str:
+    return text[:1].upper() + text[1:]
 
 
 def _by_role(brief: Brief) -> SoftwareDoc:
@@ -1118,7 +1151,7 @@ def _by_role(brief: Brief) -> SoftwareDoc:
         if welcome:
             entry = home
             if n:  # The first role is the public; the others work with its data.
-                entry = screen(f"{role or 'Team'} sign in")
+                entry = screen(f"{_upper(role or 'team')} sign in")
                 _c(doc, entry, "heading", text=entry.name)
                 _c(doc, entry, "input", text="Email", required=True)
                 _c(doc, entry, "input", text="Password", required=True)
@@ -1171,7 +1204,7 @@ def _by_role(brief: Brief) -> SoftwareDoc:
                 doc.journeys.append(
                     Journey(
                         id=_next(doc, "journey"),
-                        name=f"{role}: {plan.name}".strip(": ")[:80],
+                        name=_upper(f"{role}: {plan.name}".strip(": "))[:80],
                         steps=[s.id for s in steps],
                     )
                 )
@@ -1193,7 +1226,9 @@ def _by_role(brief: Brief) -> SoftwareDoc:
                     doc.journeys.append(
                         Journey(
                             id=_next(doc, "journey"),
-                            name=f"{role}: open {page.name.lower()}".strip(": ")[:80],
+                            name=_upper(
+                                f"{role}: open {page.name.lower()}".strip(": ")
+                            )[:80],
                             steps=list(dict.fromkeys([home.id, source.id, page.id])),
                         )
                     )

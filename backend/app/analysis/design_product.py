@@ -138,7 +138,7 @@ class Need(BaseModel):
     where parts sit; it cannot show this."""
 
     name: str = Field(min_length=1, max_length=60)
-    why: str = Field(default="", max_length=200)
+    why: str = Field(min_length=1, max_length=200)
     # A component is bought or made; a check is something a person has to test or calculate.
     kind: Literal["component", "check"] = "component"
 
@@ -413,36 +413,41 @@ def bill(product: Product) -> dict:
 
 # ---- what it needs to work ----------------------------------------------------------------
 
-# Words in the product's or its parts' names -> what such a product cannot work without.
+# Words in the product's or its parts' names -> what such a product cannot work without, with
+# the words that show the draft already said it.
 # shortcut: a short list of common kinds; the drafting model adds what is special to the product.
-_KNOWN_NEEDS: list[tuple[str, list[tuple[str, str, str]]]] = [
+_KNOWN_NEEDS: list[tuple[str, list[tuple[str, str, str, str]]]] = [
     (r"solar|photovoltaic", [
-        ("Battery", "stores the day's charge for shade and night", "component"),
-        ("Charge controller", "stops the panel over-charging the battery", "component"),
-        ("Wiring and connectors", "carries power from panel to battery to outlets", "component"),
-        ("Fuse or circuit protection", "cuts the power if a wire is damaged", "component"),
-        ("Energy balance", "does a day of sun cover a day of use?", "check"),
+        ("Battery", "Stores the day's charge for shade and night.", "component", "batter"),
+        ("Charge controller", "Stops the panel over-charging the battery.", "component", "controller"),
+        ("Wiring and connectors", "Carries power from the panel to the battery and outlets.", "component", "wir|cabl|connector"),
+        ("Fuse or circuit protection", "Cuts the power if a wire is damaged.", "component", "fuse|breaker|protection"),
+        ("Energy balance", "Does a day of sun cover a day of use?", "check", "energy|output|runtime"),
     ]),
     (r"charg|usb|socket|outlet", [
-        ("Voltage regulator", "gives devices the steady voltage they expect", "component"),
-        ("Electrical safety", "a qualified person tests it, wet and dry", "check"),
+        ("Voltage regulator", "Gives devices the steady voltage they expect.", "component", "regulator|converter"),
+        ("Electrical safety", "A qualified person tests it, wet and dry.", "check", "electric|shock|continuity"),
     ]),
     (r"\blamp|\blight\b|\blantern|\bled\b", [
-        ("Power supply", "feeds the light", "component"),
-        ("Heat", "does it stay cool enough to touch?", "check"),
+        ("Power supply", "Feeds the light.", "component", "power|batter"),
+        ("Heat", "Does it stay cool enough to touch?", "check", "heat|temperature|thermal"),
     ]),
     (r"motor|pump|\bfan\b|robot|drone", [
-        ("Power supply", "runs the motor", "component"),
-        ("Motor controller", "starts, stops and protects the motor", "component"),
+        ("Power supply", "Runs the motor.", "component", "power|batter"),
+        ("Motor controller", "Starts, stops and protects the motor.", "component", "controller|driver"),
     ]),
     (r"bench|chair|stool|seat|shelf|table|\bdesk\b|\bbed\b", [
-        ("Load strength", "how much weight can it carry with a margin?", "check"),
-        ("Stability", "does it tip when used at one edge?", "check"),
+        ("Load strength", "How much weight can it carry, with a margin?", "check", "load|weight|strength"),
+        ("Stability", "Does it tip when used at one edge?", "check", "stab|tip|wind"),
     ]),
-    (r"solar|outdoor|garden|street|\bpark\b", [
-        ("Weather sealing", "keeps rain and dust out of joints and electrics", "check"),
+    (r"solar|outdoor|garden|street|\bpark\b|\bstop\b", [
+        ("Weather sealing", "Keeps rain and dust out of joints and electrics.", "check", "weather|water|ingress|rain|seal"),
     ]),
 ]  # fmt: skip
+# A part that holds or covers something is not the thing itself.
+_HOLDER = re.compile(
+    r"\b(box|case|casing|housing|compartment|cover|holder|tray)$", re.I
+)
 # Words too common to show that a part is the thing needed.
 _WEAK = {"and", "or", "the", "a", "of", "for", "power", "supply", "unit", "system"}
 
@@ -459,8 +464,14 @@ def needs(product: Product, bought: Iterable[str] = ()) -> list[dict]:
     wanted = list(product.needs)
     for pattern, known in _KNOWN_NEEDS:
         if re.search(pattern, named):
-            wanted += [Need(name=n, why=w, kind=k) for n, w, k in known]
-    parts, items = [p.name for p in product.parts], list(bought)
+            said = " ".join(n.name for n in wanted).casefold()
+            wanted += [
+                Need(name=n, why=w, kind=k)
+                for n, w, k, same in known
+                if not re.search(same, said)
+            ]
+    parts = [p.name for p in product.parts if not _HOLDER.search(p.name.strip())]
+    items = list(bought)
     rows: list[dict] = []
     for need in wanted:
         words = _words(need.name)
@@ -788,7 +799,13 @@ def starter(brief: Brief) -> Product:
             or "This does not describe a physical product I can build from simple shapes. "
             "Say what the product is, its main parts and rough sizes."
         )
-    product = Product(name=brief.name, needs=brief.needs)
+    product = Product(
+        name=brief.name,
+        needs=[
+            n.model_copy(update={"name": _sentence(n.name), "why": _sentence(n.why)})
+            for n in brief.needs
+        ],
+    )
     made: dict[str, list[Part]] = {}  # proposed name -> every copy built from it
     waiting = list(brief.parts)
     assumed: set[str] = set()  # parts whose parent code had to choose
@@ -951,7 +968,8 @@ def _stand_beside_posts(product: Product) -> list[Part]:
     return standing
 
 
-_POST = re.compile(r"(column|mast|pillar|pole|post|stem|leg|legs)$", re.I)
+_POST = re.compile(r"(column|mast|pillar|pole|post|support|stem|leg|legs)$", re.I)
+_SHEET = re.compile(r"\b(panel|roof|canopy|board|shelf|top)$", re.I)
 _VESSEL = re.compile(r"\b(pot|planter|bowl|bucket)$", re.I)
 _TRAY = re.compile(r"\btray$", re.I)
 _GREENERY = re.compile(r"\b(plants?|foliage|herbs?|seedlings?|leaves|greenery)$", re.I)
@@ -963,14 +981,45 @@ def _readable(name: str) -> str:
     return words[:1].upper() + words[1:] if "_" in name else name
 
 
+def _sentence(text: str) -> str:
+    text = _readable(text)
+    return text[:1].upper() + text[1:]
+
+
 def _is_open_vessel(name: str) -> bool:
     return any(word in name.casefold() for word in ("shade", "cup", "bowl", "funnel"))
+
+
+def _spanned(product: Product, parents: list, spec: AssemblyPart) -> list[float] | None:
+    """Where one roof or top sits across several posts, measured from the first post; None
+    when each post carries its own copy."""
+    if len(parents) < 2 or spec.side != "top" or len(_slides(spec)) > 1:
+        return None
+    boxes = bounds(product)
+    centres = [[sum(boxes[p.id][k]) / 2 for k in (0, 2)] for p in parents]
+    gaps = [max(c[k] for c in centres) - min(c[k] for c in centres) for k in (0, 1)]
+    if not any(gaps) or spec.width < gaps[0] or spec.depth < gaps[1]:
+        return None
+    x, z = (sum(c[k] for c in centres) / len(centres) - centres[0][k] for k in (0, 1))
+    return [round(x, 1), 0.0, round(z, 1)]
+
+
+def _lift(product: Product, parent: Part, spec: AssemblyPart) -> float:
+    """How far to raise an upright part fixed to the side of a shorter one, so that both
+    stand on the same level instead of the taller going through the floor."""
+    if spec.side in ("top", "bottom", "inside") or spec.axis != "upright":
+        return 0.0
+    if spec.tilt_forward or spec.tilt_sideways or not _POST.search(spec.name):
+        return 0.0
+    return round(max(0.0, (spec.height - sizes(product, parent)[2]) / 2), 1)
 
 
 def _copies(product: Product, spec: AssemblyPart, made: dict, step: int) -> list[Part]:
     """Add the parts one proposed kind stands for: its pattern, on every copy of its parent."""
     added = []
     shape, width = spec.shape, spec.width
+    if shape == "tray" and _SHEET.search(_readable(spec.name)):
+        shape = "box"  # a tray is round; a panel or roof is a flat rectangle
     depth = spec.depth if shape == "box" else width
     if _GREENERY.search(_readable(spec.name)):
         # Leaves, not a ball; one plant fills a pot that has no room for a row of them.
@@ -987,8 +1036,14 @@ def _copies(product: Product, spec: AssemblyPart, made: dict, step: int) -> list
     elif shape == "cone" and _is_open_vessel(spec.name):
         # The model often draws a shade or cup as a pointed cone; these are truncated.
         shape, width, depth = "cylinder", spec.width * 0.4, spec.width
-    for parent in made.get((spec.attached_to or "").casefold(), [None]):
-        for slide in _slides(spec) if parent else [(0, 0)]:
+    parents = made.get((spec.attached_to or "").casefold(), [None])
+    middle = _spanned(product, parents, spec)
+    for parent in parents[:1] if middle else parents:
+        slides = _slides(spec) if parent else [(0, 0)]
+        lift = _lift(product, parent, spec) if parent else 0.0
+        if lift:  # it runs past the whole face, so there is no upper and lower copy
+            slides = list(dict.fromkeys((across, 0) for across, _ in slides))
+        for slide in slides:
             if len(product.parts) >= 200:
                 raise ValueError("The suggestion has too many parts. Ask for fewer.")
             part = Part(
@@ -1009,6 +1064,7 @@ def _copies(product: Product, spec: AssemblyPart, made: dict, step: int) -> list
                 part.parent, part.side = parent.id, spec.side
                 part.slide, part.joint = list(slide), spec.joint
                 part.explode = _outward(spec.side, step - 1)
+                part.at = middle or [0.0, lift, 0.0]
             product.parts.append(part)
             added.append(part)
     return added
@@ -1042,6 +1098,8 @@ def _fit_stated_sizes(product: Product, brief: Brief) -> None:
             for part in product.parts:
                 for k in _sizes_along(part, axis):
                     part.size[k] = max(1.0, round(part.size[k] * ratio, 1))
+                across = (0, 2, 1)[axis]  # a roof's offset to the middle of its posts
+                part.at[across] = round(part.at[across] * ratio, 1)
 
 
 def _name_overall_sizes(product: Product) -> None:

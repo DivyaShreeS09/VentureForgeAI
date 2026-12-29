@@ -104,7 +104,8 @@ export function SoftwareStudio({ startupId, canWrite, switcher }: { startupId: s
   const apply = useCallback((next: SoftwareView) => {
     setView(next);
     setHistory(next.document ? begin(next.document) : null);
-    setPreviewing(false);
+    // With nothing saved yet, the suggestion is the only thing to look at.
+    setPreviewing(!next.saved && next.proposal?.status === "pending");
     setSelected(null);
     setScreenId((id) => (next.document?.screens.some((s) => s.id === id) ? id : (next.document?.start ?? next.document?.screens[0]?.id ?? null)));
   }, []);
