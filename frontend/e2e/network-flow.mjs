@@ -120,6 +120,10 @@ const go = async (p, tab) => {
   if (tab) await p.getByRole("tab", { name: tab, exact: true }).click();
 };
 
+// Other accounts may have rows of their own: this run must only leave no more than it found.
+const networkRows = () => ["network_requests", "network_listings"].map((t) => sql(`select count(*) from ${t}`)).join();
+const networkRowsBefore = networkRows();
+
 await step("founder signs up and has a venture", async () => {
   await register(page, `founder-${run}@example.com`, "Fiona Founder");
   const v = await api(page, "POST", "/startups", { name: `Cafe ${run}`, description: "A small neighbourhood cafe serving coffee and snacks" });
@@ -280,7 +284,7 @@ await step("execution: start blank, add a task and an actual month, save, reload
   await page.goto(`${FRONT}/ventures/${ids.cafe}/plan`);
   await openPlace(page, "Launch plan");
   await page.getByRole("button", { name: "Start blank" }).click();
-  await page.getByText("0/0").waitFor();
+  await page.getByText("Start with one task").waitFor(); // an empty plan offers a first task, not a 0/0 count
   await page.getByRole("button", { name: /^Add task/ }).click();
   await page.getByLabel("Task", { exact: true }).fill("Sign the lease");
   await page.getByLabel("Due").fill("2027-01-31");
@@ -338,7 +342,7 @@ await step("clean up the temporary accounts", async () => {
     await user.page.waitForURL(`${FRONT}/`);
     check(sql(`select count(*) from users where email = '${email}'`) === "0", `${email} still exists`);
   }
-  check(sql("select count(*) from network_requests") === "0" && sql("select count(*) from network_listings") === "0", "network rows remain");
+  check(networkRows() === networkRowsBefore, "network rows remain");
 });
 
 await browser.close();
