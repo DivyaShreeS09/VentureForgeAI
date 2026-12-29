@@ -361,3 +361,37 @@ def test_suggestions_from_a_description_come_only_from_fixed_keywords():
     assert all(v == [] for v in digital.values())  # not a place-based business
     unknown = categories.suggest_roles("Interplanetary freight brokerage")
     assert all(v == [] for v in unknown.values())
+
+
+def test_a_busy_map_service_is_replaced_by_place_search(db_session, use_map):
+    """From an audit: the search ended at "at capacity" with nothing else to try."""
+    row = {
+        "osm_type": "node", "osm_id": 9, "lat": "13.0005", "lon": "80.2005",
+        "category": "amenity", "type": "cafe", "name": "Kaapi House",
+        "extratags": {"opening_hours": "Mo-Su 07:00-22:00", "phone": "123"},
+    }  # fmt: skip
+    far = {**row, "osm_id": 10, "lat": "13.0089", "lon": "80.2089"}  # corner of the box
+    seen = use_map(nominatim=[row, far], overpass=lambda r: httpx.Response(504))
+    found = geo.places_around(db_session, 13.0, 80.2, 1000, ["cafe"])
+    assert [e.name for e in found.elements] == ["Kaapi House"]
+    assert found.by_place_search and found.truncated and not found.not_searched
+    assert "phone" not in found.elements[0].tags
+    asked = len(seen.of("nominatim"))
+    geo.places_around(db_session, 13.0, 80.2, 1000, ["cafe"])
+    assert len(seen.of("nominatim")) == asked  # answered from the cache
+
+
+def test_the_second_choice_says_which_kinds_it_did_not_look_for(db_session, use_map):
+    row = {"osm_type": "node", "osm_id": 9, "lat": "13.0", "lon": "80.2",
+           "category": "amenity", "type": "cafe", "name": "Kaapi House"}  # fmt: skip
+    use_map(nominatim=[row], overpass=lambda r: httpx.Response(504))
+    kinds = ["cafe", *(c for c in categories.CATEGORIES if c != "cafe")]
+    found = geo.places_around(db_session, 13.0, 80.2, 1000, kinds)
+    assert "cafe" not in found.not_searched and found.not_searched
+
+
+def test_an_empty_second_choice_is_not_reported_as_an_empty_area(db_session, use_map):
+    use_map(nominatim=[], overpass=lambda r: httpx.Response(504))
+    with pytest.raises(GeoError) as caught:
+        geo.places_around(db_session, 13.0, 80.2, 1000, ["cafe"])
+    assert "capacity" in caught.value.message

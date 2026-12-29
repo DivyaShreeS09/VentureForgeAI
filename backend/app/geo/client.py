@@ -127,6 +127,10 @@ class PlacesResult(BaseModel):
     attribution: str = ATTRIBUTION
     offline: bool = False  # answered from the imported extract
     listings_only: bool = False  # the map service failed; only stored listings are here
+    # The map service failed and place search answered instead: at most 40 of each kind, and
+    # these kinds were not looked for at all.
+    by_place_search: bool = False
+    not_searched: list[str] = Field(default_factory=list)
 
 
 # --- plumbing ---------------------------------------------------------------------------------
@@ -498,7 +502,21 @@ def places_around(
                     attribution=dataset.attribution,
                     listings_only=True,
                 )
-            raise
+            if exc.kind in ("bad_request", "disabled"):
+                raise
+            try:
+                rows, left_out, when = _search_by_kind(
+                    db, lat, lon, radius, category_ids
+                )
+            except GeoError:
+                raise exc from None  # report the first choice's reason
+            if not rows:  # an empty second choice does not show that nothing is there
+                raise
+            found = result({"elements": rows}, when)
+            found.source = "Nominatim place search"
+            found.truncated = True
+            found.by_place_search, found.not_searched = True, left_out
+            return found
         when = source_cache.save(
             db,
             key,
@@ -507,6 +525,74 @@ def places_around(
             timedelta(hours=settings.geo_places_ttl_hours),
         )
         return result(data, when)
+
+
+# One request a second is the service's rule, so a person waits at most this many seconds.
+_MOST_KINDS = 8
+
+
+def _search_by_kind(
+    db: Session, lat: float, lon: float, radius: int, category_ids: list[str]
+) -> tuple[list[dict], list[str], datetime]:
+    """(places, categories not looked for, when) from place search, one kind of place at a
+    time, for when the map service itself is down."""
+    kinds: list[tuple[str, str]] = []
+    left_out = []
+    for cid in category_ids:
+        new = [pair for pair in categories.osm_tags(cid) if pair not in kinds]
+        if len(kinds) + len(new) > _MOST_KINDS:
+            left_out.append(cid)
+        else:
+            kinds += new
+    high = radius / 111_320
+    wide = high / max(0.1, math.cos(math.radians(lat)))
+    box = f"{lon - wide:.5f},{lat + high:.5f},{lon + wide:.5f},{lat - high:.5f}"
+    rows: dict[str, dict] = {}
+    when = None
+    for k, v in kinds:
+        params = {
+            "q": f"[{k}={v}]", "format": "jsonv2", "limit": "40", "bounded": "1",
+            "viewbox": box, "extratags": "1", "addressdetails": "0",
+        }  # fmt: skip
+        key = source_cache.cache_key("nominatim", params)
+        entry, fresh = source_cache.load(db, key)
+        if entry and fresh:
+            found, at = entry.payload["rows"], entry.fetched_at
+        else:
+            with source_cache.guarded("nominatim", "Place search"):
+                found = _slim({"elements": _as_elements(_fetch_nominatim(params))})
+            found = found["elements"]
+            ttl = timedelta(hours=settings.geo_places_ttl_hours)
+            at = source_cache.save(db, key, "nominatim", {"rows": found}, ttl)
+        rows |= {f"{row['type']}/{row['id']}": row for row in found}
+        when = min(when or at, at)
+    near = [
+        r for r in rows.values() if distance_m(lat, lon, r["lat"], r["lon"]) <= radius
+    ]
+    return near, left_out, when
+
+
+def _as_elements(rows: list[dict]) -> list[dict]:
+    """Place-search rows in the shape the map service uses."""
+    found = []
+    for row in rows:
+        try:
+            found.append(
+                {
+                    "type": row["osm_type"],
+                    "id": row["osm_id"],
+                    "lat": float(row["lat"]),
+                    "lon": float(row["lon"]),
+                    "tags": {
+                        **(row.get("extratags") or {}),
+                        row["category"]: row["type"],
+                        "name": row.get("name") or "",
+                    },
+                }
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
+    return found
 
 
 def _slim(data: dict) -> dict:
