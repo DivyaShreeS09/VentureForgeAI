@@ -451,6 +451,7 @@ _KNOWN_NEEDS: list[tuple[str, list[tuple[str, str, str, str]]]] = [
 _HOLDER = re.compile(
     r"\b(box|case|casing|housing|compartment|cover|holder|tray)$", re.I
 )
+_TRIAL = re.compile(r"\b(test|tests|testing|check|inspection)$", re.I)
 # Words too common to show that a part is the thing needed.
 _WEAK = {"and", "or", "the", "a", "of", "for", "power", "supply", "unit", "system"}
 
@@ -482,6 +483,8 @@ def needs(
     items = list(bought)
     rows: list[dict] = []
     for need in wanted:
+        if _TRIAL.search(need.name):  # the model files "Load test" as something to buy
+            need = need.model_copy(update={"kind": "check"})
         words = _words(need.name)
         if any(words and words <= _words(r["name"]) for r in rows):
             continue
@@ -1087,8 +1090,16 @@ def _readable(name: str) -> str:
 
 
 def _sentence(text: str) -> str:
-    text = _readable(text)
+    text = re.sub(r"\b(usb|led)\b", lambda m: m[0].upper(), _readable(text), flags=re.I)
     return text[:1].upper() + text[1:]
+
+
+def draft(brief: Brief) -> Product:
+    """The starter with its part names written as headings, ready for a person to read."""
+    product = starter(brief)
+    for part in product.parts:
+        part.name = _sentence(part.name)
+    return product
 
 
 def _is_open_vessel(name: str) -> bool:

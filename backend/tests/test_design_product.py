@@ -400,6 +400,14 @@ def test_what_the_product_is_for_adds_needs_nobody_drew():
     assert "Charging sockets" in full - plain
 
 
+def test_a_test_is_done_not_bought():
+    product = dp.Product(
+        name="Bench", needs=[dp.Need(name="Load test", why="It holds", kind="component")]
+    )
+    state = {n["name"]: n["state"] for n in dp.needs(product)}
+    assert state["Load test"] == "to_test"
+
+
 @pytest.mark.parametrize("posts", [False, True])
 def test_a_roof_over_a_seat_stands_on_posts_with_headroom(posts):
     def part(name, size, to, side, placement="center"):
