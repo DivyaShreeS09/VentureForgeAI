@@ -1225,6 +1225,12 @@ def test_a_plain_statement_of_money_is_saved_even_when_the_model_returns_nothing
             "20000",
             [("price_inr", "20000")],
         ),
+        (
+            "My cost per shop is 40 a month.",
+            "My cost per shop is 40 a month",
+            "40",
+            [("cost_per_sale_inr", "40")],
+        ),
         # All the monthly costs together are not the rent.
         (
             "My monthly costs are 24,000.",
