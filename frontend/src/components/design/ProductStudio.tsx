@@ -402,15 +402,15 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
           }
           footer={<IssueList issues={issues} />}
         >
-          <div className="absolute inset-0" data-testid="product-view">
+          <div className="absolute inset-0 max-sm:relative max-sm:inset-auto max-sm:min-h-0 max-sm:flex-1" data-testid="product-view">
             <Safe3D onFail={() => setHasWebgl(false)} fallback={<ProductDrawing product={product} explode={explode} upToStep={step} selectedId={selected} turnable />}>
               <Suspense fallback={<p className="p-4 text-forge-text-tertiary">{t("Loading the 3D view…")}</p>}>
                 <ProductViewport product={product} selectedId={selected} onSelect={setSelected} explode={explode} upToStep={step} tool={readOnly ? null : tool} onEdit={(id, c) => change((p) => updatePart(p, id, { ...c, placement_assumed: false }))} />
               </Suspense>
             </Safe3D>
-            {!hasWebgl && <p className="absolute left-2 top-16 rounded-forge-sm bg-forge-surface-1 px-3 py-1 text-forge-1 text-forge-notsure">{t("This browser cannot draw 3D, so a drawing is shown. Pick parts from the list; sizes, parts and the bill all still work.")}</p>}
+            {!hasWebgl && <p className="absolute left-2 top-16 max-sm:top-2 rounded-forge-sm bg-forge-surface-1 px-3 py-1 text-forge-1 text-forge-notsure">{t("This browser cannot draw 3D, so a drawing is shown. Pick parts from the list; sizes, parts and the bill all still work.")}</p>}
           </div>
-          <div className="metal-bar absolute left-2 top-2 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-1 rounded-forge-md border border-forge-surface-border p-1">
+          <div className="metal-bar absolute left-2 top-2 flex max-w-[calc(100%-1rem)] max-sm:static max-sm:order-first max-sm:m-2 flex-wrap items-center gap-1 rounded-forge-md border border-forge-surface-border p-1">
             {!readOnly && hasWebgl && (
               <div role="group" aria-label={t("Handles")} className="flex">
                 {([["translate", "Move"], ["rotate", "Turn"], ["scale", "Resize"]] as const).map(([id, name]) => (

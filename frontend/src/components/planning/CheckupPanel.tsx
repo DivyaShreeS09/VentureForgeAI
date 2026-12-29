@@ -56,7 +56,7 @@ export function CheckupPanel({ startupId, onOpen }: { startupId: string; onOpen:
       {position && act && p && (
         <>
           <Stages position={position} onOpen={onOpen} />
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-5 break-words lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
             <section aria-labelledby="next-heading" className="rounded-forge-xl border border-forge-accent/60 bg-forge-accent/[.07] p-6 sm:p-7">
               <h3 id="next-heading" className="text-forge-1 font-semibold text-forge-accent">{t("Do this now")}</h3>
               <p className="mt-1.5 text-balance text-forge-5 font-bold leading-snug tracking-tight text-forge-text">{t(act.title)}</p>
@@ -91,7 +91,7 @@ export function CheckupPanel({ startupId, onOpen }: { startupId: string; onOpen:
               {p.tasks_done > 0 && p.outcomes === 0 && <p className="mt-2 text-forge-1 text-forge-text-secondary">{t("Work is moving, but nothing has been learned on paper yet.")}</p>}
             </Panel>
           </div>
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-5 break-words lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
             <Panel title={t("Still open")}><Unresolved position={position} onOpen={onOpen} /></Panel>
             {position.alternatives.length > 0 && <Panel title={t("Other ways to go about it")}><Alternatives position={position} /></Panel>}
           </div>

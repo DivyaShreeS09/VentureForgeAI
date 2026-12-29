@@ -332,10 +332,10 @@ export function DesignPanel({ startupId, canWrite, switcher }: { startupId: stri
             aria-label={t("Design view. Select an object, then use arrow keys to move, R to rotate, plus or minus to resize, D to duplicate, Delete to remove.")}
             role="application"
             data-testid="design-view"
-            className="absolute inset-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-forge-accent"
+            className="absolute inset-0 max-sm:relative max-sm:inset-auto max-sm:min-h-0 max-sm:flex-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-forge-accent"
           >
             {mode === "plan" ? (
-              <div className={`h-full bg-[#efece6] ${hasWebgl ? "pt-14" : "pt-28"}`}><FloorPlan {...viewProps} /></div>
+              <div className={`h-full bg-[#efece6] ${hasWebgl ? "sm:pt-14" : "sm:pt-28"}`}><FloorPlan {...viewProps} /></div>
             ) : (
               <Safe3D fallback={<FloorPlan {...viewProps} />} onFail={() => { setHasWebgl(false); setMode("plan"); setMeasuring(false); }}>
                 <Suspense fallback={<p className="p-4 pt-20 text-forge-text-tertiary">{t("Loading the 3D view…")}</p>}>
@@ -344,7 +344,7 @@ export function DesignPanel({ startupId, canWrite, switcher }: { startupId: stri
               </Safe3D>
             )}
           </div>
-          <div className="metal-bar absolute left-2 top-2 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-1 rounded-forge-md border border-forge-surface-border p-1">
+          <div className="metal-bar absolute left-2 top-2 flex max-w-[calc(100%-1rem)] max-sm:static max-sm:order-first max-sm:m-2 flex-wrap items-center gap-1 rounded-forge-md border border-forge-surface-border p-1">
             <div role="group" aria-label={t("View")} className="flex flex-wrap">
               {VIEWS.map(([id, label]) => (
                 <button key={id} type="button" aria-pressed={mode === id} disabled={id !== "plan" && !hasWebgl} onClick={() => { setMode(id); if (id === "walk") setSelectedId(null); }}
@@ -363,7 +363,7 @@ export function DesignPanel({ startupId, canWrite, switcher }: { startupId: stri
               </select>
             </label>
           </div>
-          {!hasWebgl && <p className="absolute left-2 top-16 rounded-forge-sm bg-forge-surface-1 px-3 py-1 text-forge-1 text-forge-notsure">{t("This browser cannot draw 3D, so the floor plan is shown. You can still select, move, resize, check and price everything here.")}</p>}
+          {!hasWebgl && <p className="absolute left-2 top-16 max-sm:static max-sm:order-first max-sm:mx-2 rounded-forge-sm bg-forge-surface-1 px-3 py-1 text-forge-1 text-forge-notsure">{t("This browser cannot draw 3D, so the floor plan is shown. You can still select, move, resize, check and price everything here.")}</p>}
           {selected && mode !== "walk" && (
             <div role="group" aria-label={t("Selected object")} className="metal-bar absolute inset-x-0 bottom-2 mx-auto flex w-fit max-w-[calc(100%-1rem)] flex-wrap items-center justify-center gap-1 rounded-forge-md border border-forge-surface-border p-1">
               <span className="px-3 text-forge-1 text-forge-text"><strong className="font-semibold">{selected.label || selected.asset}</strong> · {selected.w.toFixed(2)} × {selected.d.toFixed(2)} × {selected.h.toFixed(2)} m · {selected.rotation}°</span>
