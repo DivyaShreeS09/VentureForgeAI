@@ -18,7 +18,7 @@ async function savedKind(startupId: string): Promise<Kind> {
   if (has(product)) return "product";
   // Nothing drawn yet: open the studio that fits the venture.
   const guide = await api.getGuide(startupId).catch(() => null);
-  const kinds = ["space", "product", "software"] as const;
+  const kinds = ["product", "space", "software"] as const;
   return kinds.find((k) => guide?.next_steps.some((s) => s.to.endsWith(`studio=${k}`))) ?? kinds.find((k) => guide?.workspaces.includes(k)) ?? "space";
 }
 
