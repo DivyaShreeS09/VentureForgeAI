@@ -55,6 +55,9 @@ export function useDeckRecords(startupId: string): DeckRecords {
 /** Who would pay, as recorded: the first page of the Blueprint names them on screen and on paper. */
 export const customersOf = (doc: BlueprintDocument) => doc.sections.flatMap((s) => s.blocks).find((b) => b.title === "Who it is for")?.statements.slice(0, 2) ?? [];
 
+/** What the first page still has to say: demand and money have panels of their own. */
+export const risksOf = (position: Position) => position.unresolved.filter((x) => !["demand", "money"].includes(x.key));
+
 /** Each saved design by itself, to be pictured one after another. */
 export const designsOf = ({ scene, product, software }: DeckRecords): DeckRecords[] => [{ scene }, { product }, { software }].filter((one) => Object.values(one)[0]);
 
@@ -95,8 +98,9 @@ const PLATFORM: Record<SoftwareDoc["platform"], [string, number]> = {
   both: ["Made for a computer and a phone", 0.42],
 };
 
-/** `whole` draws every chosen screen, for a page that can grow; a slide cannot. */
-export function DesignPicture({ records, still, whole }: { records: DeckRecords; still: string; whole?: boolean }) {
+/** `whole` draws every chosen screen, for a page that can grow; a slide cannot. `small` fits them
+ * into a summary. */
+export function DesignPicture({ records, still, whole, small }: { records: DeckRecords; still: string; whole?: boolean; small?: boolean }) {
   const { t } = useLanguage();
   const { scene, software, product } = records;
   if (scene) {
@@ -120,7 +124,7 @@ export function DesignPicture({ records, still, whole }: { records: DeckRecords;
           {rows.map((row) => (
             <div key={row[0]?.[0].id} className="flex break-inside-avoid items-start justify-center gap-3">
               {row.map(([s, device]) => (
-                <div key={s.id + device} className={phones ? "w-1/2" : device === "mobile" ? "shrink-0" : "min-w-0 flex-1"} style={{ zoom }}>
+                <div key={s.id + device} className={phones ? "w-1/2" : device === "mobile" ? "shrink-0" : "min-w-0 flex-1"} style={{ zoom: small ? zoom * 0.5 : zoom }}>
                   <ScreenCanvas doc={software} screen={s} device={device} selectedId={null} onSelect={null} go={nothing} />
                 </div>
               ))}

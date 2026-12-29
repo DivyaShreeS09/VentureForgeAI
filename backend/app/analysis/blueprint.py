@@ -339,7 +339,7 @@ def _support(r: dict) -> dict:
         say(
             f"{e.hypothesis}",
             "user",
-            f"Result: {e.result}"
+            (f"Result: {e.result.rstrip('. ')}." if e.result else "")
             + (f" You judged that this {_LEARNED[e.learned]}." if e.learned else "")
             + (f" Decision: {e.decision}." if e.decision else ""),
         )

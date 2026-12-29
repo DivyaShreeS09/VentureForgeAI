@@ -6,7 +6,7 @@ import type { SoftwareDoc } from "../../types/software";
 import { NEED_STATE } from "../design/SidePanels";
 import { BASES, BasisTag } from "./BasisTag";
 import { CashChart } from "./CashChart";
-import { DesignPicture, customersOf, designsOf, type DeckRecords } from "./DeckVisuals";
+import { DesignPicture, customersOf, designsOf, risksOf, type DeckRecords } from "./DeckVisuals";
 import { DemandLadder, MoneyBars } from "./Position";
 import { UnitBreakdown, Workings } from "./Workings";
 import { inr, shortDate } from "./ui";
@@ -15,9 +15,10 @@ const SOURCE = { quote: "Supplier quote", estimate: "Your estimate", user_entere
 /** Parts the first page, the money pages or the plan table already show in full. */
 const ELSEWHERE = ["The idea", "Money", "What a sale leaves", "Things to buy or rent", "Needs attention", "Do next", "Held up", "Other ways to go about it", "Designs", "How it could start"];
 
-function Part({ title, children, fresh }: { title: string; children: ReactNode; fresh?: boolean }) {
+/** `whole` keeps a short part, heading and all, on one page. */
+function Part({ title, children, fresh, whole }: { title: string; children: ReactNode; fresh?: boolean; whole?: boolean }) {
   return (
-    <section className={`mt-7 ${fresh ? "break-before-page !mt-0" : ""}`}>
+    <section className={`mt-7 ${fresh ? "break-before-page !mt-0" : ""} ${whole ? "break-inside-avoid" : ""}`}>
       <h2 className="mb-3 break-after-avoid border-b-2 border-forge-accent pb-1.5 text-[17pt] font-bold tracking-tight">{title}</h2>
       {children}
     </section>
@@ -42,11 +43,12 @@ function Costs({ title, lines, total }: { title: string; lines: NonNullable<Fina
   );
 }
 
-function Prose({ block }: { block: BlueprintBlock }) {
+/** One block alone may run on into the second column. */
+function Prose({ block, alone }: { block: BlueprintBlock; alone: boolean }) {
   const { t } = useLanguage();
   const same = block.statements.every((s) => s.basis === block.statements[0].basis);
   return (
-    <div className={`mb-4 ${block.statements.length > 5 ? "" : "break-inside-avoid"}`}>
+    <div className={`mb-4 ${alone || block.statements.length > 5 ? "" : "break-inside-avoid"}`}>
       <Head>{t(block.title)} {same && <span className="ml-1 font-normal"><BasisTag basis={block.statements[0].basis} /></span>}</Head>
       <ul className="space-y-1.5 text-[10pt] leading-snug">
         {block.statements.map((s, i) => (
@@ -96,13 +98,15 @@ export function BlueprintPaper({ doc, introduction, records, still, on }: { doc:
   const p = doc.position;
   const drawings = designsOf(records);
   const customers = customersOf(doc);
+  const risks = p ? risksOf(p) : [];
   const flow = finance?.cash_flow;
   const status: Record<string, string> = { todo: "To do", doing: "Doing", blocked: "Blocked", done: "Done" };
   const designs = doc.sections.flatMap((s) => s.blocks).find((b) => b.title === "Designs")?.statements ?? [];
   const written = (id: string, fresh = false) => {
     const section = doc.sections.find((s) => s.id === id);
     const blocks = section?.blocks.filter((b) => b.statements.length && !(p && ELSEWHERE.includes(b.title))) ?? [];
-    return blocks.length > 0 && <Part title={t(section!.title)} fresh={fresh}><div className={blocks.reduce((n, b) => n + b.statements.length, 0) > 2 ? "columns-2 gap-8" : ""}>{blocks.map((b) => <Prose key={b.title} block={b} />)}</div></Part>;
+    const said = blocks.reduce((n, b) => n + b.statements.length, 0);
+    return blocks.length > 0 && <Part title={t(section!.title)} fresh={fresh} whole={said < 10}><div className={said > 2 ? "columns-2 gap-8" : ""}>{blocks.map((b) => <Prose key={b.title} block={b} alone={blocks.length === 1} />)}</div></Part>;
   };
   return (
     <div data-theme="light" className="hidden bg-white text-[10pt] text-forge-text print:block">
@@ -128,9 +132,9 @@ export function BlueprintPaper({ doc, introduction, records, still, on }: { doc:
               {doc.figures?.break_even_units && <p className="mt-2 text-[9pt]">{t("Break-even")}: {doc.figures.break_even_units.toLocaleString("en-IN")} {t(doc.figures.volume ?? "sales a month")}</p>}
             </section>
           </div>
-          {drawings.length > 0 && <div className="mt-4 grid h-[58mm] grid-flow-col gap-6 break-inside-avoid [grid-auto-columns:minmax(0,1fr)]">{drawings.slice(0, 2).map((one, i) => <DesignPicture key={i} records={one} still={still} />)}</div>}
+          {drawings.length > 0 && <div className="mt-4 grid h-[50mm] grid-flow-col gap-6 break-inside-avoid [grid-auto-columns:minmax(0,1fr)]">{drawings.slice(0, 2).map((one, i) => <DesignPicture key={i} records={one} still={still} small />)}</div>}
           <div className="mt-4 grid grid-cols-2 gap-6">
-            <section><Head>{t("Risks and open questions")}</Head><ul className="list-disc space-y-1 pl-4 text-[9.5pt] leading-snug">{p.unresolved.slice(0, drawings.length ? 4 : 5).map((x) => <li key={x.text}>{t(x.text)}</li>)}</ul></section>
+            {risks.length > 0 && <section><Head>{t("Risks and open questions")}</Head><ul className="list-disc space-y-1 pl-4 text-[9.5pt] leading-snug">{risks.slice(0, drawings.length ? 3 : 5).map((x) => <li key={x.text}>{t(x.text)}</li>)}</ul></section>}
             <section><Head>{t("Do this now")}</Head><p className="font-semibold">{t(p.next.title)}</p><p className="text-[9pt]">{t("Done when")}: {t(p.next.done_when)}</p>
               {p.then.length > 0 && <p className="mt-2 text-[9pt]"><strong>{t("Then")}:</strong> {p.then.map((x) => t(x.title)).join("; ")}</p>}
             </section>
@@ -141,13 +145,14 @@ export function BlueprintPaper({ doc, introduction, records, still, on }: { doc:
         <p>{t("Every line says where it comes from")}: {BASES.map((b) => <span key={b} className="mr-3 inline-block"><BasisTag basis={b} /></span>)}</p>
         <p>{t("Planning figures from the founder's own records. Not a forecast, a valuation or professional advice.")}</p>
       </footer>
-      {written("building", true)}
+      {written("building", drawings.length > 0)}
       {p && p.alternatives.length > 0 && <section className="mt-4 break-inside-avoid"><Head>{t("Other ways to go about it")}</Head><ul className="list-disc space-y-1 pl-4 text-[9.5pt] leading-snug">{p.alternatives.map((a) => <li key={a.text}>{t(a.text)} <span className="text-forge-text-secondary">{t(a.detail)}</span></li>)}</ul></section>}
       {written("worth")}
       {written("support")}
       {(drawings.length > 0 || designs.length > 0) && (
         <Part title={t("The design")}>
           {designs.map((d) => <p key={d.text} className="mb-1">{t(d.text)} <span className="text-forge-text-secondary">{t(d.detail)}</span></p>)}
+          {drawings.length > 0 && <p className="text-[9pt] text-forge-text-secondary">{t("A concept drawing. It has not been checked by an engineer, architect or safety officer.")}</p>}
           {drawings.map((one, i) => (
             // Screens keep their own height, so none is cut off at its menu.
             <div key={i} className={`${one.software ? "" : drawings.length > 1 ? "h-[150mm]" : "h-[92mm]"} mt-3 break-inside-avoid [&>figure]:h-full`}><DesignPicture records={one} still={still} whole /></div>
@@ -155,7 +160,6 @@ export function BlueprintPaper({ doc, introduction, records, still, on }: { doc:
           {records.software && <Built app={records.software} />}
           <Needs title={t("What it needs besides screens")} needs={records.softwareNeeds} />
           <Needs title={t("What it needs to work")} needs={records.productNeeds} />
-          <p className="mt-2 text-[9pt] text-forge-text-secondary">{t("A concept drawing. It has not been checked by an engineer, architect or safety officer.")}</p>
         </Part>
       )}
       {finance && (

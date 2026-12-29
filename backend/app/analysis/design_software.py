@@ -384,7 +384,13 @@ def _copied(doc: SoftwareDoc) -> bool:
 def needs(doc: SoftwareDoc, purpose: str = "") -> list[dict]:
     """What the app needs beyond its screens, and whether the design has it. A review is never
     marked done here: a drawing does not show that records are safe."""
-    if not doc.entities and not any(s.role for s in doc.screens):
+    # An app people sign in to keeps records about them, planned or not.
+    keeps = bool(doc.entities) or any(
+        c.type == "input" and _PROOF.search(c.text)
+        for s in doc.screens
+        for c in s.components
+    )
+    if not keeps and not any(s.role for s in doc.screens):
         return []
     said = " ".join([doc.name, purpose, *(e.name for e in doc.entities)])
     stored = " ".join(
@@ -437,7 +443,7 @@ def needs(doc: SoftwareDoc, purpose: str = "") -> list[dict]:
                 "to_test",
             )
         )
-    if doc.entities:
+    if keeps:
         rows.append(
             ("Security", "Someone other than the builder tries to get in.", "to_test")
         )

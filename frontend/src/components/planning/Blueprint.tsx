@@ -4,7 +4,7 @@ import * as api from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
 import type { Basis, BlueprintBlock, BlueprintDocument, BlueprintVersion, BlueprintView, Position, Statement } from "../../types/planning";
 import { Figure, Loading, Meter } from "../../primitives/Workspace";
-import { DesignPicture, Still, customersOf, designsOf, useDeckRecords, type DeckRecords } from "./DeckVisuals";
+import { DesignPicture, Still, customersOf, designsOf, risksOf, useDeckRecords, type DeckRecords } from "./DeckVisuals";
 import { VentureCover } from "../brand/VentureCover";
 import { BlueprintPaper } from "./BlueprintPaper";
 import { PitchDeck } from "./PitchDeck";
@@ -160,7 +160,7 @@ const GROUPS: [string, Basis[]][] = [["Recorded or calculated", ["user", "calcul
 /** The whole venture in a minute: its position, not the working behind it, which Overview shows. */
 function ExecutiveSummary({ doc, position: p, basis, onOpen }: { doc: BlueprintDocument; position: Position; basis: BlueprintView["basis"]; onOpen?: (tab: string) => void }) {
   const { t } = useLanguage();
-  const first = p.unresolved.filter((x) => !["demand", "money"].includes(x.key)).slice(0, 3);
+  const first = risksOf(p).slice(0, 3);
   const customers = customersOf(doc);
   const rows: [string, ReactNode][] = [
     ...(customers.length ? [["Who it is for", <ul key="who" className="space-y-1">{customers.map((x) => <li key={x.text}>{t(x.text)} <BasisTag basis={x.basis} /></li>)}</ul>] as [string, ReactNode]] : []),
@@ -193,7 +193,7 @@ function Designs({ records, still, onOpen }: { records: DeckRecords; still: stri
     <section aria-label={t("The design")} className="rounded-forge-lg metal-panel p-5 sm:p-8">
       <h3 className="text-forge-5 font-bold tracking-tight text-forge-text">{t("The design")}</h3>
       <div className={`mt-4 grid gap-6 ${designs.length > 1 ? "lg:grid-cols-2" : ""}`}>
-        {designs.map((one, i) => <div key={i} className="h-[20rem] min-w-0"><DesignPicture records={one} still={still} /></div>)}
+        {designs.map((one, i) => <div key={i} className="h-[24rem] min-w-0"><DesignPicture records={one} still={still} /></div>)}
       </div>
       <p className="mt-3 text-forge-1 text-forge-text-secondary">{t("A concept drawing. It has not been checked by an engineer, architect or safety officer.")}</p>
       <button type="button" className={LINK} onClick={() => onOpen("design")}>{t("Open the design")}</button>

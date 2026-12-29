@@ -601,3 +601,11 @@ def test_bounds_hold_a_turned_round_part_exactly(shape, axis):
     for k in range(3):
         assert box[k][0] == pytest.approx(min(p[k] for p in turned), abs=0.2)
         assert box[k][1] == pytest.approx(max(p[k] for p in turned), abs=0.2)
+
+
+def test_an_oblong_tray_is_not_drawn_round():
+    """From an audit: a 600 × 400 mm shoe tray became a 400 mm disc."""
+    product = build(spec("Shoe tray", "tray", (600, 400, 60)))
+    assert dp.overall(product) == [600, 400, 60]
+    round_ = build(spec("Serving tray", "tray", (400, 400, 60)))
+    assert round_.parts[0].shape == "tray"

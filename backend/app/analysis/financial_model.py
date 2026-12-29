@@ -394,7 +394,10 @@ def fit_to_budget(inputs: FinanceInputs, budget: float) -> dict:
                 (
                     l
                     for l in inputs.one_time_costs
-                    if "deposit" not in l.name.lower() and not duties.is_duty(l.name)
+                    if "deposit" not in l.name.lower()
+                    and not duties.is_duty(l.name)
+                    # Saving on a ₹200 part does nothing for a gap of a lakh.
+                    and l.amount >= 0.05 * (before - budget)
                 ),
                 key=lambda l: -l.amount,
             )[:3]

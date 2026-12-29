@@ -183,3 +183,13 @@ def test_the_build_plan_is_read_from_the_design_and_can_be_proposed_for_executio
     assert approved.status_code == 200, approved.text
     saved = client.get(url(sid, "execution")).json()["document"]["milestones"]
     assert [m["title"] for m in saved] == [m["title"] for m in plan["milestones"]]
+
+
+def test_an_app_people_sign_in_to_is_reviewed_even_before_its_records_are_planned(
+    client,
+):
+    sid = venture(client)
+    start_and_approve(client, sid)
+    view = client.get(soft(sid)).json()
+    assert view["document"]["entities"] == []
+    assert {"Security", "Backup and recovery"} <= {n["name"] for n in view["needs"]}
