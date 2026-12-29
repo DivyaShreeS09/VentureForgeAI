@@ -533,8 +533,10 @@ def create_request(db: Session, user: User, data: dict) -> dict:
     else:
         recipient_id = data.get("recipient_id")
     recipient = db.get(User, recipient_id) if recipient_id else None
-    if recipient is None or recipient.id == user.id:
+    if recipient is None:
         _fail(status.HTTP_404_NOT_FOUND, "Recipient not found")
+    if recipient.id == user.id:
+        _fail(422, "This is your own listing or profile.")
     if not roles_of(user) & senders:
         _fail(403, "Your account role cannot send this kind of request.")
     if not roles_of(recipient) & receivers:
