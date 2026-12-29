@@ -16,7 +16,12 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import Access, current_user, require_startup
 from app.assistant import chat, memory, orchestrator, purge, tools
-from app.assistant.llm import ChatModel, get_chat_model, model_available
+from app.assistant.llm import (
+    ChatModel,
+    get_chat_model,
+    model_available,
+    unavailable_reason,
+)
 from app.core.config import settings
 from app.database.session import get_db, get_session_factory
 from app.models.assistant import Conversation, Message, Run
@@ -35,7 +40,7 @@ from app.schemas.assistant import (
     RunResponse,
     SendMessage,
 )
-from app.services import rate_limit
+from app.services import documents, rate_limit
 from app.services.auth_service import audit, utcnow
 
 router = APIRouter(tags=["assistant"])
@@ -63,8 +68,10 @@ def _own_conversation(
 
 @router.get("/assistant/status", response_model=AssistantStatus)
 async def assistant_status(_: User = Depends(current_user)) -> AssistantStatus:
+    available = await model_available()
     return AssistantStatus(
-        available=await model_available(),
+        available=available,
+        reason=None if available else unavailable_reason(),
         model=settings.ai_model,
         hosted=settings.ai_provider == "hosted",
     )
@@ -351,6 +358,7 @@ def get_conversation(
         **ConversationResponse.model_validate(conversation).model_dump(),
         summary=conversation.summary,
         messages=out,
+        records_changed_at=documents.last_saved(db, conversation.startup_id),
     )
 
 

@@ -95,7 +95,7 @@ export function VentureDashboard({ venture, detail }: { venture: CurrentVenture;
 
   return (
     <div className="stagger space-y-5">
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 break-words xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <section aria-label={t("Continue your venture")} className={`${CARD} lit-panel flex flex-col gap-5 !p-4 sm:flex-row`}>
           <VentureCover id={venture.id} name={venture.name} className="h-32 w-full shrink-0 rounded-forge-md sm:h-auto sm:w-40" />
           <div className="flex min-w-0 flex-1 flex-col py-1">

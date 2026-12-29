@@ -88,13 +88,20 @@ def _nearest_beyond(db: Session, area: Area, search: LocationSearch) -> list[dic
 
 def run_search(db: Session, search: LocationSearch) -> dict:
     prefs = search.preferences
-    wanted = search.signals.all_categories()
+    # Competitors come first: a slower fallback may not get to every kind of place.
+    wanted = list(
+        dict.fromkeys(
+            [*search.signals.competitors, *search.signals.demand]
+            + search.signals.all_categories()
+        )
+    )
     if prefs.max_transport_m:
-        wanted = sorted({*wanted, *evidence.TRANSPORT})
+        wanted = list(dict.fromkeys([*wanted, *evidence.TRANSPORT]))
     start = _travel_start(db, prefs)
     profiles, areas_out, sources, errors = [], [], [], []
     attribution = ATTRIBUTION
-    listings_only = []
+    listings_only, by_place_search = [], []
+    answered = []
     for spec in search.areas:
         try:
             area, resolved, geocode_source = _resolve(db, spec)
@@ -104,9 +111,22 @@ def run_search(db: Session, search: LocationSearch) -> dict:
                 {"area": spec.label, "kind": exc.kind, "message": exc.message}
             )
             continue
+        answered.append((spec, area, resolved, geocode_source, fetched))
+    # A kind one area was not searched for is left out everywhere: it is not a count of none.
+    skipped = {c for *_, fetched in answered for c in fetched.not_searched}
+    unsearched = ", ".join(sorted(categories.label(c) for c in skipped))
+    signals = search.signals.model_copy(
+        update={
+            role: [c for c in getattr(search.signals, role) if c not in skipped]
+            for role in categories.ROLES
+        }
+    )
+    for spec, area, resolved, geocode_source, fetched in answered:
         attribution = fetched.attribution
         if fetched.listings_only:
             listings_only.append(spec.label)
+        if fetched.by_place_search:
+            by_place_search.append(spec.label)
         if geocode_source:
             sources.append(geocode_source)
         sources.append(
@@ -128,12 +148,8 @@ def run_search(db: Session, search: LocationSearch) -> dict:
             "truncated": fetched.truncated,
         }
         # Stops fetched only for a preference must not change the counts being compared.
-        relevant = [
-            e for e in fetched.elements if search.signals.roles_of(e.categories)
-        ]
-        profile = evidence.profile(
-            area, relevant, fetched.radius_m, search.signals, freshness
-        )
+        relevant = [e for e in fetched.elements if signals.roles_of(e.categories)]
+        profile = evidence.profile(area, relevant, fetched.radius_m, signals, freshness)
         profiles.append(profile)
         areas_out.append(
             {
@@ -160,7 +176,7 @@ def run_search(db: Session, search: LocationSearch) -> dict:
                 "competitors": evidence.competitor_list(
                     fetched.elements,
                     (area.lat, area.lon),
-                    search.signals,
+                    signals,
                     search.competitor_notes,
                 ),
                 "beyond": (
@@ -174,7 +190,7 @@ def run_search(db: Session, search: LocationSearch) -> dict:
                         "name": e.name,
                         "lat": e.lat,
                         "lon": e.lon,
-                        "roles": search.signals.roles_of(e.categories),
+                        "roles": signals.roles_of(e.categories),
                         "categories": [categories.label(c) for c in e.categories],
                     }
                     for e in relevant
@@ -198,6 +214,18 @@ def run_search(db: Session, search: LocationSearch) -> dict:
                 f"The public map service could not be reached for {label}: only business "
                 "listings are shown there, so stops, schools and parks may be missing."
                 for label in listings_only
+            ),
+            *(
+                f"The public map service was busy for {label}, so place search was used "
+                "instead: it returns at most 40 places of each kind."
+                for label in by_place_search
+            ),
+            *(
+                [
+                    f"Not looked for this time: {unsearched}. Search again later for these."
+                ]
+                if skipped
+                else []
             ),
             evidence.MEASUREMENT_NOTE,
             "Open map data misses many small shops and can list closed ones; coverage "

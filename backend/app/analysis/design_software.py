@@ -330,6 +330,127 @@ def check(doc: SoftwareDoc) -> list[Issue]:
     return issues
 
 
+# ---- what it needs besides screens ----------------------------------------------------------
+
+_PERSONAL = re.compile(
+    r"\b(patients?|clinics?|medical|health|hospitals?|doctors?|students?|pupils?|child\w*"
+    r"|aadhaar|salar\w+|loans?)\b",
+    re.IGNORECASE,
+)
+# The app serves many of these, each with its own people and records.
+_TENANTS = re.compile(
+    r"\b(clinic|hospital|school|college|hostel|shop|store|restaurant|salon|gym|branch"
+    r"|compan|business|organi[sz]ation|societ)(?:s|es|y|ies)\b",
+    re.IGNORECASE,
+)
+_TENANT = re.compile(
+    r"\b(clinic|hospital|school|college|hostel|shop|store|restaurant|salon|gym|branch"
+    r"|company|business|organi[sz]ation|society|tenant|account)\b",
+    re.IGNORECASE,
+)
+_PROOF = re.compile(r"password|passcode|\botp\b|\bcode\b|\bpin\b", re.IGNORECASE)
+_RIGHTS = re.compile(r"\b(role|permission|access level|staff type)s?\b", re.IGNORECASE)
+_TRAIL = re.compile(r"\b(audit|access|activity|change) (?:log|trail|history)", re.I)
+
+
+def _signed_in(doc: SoftwareDoc) -> bool:
+    """Whether each kind of user passes a screen that asks for proof of who they are."""
+    proof = [
+        s
+        for s in doc.screens
+        if any(c.type == "input" and _PROOF.search(c.text) for c in s.components)
+    ]
+    roles = {s.id: s.role for s in doc.screens}
+    behind = {roles.get(t) for s in proof for t in links(s)}
+    wanted = {s.role for s in doc.screens if s.role}
+    return bool(proof) and wanted <= behind
+
+
+def _copied(doc: SoftwareDoc) -> bool:
+    """Whether a record repeats another's details ("Patient name") without pointing to it."""
+    for e in doc.entities:
+        joined = {link.to for link in e.links}
+        for other in doc.entities:
+            if other.id == e.id or other.id in joined:
+                continue
+            if e.id in {link.to for link in other.links}:
+                continue
+            name = other.name.casefold()
+            if any(f.casefold().startswith(name) for f in e.fields):
+                return True
+    return False
+
+
+def needs(doc: SoftwareDoc, purpose: str = "") -> list[dict]:
+    """What the app needs beyond its screens, and whether the design has it. A review is never
+    marked done here: a drawing does not show that records are safe."""
+    if not doc.entities and not any(s.role for s in doc.screens):
+        return []
+    said = " ".join([doc.name, purpose, *(e.name for e in doc.entities)])
+    stored = " ".join(
+        [*(e.name for e in doc.entities), *(f for e in doc.entities for f in e.fields)]
+    )
+    planned = f"{stored} " + " ".join(r.title for r in doc.requirements)
+    personal = bool(_PERSONAL.search(said))
+    roles = {s.role.casefold() for s in doc.screens if s.role}
+    rows: list[tuple[str, str, str]] = []
+
+    def need(name: str, why: str, there: bool) -> None:
+        rows.append((name, why, "modelled" if there else "missing"))
+
+    if personal or roles:
+        need(
+            "Sign-in for every kind of user",
+            "Only the right person opens the right screens.",
+            _signed_in(doc),
+        )
+    if _TENANTS.search(purpose):
+        owner = [e for e in doc.entities if _TENANT.search(e.name)]
+        linked = {link.to for e in doc.entities for link in e.links}
+        need(
+            "Each organisation's records kept apart",
+            "One clinic, shop or school must never see another's people.",
+            any(e.links or e.id in linked for e in owner),
+        )
+    if len(roles) > 1:
+        need(
+            "Permissions for each role",
+            "What each person may see and change, and what they may not.",
+            bool(_RIGHTS.search(planned)),
+        )
+    if len(doc.entities) > 1:
+        need(
+            "Records that point to each other",
+            "An appointment should point to its patient, not hold a second copy of the name.",
+            any(e.links for e in doc.entities) and not _copied(doc),
+        )
+    if personal:
+        need(
+            "A log of who opened which record",
+            "Personal records need a trail when something goes wrong.",
+            bool(_TRAIL.search(planned)),
+        )
+        rows.append(
+            (
+                "Privacy and consent",
+                "A qualified person reviews what is kept, who sees it and when it is deleted.",
+                "to_test",
+            )
+        )
+    if doc.entities:
+        rows.append(
+            ("Security", "Someone other than the builder tries to get in.", "to_test")
+        )
+        rows.append(
+            (
+                "Backup and recovery",
+                "Can yesterday's records be brought back?",
+                "to_test",
+            )
+        )
+    return [{"name": n, "why": w, "state": state} for n, w, state in rows]
+
+
 # ---- operations ---------------------------------------------------------------------------
 
 
@@ -1405,6 +1526,16 @@ def _plan_system(doc: SoftwareDoc, brief: Brief) -> None:
         doc.entities.append(
             Entity(id=f"entity-{n + 2}", name=record.name, fields=fields)
         )
+    # "Patient name" on an appointment is a patient's: the patient has many appointments.
+    for owner in doc.entities[1:]:
+        owner.links = [
+            EntityLink(to=e.id)
+            for e in doc.entities[1:]
+            if e.id != owner.id
+            and any(
+                f.casefold().startswith(f"{owner.name.casefold()} ") for f in e.fields
+            )
+        ][:10]
     said = " ".join([*brief.features, brief.summary])
     front = "React" if brief.platform != "mobile" else "React Native"
     doc.services = [

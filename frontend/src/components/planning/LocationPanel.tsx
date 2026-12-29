@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import * as api from "../../services/api";
+import { ApiError } from "../../services/api";
 import { Button } from "../../primitives/Button";
 import { useLanguage } from "../../context/LanguageContext";
 import { Panel } from "../../primitives/Workspace";
@@ -136,6 +137,7 @@ export function LocationPanel({ startupId, canWrite }: { startupId: string; canW
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mapDown, setMapDown] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   // Places the founder pressed on the map while answering the questions, by their name.
@@ -182,10 +184,13 @@ export function LocationPanel({ startupId, canWrite }: { startupId: string; canW
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setError(null);
+    setMapDown(false);
     setMessage(null);
     try {
       await action();
     } catch (e) {
+      const kind = e instanceof ApiError ? (e.detail as { kind?: string } | null)?.kind : undefined;
+      setMapDown(["provider_error", "rate_limited", "offline"].includes(kind ?? ""));
       setError(describeError(e));
     } finally {
       setBusy(false);
@@ -331,6 +336,20 @@ export function LocationPanel({ startupId, canWrite }: { startupId: string; canW
         </div>
       )}
       {error && <Notice tone="error">{error}</Notice>}
+      {mapDown && (
+        <Panel title={t("What you can do now")}>
+          <ul className="list-disc space-y-2 pl-5 text-forge-2 text-forge-text-secondary">
+            <li>{t("The public map services are shared by everyone and are busy at times. Nothing you entered is lost.")}</li>
+            {radius > 1000 && <li>{t("A smaller area is often answered when a large one is not.")}</li>}
+            {saved.length > 0 && <li>{t("A saved search above still opens, with the date of its results.")}</li>}
+            <li>{t("Look at the area yourself and note the places you find in Finance or the launch plan")}: {areas.filter((a) => a.trim()).map((a, i) => <span key={a}>{i > 0 && ", "}<a className="text-forge-text underline underline-offset-4" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(a.trim())}`}>{a.trim()}</a></span>)}</li>
+          </ul>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button type="button" disabled={busy || !ready} onClick={() => void search()}>{t("Try again")}</Button>
+            {radius > 1000 && <Button variant="secondary" type="button" disabled={busy || !ready} onClick={() => { setRadius(1000); void search(1000); }}>{t("Search within 1 km")}</Button>}
+          </div>
+        </Panel>
+      )}
       {message && <Notice>{message}</Notice>}
 
       {result ? (

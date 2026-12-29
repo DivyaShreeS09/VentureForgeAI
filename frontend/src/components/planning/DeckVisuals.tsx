@@ -4,10 +4,13 @@ import { Meter } from "../../primitives/Workspace";
 import * as api from "../../services/api";
 import type { Scene } from "../../types/design";
 import type { BlueprintDocument, FinanceResult, Position } from "../../types/planning";
-import type { Product } from "../../types/product";
+import type { DesignNeed, Product } from "../../types/product";
 import type { SoftwareDoc } from "../../types/software";
 import { FloorPlan } from "../design/FloorPlan";
+import { ProductDrawing } from "../design/ProductDrawing";
 import ProductViewport from "../design/ProductViewport";
+import { Safe3D } from "../design/Safe3D";
+import { overallSize } from "../design/productMath";
 import { ScreenCanvas } from "../design/SoftwareCanvas";
 import Viewport3D from "../design/Viewport3D";
 import { DemandLadder } from "./Position";
@@ -20,6 +23,9 @@ export interface DeckRecords {
   software?: SoftwareDoc;
   product?: Product;
   finance?: FinanceResult;
+  /** What the saved app or product needs besides what is drawn. */
+  softwareNeeds?: DesignNeed[];
+  productNeeds?: DesignNeed[];
   /** Sales a month the founder plans. */
   planned?: number | null;
 }
@@ -38,8 +44,8 @@ export function useDeckRecords(startupId: string): DeckRecords {
     const add = (more: DeckRecords) => current && setRecords((r) => ({ ...r, ...more }));
     const none = () => undefined; // A missing picture is not an error: the slide keeps its words.
     api.getDesign(startupId).then((v) => v.scene && add({ scene: v.scene }), none);
-    api.getSoftwareDesign(startupId).then((v) => v.document && add({ software: v.document }), none);
-    api.getProductDesign(startupId).then((v) => v.document && add({ product: v.document }), none);
+    api.getSoftwareDesign(startupId).then((v) => v.document && add({ software: v.document, softwareNeeds: v.needs }), none);
+    api.getProductDesign(startupId).then((v) => v.document && add({ product: v.document, productNeeds: v.needs }), none);
     api.getFinance(startupId).then((v) => v.saved && add({ finance: v.result, planned: v.document.inputs.units_per_month }), none);
     return () => { current = false; };
   }, [startupId]);
@@ -53,18 +59,25 @@ const NO_PROBLEMS = new Set<string>();
  * outside the slides: a hidden slide has no size, so nothing would be drawn there. */
 export function Still({ scene, product, onImage }: Pick<DeckRecords, "scene" | "product"> & { onImage: (image: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
+  // Once the picture is taken the 3D scene goes, or it would hold the graphics card for as long as the page is open.
+  const [taken, setTaken] = useState(false);
   useEffect(() => {
+    setTaken(false);
     const timer = setTimeout(() => {
-      const image = box.current?.querySelector("canvas")?.toDataURL();
-      if (image) onImage(image);
+      const canvas = box.current?.querySelector("canvas");
+      // A canvas that was never laid out has no picture in it.
+      if (canvas?.clientWidth) onImage(canvas.toDataURL());
+      setTaken(true);
     }, scene ? 6000 : 2500);
     return () => clearTimeout(timer);
   }, [scene, product, onImage]);
+  if (taken) return null;
   return (
     <div ref={box} aria-hidden="true" className="fixed -left-[10000px] top-0 h-[540px] w-[720px] print:hidden">
-      {scene
+      {/* Without 3D there is no still, and the slides keep their floor plan or drawing. */}
+      <Safe3D fallback={null}>{scene
         ? <Viewport3D scene={scene} selectedId={null} problems={NO_PROBLEMS} mode="3d" measuring={false} readOnly still onSelect={nothing} onMove={nothing} onReshape={nothing} onHeight={nothing} onOpening={nothing} onMoveEnd={nothing} />
-        : product && <ProductViewport product={product} selectedId={null} onSelect={nothing} explode={0} upToStep={99} tool={null} onEdit={nothing} still />}
+        : product && <ProductViewport product={product} selectedId={null} onSelect={nothing} explode={0} upToStep={99} tool={null} onEdit={nothing} still />}</Safe3D>
     </div>
   );
 }
@@ -92,7 +105,13 @@ export function DesignPicture({ records, still }: { records: DeckRecords; still:
       </Picture>
     );
   }
-  if (product && still) return <Picture caption={`${t("Saved product model")}: ${product.name}`}><img src={still} alt={product.name} className="h-full w-full object-contain" /></Picture>;
+  if (product) {
+    return (
+      <Picture caption={`${t("Saved product model")}: ${product.name}, ${overallSize(product).map((v) => Math.round(v)).join(" × ")} mm`}>
+        {still ? <img src={still} alt={product.name} className="h-full w-full object-contain" /> : <ProductDrawing product={product} />}
+      </Picture>
+    );
+  }
   return null;
 }
 

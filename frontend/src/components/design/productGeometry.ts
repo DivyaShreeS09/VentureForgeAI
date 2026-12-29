@@ -5,8 +5,8 @@ import { leaves } from "./leafGeometry";
 
 export const LOOK: Record<Material, { color: string; metalness: number; roughness: number; opacity?: number; glow?: boolean }> = {
   plastic: { color: "#c9ced6", metalness: 0, roughness: 0.45 },
-  aluminium: { color: "#b8bcc2", metalness: 0.4, roughness: 0.4 },
-  steel: { color: "#8d939b", metalness: 0.4, roughness: 0.45 },
+  aluminium: { color: "#d3d7dc", metalness: 0.75, roughness: 0.34 },
+  steel: { color: "#aeb4bb", metalness: 0.75, roughness: 0.32 },
   wood: { color: "#a9794c", metalness: 0, roughness: 0.75 },
   rubber: { color: "#2b2b2b", metalness: 0, roughness: 0.95 },
   glass: { color: "#bfe3ee", metalness: 0, roughness: 0.05, opacity: 0.45 },

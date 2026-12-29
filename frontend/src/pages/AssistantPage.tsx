@@ -7,7 +7,7 @@ import { Button } from "../primitives/Button";
 import { ChatPanel } from "../components/assistant/ChatPanel";
 import { MemoryPanel } from "../components/assistant/MemoryPanel";
 import { SharePanel } from "../components/assistant/SharePanel";
-import type { ConversationSummary, Fact, MemoryChange, Preferences, VentureSummary } from "../types/assistant";
+import type { AssistantStatus, ConversationSummary, Fact, MemoryChange, Preferences, VentureSummary } from "../types/assistant";
 import { Loading } from "../primitives/Workspace";
 
 type Tab = "chat" | "memory" | "share";
@@ -30,6 +30,7 @@ export function AssistantPage() {
   const [facts, setFacts] = useState<Fact[]>([]);
   const [changes, setChanges] = useState<MemoryChange[]>([]);
   const [online, setOnline] = useState<boolean | null>(null);
+  const [offReason, setOffReason] = useState<AssistantStatus["reason"]>(null);
   const [model, setModel] = useState("");
   const [prefs, setPrefs] = useState<Preferences>({});
   const [tab, setTab] = useState<Tab>("chat");
@@ -57,6 +58,7 @@ export function AssistantPage() {
     try {
       const status = await api.getAssistantStatus();
       setOnline(status.available);
+      setOffReason(status.reason ?? null);
       setModel(status.model);
     } catch {
       setOnline(false);
@@ -171,9 +173,9 @@ export function AssistantPage() {
           </button>
           <span role="status" title={model} className="inline-flex items-center gap-2 rounded-full bg-forge-text/[.06] px-3 py-1.5">
             <span aria-hidden="true" className={`h-2 w-2 rounded-full ${online ? "bg-forge-confirmed" : online === false ? "bg-forge-risk" : "bg-forge-text-tertiary"}`} />
-            {online === null ? t(api.HOSTED ? "Checking the model…" : "Checking the local model…") : online ? t("Ready") : t(api.HOSTED ? "Model unavailable" : "Local model offline")}
+            {online === null ? t(api.HOSTED ? "Checking the model…" : "Checking the local model…") : online ? t("Ready") : offReason === "off" ? t("AI switched off") : t(api.HOSTED ? "Model unavailable" : "Local model offline")}
           </span>
-          {online === false && (
+          {online === false && offReason !== "off" && (
             <Button variant="ghost" onClick={() => void checkAssistant()}>
               {t("Check again")}
             </Button>
@@ -298,6 +300,7 @@ export function AssistantPage() {
                   conversationId={activeId}
                   canWrite={!!canWrite}
                   assistantOnline={online}
+                  offReason={offReason}
                   onMemoryChanged={loadFacts}
                   onConversationChanged={() => void loadConversations()}
                 />

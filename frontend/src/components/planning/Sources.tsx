@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import * as api from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
-import type { KeptSource } from "../../types/planning";
+import type { KeptSource, SetAside } from "../../types/planning";
 import { Panel } from "../../primitives/Workspace";
 import { BasisTag } from "./BasisTag";
 import { Notice, describeError, inputClass, quietButton } from "./ui";
@@ -73,5 +73,26 @@ export function KeptSources({ kept, canWrite }: { kept: Kept; canWrite: boolean 
         </Panel>
       )}
     </>
+  );
+}
+
+/** Which search words a result's title contains, so a loose match can be seen for what it is. */
+export function Mentions({ words }: { words?: string[] }) {
+  const { t } = useLanguage();
+  if (!words) return null;
+  return <p>{words.length ? `${t("Matches your words")}: ${words.join(", ")}` : t("Its title has none of your words; check that it fits before keeping it.")}</p>;
+}
+
+/** Results about another meaning of the words. They are listed, not hidden, so a wrong call shows. */
+export function SetAsideList({ items }: { items?: SetAside[] }) {
+  const { t } = useLanguage();
+  if (!items?.length) return null;
+  return (
+    <details className="rounded-forge-md border border-forge-text/10 px-4 text-forge-1 text-forge-text-secondary">
+      <summary className="min-h-[44px] cursor-pointer py-3">{items.length} {t("left out as being about something else")}</summary>
+      <ul className="space-y-2 pb-3">
+        {items.map((x) => <li key={x.url || x.title}><a className="text-forge-text underline underline-offset-4" href={x.url} target="_blank" rel="noreferrer">{x.title}</a> — {t(x.reason)}</li>)}
+      </ul>
+    </details>
   );
 }

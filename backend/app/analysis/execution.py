@@ -12,6 +12,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
+from app.analysis import duties
 from app.analysis.design_scene import Issue
 
 Status = Literal["todo", "doing", "blocked", "done"]
@@ -169,7 +170,7 @@ def check(doc: Execution, today: date | None = None) -> list[Issue]:
         )
 
     ids = {t.id for t in doc.tasks}
-    milestones = {m.id for m in doc.milestones}
+    milestones = {m.id: m for m in doc.milestones}
     by_id = {t.id: t for t in doc.tasks}
     for t in doc.tasks:
         for dep in t.depends_on:
@@ -186,6 +187,26 @@ def check(doc: Execution, today: date | None = None) -> list[Issue]:
                 "missing_milestone",
                 f"'{t.title}' belongs to a milestone that does not exist.",
                 [t.id],
+            )
+        elif t.milestone and t.status != "done":
+            goal = milestones[t.milestone]
+            if t.due and goal.due and t.due > goal.due:
+                add(
+                    "warning",
+                    "after_milestone",
+                    f"'{t.title}' is due on {t.due}, after its milestone '{goal.title}' "
+                    f"on {goal.due}.",
+                    [t.id, goal.id],
+                )
+        first = [by_id[d] for d in t.depends_on if d in by_id and by_id[d].due]
+        later = max(first, key=lambda x: x.due, default=None)
+        if later and t.due and t.status != "done" and later.due > t.due:
+            add(
+                "warning",
+                "dates_out_of_order",
+                f"'{t.title}' is due on {t.due}, before '{later.title}' on {later.due}, "
+                "which it waits for.",
+                [t.id, later.id],
             )
         if t.status == "done" and not t.evidence.strip():
             add(
@@ -206,6 +227,13 @@ def check(doc: Execution, today: date | None = None) -> list[Issue]:
                 f"'{t.title}' started before its dependencies were done.",
                 [t.id],
             )
+    for live, late in duties.too_early(doc.tasks):
+        add(
+            "warning",
+            "duty_first",
+            f"'{live.title}' comes before '{late[0].title}'. Finish that first.",
+            [live.id, *(d.id for d in late)],
+        )
     for t in doc.tasks:  # a loop of dependencies can never finish
         seen, stack = set(), list(t.depends_on)
         while stack:
@@ -281,6 +309,7 @@ def stuck(doc: Execution) -> list[dict]:
     """Open tasks that cannot move yet, each with its `kind`: "blocked" when the person marked
     it so, "waiting" when an earlier task is not done. The two are counted apart."""
     by_id = {t.id: t for t in doc.tasks}
+    first = duties.holding(doc.tasks)
     out = []
     for t in in_order(doc.tasks):
         if t.status == "done":
@@ -289,7 +318,7 @@ def stuck(doc: Execution) -> list[dict]:
             by_id[d].title
             for d in t.depends_on
             if d in by_id and by_id[d].status != "done"
-        ]
+        ] + [d.title for d in first.get(t.id, [])]
         if t.status == "blocked" or waiting:
             out.append(
                 {
@@ -633,7 +662,7 @@ def _plan_goals(doc: Execution, goals: list[Goal]) -> None:
         waits_for = [
             last_task[n - 1] for n in sorted(set(goal.after)) if 0 < n < number
         ]
-        for step in goal.steps or [goal.title]:
+        for step in duties.steps_in_order(goal.steps) or [goal.title]:
             task = Task(
                 id=f"task-{len(doc.tasks) + 1}",
                 title=step,
@@ -650,6 +679,7 @@ def starter(brief: Brief, today: date | None = None) -> Execution:
     today = today or date.today()
     doc = Execution()
     _plan_goals(doc, brief.goals)
+    duties.put_first(doc.tasks)
     for risk in brief.risks:
         doc.risks.append(Risk(id=f"risk-{len(doc.risks) + 1}", description=risk))
     for n, (topic, source, url) in enumerate(INDIA_POINTERS, start=1):

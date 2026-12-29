@@ -107,6 +107,7 @@ export interface ConversationSummary {
 export interface ConversationDetail extends ConversationSummary {
   summary: string;
   messages: ChatMessage[];
+  records_changed_at?: string | null;
 }
 
 export interface Preferences {
@@ -119,6 +120,8 @@ export interface AssistantStatus {
   model: string;
   /** Messages leave the server for a hosted model. */
   hosted: boolean;
+  /** Why it cannot answer; null while it can. */
+  reason?: "off" | "used_up" | "unreachable" | null;
 }
 
 /** One event of a streamed turn (see backend/app/assistant/chat.py). */

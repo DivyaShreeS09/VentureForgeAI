@@ -179,7 +179,7 @@ await step("the saved plan survives a reload (continuity), and an edit makes ver
 await step("Blueprint: assembled from the saved records; rewording the concept is saved and shown on the venture", async () => {
   await openPlace(A.page, "Blueprint");
   await A.page.getByRole("heading", { name: /What it takes/ }).waitFor();
-  await A.page.getByText("break-even", { exact: false }).first().waitFor();
+  await A.page.getByText("break-even", { exact: false }).filter({ visible: true }).first().waitFor();
   await A.page.getByRole("button", { name: "Edit", exact: true }).click();
   await A.page.getByLabel("What is it?").fill("A student cafe near a Chennai college with cheap filter coffee and study seating.");
   await A.page.getByRole("button", { name: "Save", exact: true }).first().click();

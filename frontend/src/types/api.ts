@@ -108,6 +108,8 @@ export interface Understanding {
 
 export interface VentureGuide {
   label: string | null;
+  /** What to search for; null when the idea has only been matched to a broad trade. */
+  topic: string | null;
   /** Empty when too little is known to recommend anything. */
   workspaces: string[];
   next_steps: { title: string; why: string; to: string }[];

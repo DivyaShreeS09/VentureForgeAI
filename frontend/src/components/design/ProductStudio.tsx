@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import * as api from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
 import type { Issue } from "../../types/design";
@@ -12,8 +12,9 @@ import type { Tool } from "./ProductViewport";
 import { ProductVariants } from "./ProductVariants";
 import { EditorFrame } from "./EditorFrame";
 import { ProposalBanner } from "./ProposalBanner";
-import { IssueList, ProcurementUpdate, Versions } from "./SidePanels";
-import { webglAvailable } from "./DesignPanel";
+import { IssueList, NeedList, ProcurementUpdate, Versions } from "./SidePanels";
+import { ProductDrawing } from "./ProductDrawing";
+import { Safe3D, webglAvailable } from "./Safe3D";
 import { Loading, Fold } from "../../primitives/Workspace";
 import { Examples, StudioStart } from "./StudioStart";
 
@@ -24,7 +25,6 @@ const MATERIALS: Material[] = ["plastic", "aluminium", "steel", "wood", "rubber"
 const AXES = ["x", "y", "z"];
 const SIDES: Record<Side, string> = { top: "Top", bottom: "Bottom", left: "Left side", right: "Right side", front: "Front", back: "Back", inside: "Inside" };
 const JOINTS: Record<Joint, string> = { unspecified: "not stated", fixed: "fixed", screwed: "screwed", glued: "glued", welded: "welded", hinged: "hinged", sliding: "sliding", press_fit: "press fit" };
-const NEED_STATE = { modelled: "In the model", on_list: "On the purchase list", missing: "Not in the plan yet", to_test: "To be tested" };
 const DIRECTIONS: Record<Axis, string> = { upright: "Upright", left_right: "Lying left to right", front_back: "Lying front to back" };
 const options = (names: Record<string, string>, t: (key: string) => string) => Object.entries(names).map(([id, name]) => <option key={id} value={id}>{t(name)}</option>);
 
@@ -156,7 +156,7 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
   const [variantKey, setVariantKey] = useState<string | null>(null);
   const [variant, setVariant] = useState<{ baseline: Product; bill: ProductBill; issues: Issue[] } | null>(null);
   const [tick, setTick] = useState(0);
-  const hasWebgl = useMemo(webglAvailable, []);
+  const [hasWebgl, setHasWebgl] = useState(webglAvailable);
 
   const apply = useCallback((next: ProductView) => {
     setView(next);
@@ -368,17 +368,7 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
               {!!view.needs?.length && !variantKey && (
                 <Fold open title={t("What it needs to work")}>
                   <p className="text-forge-1 text-forge-text-tertiary">{t("The model shows shape and size only. These make it work.")}</p>
-                  <ul className="space-y-3 text-forge-2">
-                    {view.needs.map((n) => (
-                      <li key={n.name}>
-                        <div className="flex items-baseline justify-between gap-3">
-                          <span className="font-medium">{t(n.name)}</span>
-                          <span className={`shrink-0 text-forge-1 ${n.state === "missing" ? "text-forge-notsure" : "text-forge-text-secondary"}`}>{t(NEED_STATE[n.state])}</span>
-                        </div>
-                        {n.why && <p className="text-forge-1 text-forge-text-tertiary">{t(n.why)}</p>}
-                      </li>
-                    ))}
-                  </ul>
+                  <NeedList needs={view.needs} />
                 </Fold>
               )}
               <Fold title={t("Bill of materials")}>
@@ -412,15 +402,16 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
           }
           footer={<IssueList issues={issues} />}
         >
-          <div className="absolute inset-0" data-testid="product-view">
-            {hasWebgl ? (
+          <div className="absolute inset-0 max-sm:relative max-sm:inset-auto max-sm:min-h-0 max-sm:flex-1" data-testid="product-view">
+            <Safe3D onFail={() => setHasWebgl(false)} fallback={<ProductDrawing product={product} explode={explode} upToStep={step} selectedId={selected} turnable />}>
               <Suspense fallback={<p className="p-4 text-forge-text-tertiary">{t("Loading the 3D view…")}</p>}>
                 <ProductViewport product={product} selectedId={selected} onSelect={setSelected} explode={explode} upToStep={step} tool={readOnly ? null : tool} onEdit={(id, c) => change((p) => updatePart(p, id, { ...c, placement_assumed: false }))} />
               </Suspense>
-            ) : <p className="p-4 text-forge-notsure">{t("This browser cannot draw 3D. The parts list and bill still work.")}</p>}
+            </Safe3D>
+            {!hasWebgl && <p className="absolute left-2 top-16 max-sm:top-2 rounded-forge-sm bg-forge-surface-1 px-3 py-1 text-forge-1 text-forge-notsure">{t("This browser cannot draw 3D, so a drawing is shown. Pick parts from the list; sizes, parts and the bill all still work.")}</p>}
           </div>
-          <div className="metal-bar absolute left-2 top-2 flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-1 rounded-forge-md border border-forge-surface-border p-1">
-            {!readOnly && (
+          <div className="metal-bar absolute left-2 top-2 flex max-w-[calc(100%-1rem)] max-sm:static max-sm:order-first max-sm:m-2 flex-wrap items-center gap-1 rounded-forge-md border border-forge-surface-border p-1">
+            {!readOnly && hasWebgl && (
               <div role="group" aria-label={t("Handles")} className="flex">
                 {([["translate", "Move"], ["rotate", "Turn"], ["scale", "Resize"]] as const).map(([id, name]) => (
                   <button key={id} type="button" aria-pressed={tool === id} onClick={() => setTool(id)} className={`min-h-[36px] rounded-forge-sm px-3 text-forge-1 font-medium ${tool === id ? "metal-gold" : "text-forge-text-secondary hover:text-forge-text"}`}>{t(name)}</button>

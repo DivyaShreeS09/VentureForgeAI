@@ -39,11 +39,11 @@ An AI-assisted workspace for researching, designing, costing and launching a ven
 
 | Engineering metric | Value |
 | --- | --- |
-| Automated tests passed | 2,012 backend, ML and integration; 327 frontend <sup>1</sup> |
+| Automated tests | 2,103 backend, ML and integration; 346 frontend <sup>1</sup> |
 | Local geographic records | 1,208,939 from OpenStreetMap and Overture Maps <sup>2</sup> |
 | Interface languages | English, Tamil, Hindi and Telugu <sup>3</sup> |
 
-<sub><sup>1</sup> Recorded December 27, 2026; 1 test skipped. <sup>2</sup> Imported southern Indian area. <sup>3</sup> No native-language review.</sub>
+<sub><sup>1</sup> Counted December 29, 2026; run by GitHub Actions on every push. <sup>2</sup> Imported southern Indian area. <sup>3</sup> No native-language review.</sub>
 
 ## Product Walkthrough
 
@@ -62,7 +62,7 @@ A single view of the current venture, built entirely from saved records.
 Seven guided questions turn a short description into an editable venture blueprint. The assistant then works from the venture's saved records.
 
 - Separates confirmed answers, preferences and AI estimates
-- Brings saved records together in one Venture Blueprint, which prints to PDF, labels what each statement rests on and points out records that disagree
+- Brings saved records together in one Venture Blueprint, which opens with an executive summary, prints to PDF with a pitch deck, labels what each statement rests on and points out records that disagree
 - Reports funding gaps, missing evidence and execution risks through a rule-based checkup
 - Stores confirmed facts with their source wording; memory can be corrected or deleted
 - Requires approval before applying proposed plan or design changes
@@ -70,7 +70,7 @@ Seven guided questions turn a short description into an editable venture bluepri
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/screenshots/idea-summary.jpg" alt="Discovery summary separating confirmed answers from preferences and estimates" width="100%" /><br/><b>Discovery summary</b><br/>Answers and AI estimates, reviewed before a venture is created.</td>
-<td width="50%" valign="top"><img src="docs/screenshots/assistant.jpg" alt="Assistant answering from the saved records of a fictional café" width="100%" /><br/><b>Venture assistant</b><br/>Answers from the saved plan, and asks before changing it.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/assistant.jpg" alt="Assistant naming the riskiest assumption in a fictional clinic app and how to test it" width="100%" /><br/><b>Venture assistant</b><br/>Answers from the saved plan, asks before changing it, and says when it is switched off.</td>
 </tr>
 </table>
 
@@ -214,12 +214,12 @@ External lookups use a PostgreSQL cache with request merging and failure back-of
 
 ## Testing & Validation
 
-Recorded on December 27, 2026 on one Windows laptop, unless a row says otherwise. GitHub Actions runs the full suites on Linux for every push.
+Browser journeys and assistant results were recorded on December 27, 2026 on one Windows laptop, unless a row says otherwise; what was repeated on the release candidate is in the [release review](docs/RELEASE_REVIEW.md). GitHub Actions runs the full suites on Linux for every push.
 
 | Suite | Result |
 | --- | --- |
-| Backend, ML and integration | 2,012 passed, 1 skipped (its reference dataset is not included) |
-| Frontend tests, lint, types and build | 327 passed; clean |
+| Backend, ML and integration | 2,103 tests; a test is skipped where its reference dataset is not included |
+| Frontend tests, lint, types and build | 346 passed; clean (December 29) |
 | Browser journeys (accounts, planning, network, roles, discovery, studios, assistant) | 114/114 steps |
 | Local assistant (Qwen3 8B), 30 new unseen scenarios | 21/30 graded by hand (27/30 by the automatic checks) |
 | Local assistant, earlier unseen set (December 24) | 25/30; 13/16 critical |
@@ -314,6 +314,7 @@ VentureForgeAI/
 
 | Document | Contents |
 | --- | --- |
+| [Release review](docs/RELEASE_REVIEW.md) | Defects corrected, what was verified and what was not |
 | [Architecture](docs/ARCHITECTURE.md) | Runtime flow, assistant, modules and data services |
 | [Security](docs/SECURITY.md) | Implemented controls and known gaps |
 | [Deployment](docs/DEPLOYMENT.md) | Hosting, configuration and free-plan limits |

@@ -1,6 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import type { BlueprintBlock, BlueprintDocument, FinanceResult } from "../../types/planning";
+import type { DesignNeed } from "../../types/product";
+import type { SoftwareDoc } from "../../types/software";
+import { NEED_STATE } from "../design/SidePanels";
 import { BASES, BasisTag } from "./BasisTag";
 import { CashChart } from "./CashChart";
 import { DesignPicture, Still, useDeckRecords } from "./DeckVisuals";
@@ -26,7 +29,7 @@ function Costs({ title, lines, total }: { title: string; lines: NonNullable<Fina
   const { t } = useLanguage();
   if (!lines.length) return null;
   return (
-    <table className="mb-5 w-full break-inside-avoid text-left text-[9.5pt]">
+    <table className={`mb-5 w-full text-left text-[9.5pt] ${lines.length > 8 ? "" : "break-inside-avoid"}`}>
       <caption className="mb-1 text-left text-[11pt] font-bold">{title}</caption>
       <thead><tr className="border-b border-forge-text/40 text-forge-text-secondary"><th scope="col" className="py-1 font-medium">{t("Item")}</th><th scope="col" className="py-1 font-medium">{t("Where the price comes from")}</th><th scope="col" className="py-1 text-right font-medium">{t("Amount")}</th></tr></thead>
       <tbody>
@@ -58,8 +61,34 @@ function Prose({ block }: { block: BlueprintBlock }) {
   );
 }
 
-/** The Blueprint as a document on paper: a one-page summary, then designs, money, evidence and
- * the plan. Only print shows it, always in light colours. A version saved earlier prints what it
+function Needs({ title, needs }: { title: string; needs?: DesignNeed[] }) {
+  const { t } = useLanguage();
+  if (!needs?.length) return null;
+  return (
+    <div className="mt-4 break-inside-avoid">
+      <Head>{title}</Head>
+      <ul className="grid grid-cols-2 gap-x-8 text-[9.5pt] leading-snug">
+        {needs.map((n) => <li key={n.name} className="flex justify-between gap-3 border-b border-forge-text/10 py-1"><span>{t(n.name)}</span><span className="shrink-0 text-forge-text-secondary">{t(NEED_STATE[n.state])}</span></li>)}
+      </ul>
+    </div>
+  );
+}
+
+/** What the app keeps and the parts it is made of, so the plan can be discussed with a developer. */
+function Built({ app }: { app: SoftwareDoc }) {
+  const { t } = useLanguage();
+  if (!app.entities.length) return null;
+  const name = (id: string) => app.entities.find((e) => e.id === id)?.name;
+  return (
+    <div className="mt-4 grid grid-cols-2 gap-8 break-inside-avoid text-[9.5pt] leading-snug">
+      <div><Head>{t("What it keeps")}</Head><ul className="space-y-1">{app.entities.map((e) => <li key={e.id}><strong className="font-semibold">{e.name}</strong>: {e.fields.map((f) => f.split(":")[0]).join(", ")}{e.links.length > 0 && <span className="text-forge-text-secondary"> → {e.links.map((l) => name(l.to)).filter(Boolean).join(", ")}</span>}</li>)}</ul></div>
+      <div><Head>{t("What people can do")}</Head><ul className="space-y-1">{app.requirements.map((r) => <li key={r.id}>{r.title} <span className="text-forge-text-secondary">({t(r.priority)})</span></li>)}</ul></div>
+    </div>
+  );
+}
+
+/** The Blueprint as a document on paper: a one-page summary, then the idea and its customers, the
+ * evidence, designs, money, risks and the plan. Only print shows it, always in light colours. A version saved earlier prints what it
  * held; today's designs and costs are left out of it. */
 export function BlueprintPaper({ startupId, doc, introduction, current, on }: { startupId: string; doc: BlueprintDocument; introduction: string; current: boolean; on: string | null }) {
   const { t } = useLanguage();
@@ -73,19 +102,27 @@ export function BlueprintPaper({ startupId, doc, introduction, current, on }: { 
   const flow = finance?.cash_flow;
   const status: Record<string, string> = { todo: "To do", doing: "Doing", blocked: "Blocked", done: "Done" };
   const designs = doc.sections.flatMap((s) => s.blocks).find((b) => b.title === "Designs")?.statements ?? [];
+  const written = (id: string, fresh = false) => {
+    const section = doc.sections.find((s) => s.id === id);
+    const blocks = section?.blocks.filter((b) => b.statements.length && !(p && ELSEWHERE.includes(b.title))) ?? [];
+    return blocks.length > 0 && <Part title={t(section!.title)} fresh={fresh}><div className="columns-2 gap-8">{blocks.map((b) => <Prose key={b.title} block={b} />)}</div></Part>;
+  };
   return (
+    <>
+    {/* Outside the paper: a hidden parent would leave it no size to draw in. */}
+    {current && live.product && <Still product={live.product} onImage={setStill} />}
     <div data-theme="light" className="hidden bg-white text-[10pt] text-forge-text print:block">
-      {current && live.product && <Still product={live.product} onImage={setStill} />}
       <style>{`@media print { @page { size: A4 portrait; margin: 16mm 15mm 18mm; @bottom-left { content: ${JSON.stringify(doc.name)}; font: 8pt sans-serif; color: #666; } @bottom-right { content: counter(page) " / " counter(pages); font: 8pt sans-serif; color: #666; } } html, body { background: #fff !important; } }`}</style>
       <header className="border-b-4 border-forge-accent pb-3">
         <p className="flex justify-between text-[9pt] text-forge-text-secondary"><span className="font-semibold text-forge-accent">{t("Venture Blueprint")}</span><span>{shortDate((on ?? new Date().toISOString()).slice(0, 10))}</span></p>
+        {on && <p className="mt-1 text-[9pt] font-semibold">{t("An earlier version. Its figures, warnings and advice are from that day, not today.")}</p>}
         <h1 className="mt-1 text-[25pt] font-bold leading-tight tracking-tight">{doc.name}</h1>
         <p className="mt-1 text-[11pt] leading-snug">{introduction || doc.description}</p>
       </header>
       {p && (
         <>
           <section className="mt-4 rounded-[6px] bg-forge-accent/[.1] px-4 py-3">
-            <p className="text-[9pt] font-semibold text-forge-accent">{t("Where the records point")}</p>
+            <h2 className="text-[9pt] font-semibold text-forge-accent">{t("Executive summary")}</h2>
             <p className="text-[15pt] font-bold leading-snug">{t(p.direction.title)}</p>
             <ul className="mt-2 list-disc space-y-0.5 pl-4 leading-snug">{p.direction.reasons.map((r) => <li key={r.text}>{t(r.text)}</li>)}</ul>
             <p className="mt-2 text-[9pt]"><strong>{t("What would change this")}:</strong> {t(p.direction.changes_if)}</p>
@@ -105,17 +142,27 @@ export function BlueprintPaper({ startupId, doc, introduction, current, on }: { 
           {p.alternatives.length > 0 && <section className="mt-4 break-inside-avoid"><Head>{t("Other ways to go about it")}</Head><ul className="list-disc space-y-1 pl-4 text-[9.5pt] leading-snug">{p.alternatives.map((a) => <li key={a.text}>{t(a.text)} <span className="text-forge-text-secondary">{t(a.detail)}</span></li>)}</ul></section>}
         </>
       )}
+      <footer className="mt-5 break-inside-avoid border-t border-forge-text/30 pt-2 text-[8.5pt] text-forge-text-secondary">
+        <p>{t("Every line says where it comes from")}: {BASES.map((b) => <span key={b} className="mr-3 inline-block"><BasisTag basis={b} /></span>)}</p>
+        <p>{t("Planning figures from the founder's own records. Not a forecast, a valuation or professional advice.")}</p>
+      </footer>
+      {written("building", true)}
+      {written("worth")}
+      {written("support")}
       {(pictured || designs.length > 0) && (
-        <Part title={t("The design")} fresh>
+        <Part title={t("The design")}>
           {designs.map((d) => <p key={d.text} className="mb-1">{t(d.text)} <span className="text-forge-text-secondary">{t(d.detail)}</span></p>)}
           {[{ scene: records.scene }, { software: records.software }, { product: records.product }].map((one, i) => Object.values(one)[0] && (
             <div key={i} className={`${drawings > 1 ? "h-[150mm]" : "h-[92mm]"} mt-3 break-inside-avoid [&>figure]:h-full`}><DesignPicture records={one} still={still} /></div>
           ))}
+          {records.software && <Built app={records.software} />}
+          <Needs title={t("What it needs besides screens")} needs={records.softwareNeeds} />
+          <Needs title={t("What it needs to work")} needs={records.productNeeds} />
           <p className="mt-2 text-[9pt] text-forge-text-secondary">{t("A concept drawing. It has not been checked by an engineer, architect or safety officer.")}</p>
         </Part>
       )}
       {finance && (
-        <Part title={t("The money")} fresh={drawings !== 1}>
+        <Part title={t("The money")}>
           <div className="mb-5 grid grid-cols-2 gap-8">
             <div className="break-inside-avoid"><Head>{t("What the capital is for")}</Head><Workings result={finance} /></div>
             <div>
@@ -126,8 +173,10 @@ export function BlueprintPaper({ startupId, doc, introduction, current, on }: { 
           {finance.cost_lines && <><Costs title={t("Set-up costs")} lines={finance.cost_lines.one_time} total={finance.capital.one_time_costs} /><Costs title={t("Costs every month")} lines={finance.cost_lines.monthly} total={finance.capital.monthly_fixed_costs ?? 0} /></>}
         </Part>
       )}
+      {written("takes")}
+      {written("uncertain")}
       {Boolean(doc.roadmap?.length) && (
-        <Part title={t("The plan")} fresh={!finance}>
+        <Part title={t("The plan")}>
           <table className="w-full text-left text-[9.5pt]">
             <thead><tr className="border-b border-forge-text/40 text-forge-text-secondary">{["Task", "Due", "Status", "After"].map((h) => <th key={h} scope="col" className="py-1 pr-3 font-medium">{t(h)}</th>)}</tr></thead>
             {doc.roadmap!.map((m, i) => (
@@ -139,14 +188,8 @@ export function BlueprintPaper({ startupId, doc, introduction, current, on }: { 
           </table>
         </Part>
       )}
-      {doc.sections.map((s) => {
-        const blocks = s.blocks.filter((b) => b.statements.length && !(p && ELSEWHERE.includes(b.title)) );
-        return blocks.length > 0 && <Part key={s.id} title={t(s.title)}><div className="columns-2 gap-8">{blocks.map((b) => <Prose key={b.title} block={b} />)}</div></Part>;
-      })}
-      <footer className="mt-6 break-inside-avoid border-t border-forge-text/30 pt-2 text-[8.5pt] text-forge-text-secondary">
-        <p>{t("Every line says where it comes from")}: {BASES.map((b) => <span key={b} className="mr-3 inline-block"><BasisTag basis={b} /></span>)}</p>
-        <p>{t("Planning figures from the founder's own records. Not a forecast, a valuation or professional advice.")}</p>
-      </footer>
+      {written("next")}
     </div>
+    </>
   );
 }

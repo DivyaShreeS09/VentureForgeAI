@@ -142,8 +142,9 @@ export function DiscoverTab({ role, ventures, kind: initialKind = "", onOpen }: 
             )}
             <p className="mt-2 text-forge-1 text-forge-text-tertiary">{[...l.industries, ...l.skills, l.location].filter(Boolean).join(" · ")}</p>
             <div className="mt-auto flex flex-wrap gap-2 pt-3">
-              {canAnswer(role, l.kind) && <button type="button" className={quietButton} onClick={() => setTarget({ listing: l, kind: ASK[l.kind] })}>{t(`Send ${KIND_LABEL[ASK[l.kind]].toLowerCase()} request`)}</button>}
-              {role === "founder" && l.kind === "supplier" && <button type="button" className={quietButton} onClick={() => void api.saveSupplier(l.id).then(() => setMsg(t("Saved to your suppliers.")), (e) => setMsg(describeError(e)))}>{t("Save supplier")}</button>}
+              {l.owner.user_id === user?.id && <span className="text-forge-1 text-forge-text-tertiary">{t("Your listing. Others can send you a request about it.")}</span>}
+              {canAnswer(role, l.kind) && l.owner.user_id !== user?.id && <button type="button" className={quietButton} onClick={() => setTarget({ listing: l, kind: ASK[l.kind] })}>{t(`Send ${KIND_LABEL[ASK[l.kind]].toLowerCase()} request`)}</button>}
+              {role === "founder" && l.kind === "supplier" && l.owner.user_id !== user?.id && <button type="button" className={quietButton} onClick={() => void api.saveSupplier(l.id).then(() => setMsg(t("Saved to your suppliers.")), (e) => setMsg(describeError(e)))}>{t("Save supplier")}</button>}
               {l.owner.user_id !== user?.id && <button type="button" className={quietButton} onClick={() => { const r = window.prompt(t("What is wrong with this listing?")); if (r && r.length >= 3) void api.reportItem("listing", l.id, r).then(() => setMsg(t("Reported. A moderator will review it.")), (e) => setMsg(describeError(e))); }}>{t("Report")}</button>}
             </div>
           </li>
@@ -161,7 +162,7 @@ export function DiscoverTab({ role, ventures, kind: initialKind = "", onOpen }: 
             <p className="text-forge-text-secondary">{p.bio}</p>
             <p className="text-forge-1 text-forge-text-tertiary">{[...p.skills, ...p.expertise, ...p.industries, p.location, p.availability].filter(Boolean).join(" · ")}</p>
             {p.publications.length > 0 && <ul className="list-disc pl-5 text-forge-text-secondary">{p.publications.map((q, i) => <li key={i}>{q.title}{q.year ? ` (${q.year})` : ""}{q.url && <> — <a className="underline" href={q.url} rel="noreferrer noopener" target="_blank">{t("link")}</a></>}</li>)}</ul>}
-            {canAskPerson(p) && <button type="button" className={`${quietButton} mt-1`} onClick={() => setTarget({ person: p, kind: personKind(p) })}>{t(`Send ${KIND_LABEL[personKind(p)].toLowerCase()} request`)}</button>}
+            {canAskPerson(p) && p.user_id !== user?.id && <button type="button" className={`${quietButton} mt-1`} onClick={() => setTarget({ person: p, kind: personKind(p) })}>{t(`Send ${KIND_LABEL[personKind(p)].toLowerCase()} request`)}</button>}
           </li>
         ))}
       </ul>

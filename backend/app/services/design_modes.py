@@ -50,6 +50,10 @@ class Mode:
         return f"{self.doc_kind}_proposal"
 
 
+def _software_extra(doc: software.SoftwareDoc, db: Session, startup_id) -> dict:
+    return {"needs": software.needs(doc, db.get(Startup, startup_id).description)}
+
+
 SOFTWARE = Mode(
     name="software",
     doc_model=software.SoftwareDoc,
@@ -58,6 +62,7 @@ SOFTWARE = Mode(
     apply=software.apply_operations,
     starter=software.starter,
     describe=software.describe,
+    extra=_software_extra,
     missing=software.bare_screens,
     operation_list=software.OperationList,
     brief_prompt=(
@@ -125,7 +130,7 @@ def _prices(db: Session, startup_id: uuid.UUID) -> dict[str, dict]:
     return found
 
 
-def _product_extra(doc: product.Product, db: Session, startup_id: uuid.UUID) -> dict:
+def product_extra(doc: product.Product, db: Session, startup_id: uuid.UUID) -> dict:
     saved = planning.load_procurement(db, startup_id)
     needs = product.needs(
         doc,
@@ -152,7 +157,7 @@ PRODUCT = Mode(
     ground=product.keep_stated,
     describe=product.describe,
     operation_list=product.OperationList,
-    extra=_product_extra,
+    extra=product_extra,
     brief_prompt=(
         "Design the requested physical product as a concept assembly of simple shapes: box, "
         "cylinder, sphere, cone, tray (an open-topped round pot, planter, bowl or bin), ring "

@@ -4,6 +4,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from app.research.relevance import SetAside
+
 
 class Publication(BaseModel):
     # Empty for records that did not come from OpenAlex.
@@ -19,11 +21,14 @@ class Publication(BaseModel):
     cited_by: int = 0
     open_access_url: str = ""
     url: str = ""
+    # The search words its title contains, so a loose match can be seen for what it is.
+    mentions: list[str] = Field(default_factory=list)
 
 
 class PublicationSearch(BaseModel):
     query: str
     publications: list[Publication]
+    set_aside: list[SetAside] = Field(default_factory=list)
     total_matches: int
     retrieved_at: datetime
     from_cache: bool = False

@@ -5,7 +5,7 @@ import { ApiError } from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
 import { Button } from "../../primitives/Button";
 import type { PatentSearch as Result, SearchPage } from "../../types/workspace";
-import { KeepButton, KeptSources, useSources } from "./Sources";
+import { KeepButton, KeptSources, Mentions, SetAsideList, useSources } from "./Sources";
 import { Field, Notice, describeError, inputClass } from "./ui";
 
 const years = (docs: { year?: number | string | null }[]) => {
@@ -79,12 +79,14 @@ export function PatentSearch({ startupId, canWrite }: { startupId: string; canWr
                 </p>
                 <p><Pill>{t(d.stage_note)}</Pill></p>
                 <p>{[d.country, d.year, d.applicant, d.application_date && `${t("filed")} ${d.application_date}`].filter(Boolean).join(" · ")}</p>
+                <Mentions words={d.mentions} />
                 {d.abstract && <details><summary className="min-h-[44px] cursor-pointer py-2">{t("Abstract")}</summary><p>{d.abstract}</p></details>}
                 </div>
                 {canWrite && <KeepButton kept={kept} source={{ title: `${d.number} ${d.title}`.slice(0, 500), url: d.url, origin: `Patent: ${d.stage_note}`.slice(0, 200), year: Number(d.year) || null }} />}
               </li>
             ))}
           </ul>
+          <SetAsideList items={found.set_aside} />
           <p className="text-forge-1 text-forge-text-tertiary">{found.source}. {found.limitations}</p>
         </div>
       )}

@@ -12,7 +12,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.research import crossref
+from app.research import crossref, relevance
 from app.research.records import Publication, PublicationSearch
 from app.services import source_cache
 from app.services.source_cache import SourceError
@@ -119,8 +119,14 @@ def _fetch(params: dict) -> dict:
 
 
 def search(
-    db: Session, query: str, from_year: int | None = None, limit: int = 5
+    db: Session,
+    query: str,
+    from_year: int | None = None,
+    limit: int = 5,
+    about: str = "",
 ) -> PublicationSearch:
+    """`about` is what the venture is. It stays here and only decides which results fit."""
+    limit = max(1, min(limit, 10))
     words = " ".join(query.split())[:200]
     if len(words) < 3:
         raise SourceError("bad_request", "Enter a few words to search for.")
@@ -130,15 +136,17 @@ def search(
     params = {
         "search": words,
         "filter": ",".join(filters),
-        "per-page": str(max(1, min(limit, 10))),
+        "per-page": str(relevance.POOL),
         "select": _SELECT,
     }
     key = source_cache.cache_key("openalex", params)
 
     def result(data: dict, when: datetime, **flags) -> PublicationSearch:
+        shown, aside = relevance.sift(words, about, _parse(data["results"]), limit)
         return PublicationSearch(
             query=words,
-            publications=_parse(data["results"]),
+            publications=shown,
+            set_aside=aside,
             total_matches=int((data.get("meta") or {}).get("count") or 0),
             retrieved_at=when,
             **flags,
@@ -159,7 +167,7 @@ def search(
                     entry.payload, entry.fetched_at, from_cache=True, stale=True
                 )
             try:
-                return crossref.search(db, words, from_year, int(params["per-page"]))
+                return crossref.search(db, words, from_year, limit, about)
             except SourceError:
                 raise exc from None  # report the first choice's reason
         keep = {
@@ -190,6 +198,10 @@ def describe(found: PublicationSearch) -> str:
             f"{i}. {p.title} ({p.year or 'n.d.'}; {who or 'authors not listed'}; "
             f"{p.venue or 'venue not listed'}; {p.kind}; cited {p.cited_by} times; "
             f"{p.doi or p.url})"
+        )
+    if found.set_aside:
+        lines.append(
+            f"{len(found.set_aside)} more were left out as being on another subject."
         )
     lines.append(
         f"Retrieved {found.retrieved_at:%Y-%m-%d}"

@@ -77,11 +77,13 @@ def _designs(db: Session, startup_id: uuid.UUID) -> list[dict]:
         product, version = saved
         size = " × ".join(f"{x:.0f}" for x in design_product.overall(product))
         parts = sum(p.quantity for p in product.parts)
+        # As the studio counts them, with the prices the purchase list has.
+        problems = design_modes.product_extra(product, db, startup_id)["issues"]
         found.append(
             {
                 "studio": "product",
                 "text": f"Product: {product.name}, {size} mm, {parts} parts",
-                "detail": _state(version, len(design_product.check(product))),
+                "detail": _state(version, len(problems)),
             }
         )
     if saved := design_modes.current(design_modes.SOFTWARE, db, startup_id):
@@ -99,6 +101,41 @@ def _designs(db: Session, startup_id: uuid.UUID) -> list[dict]:
 
 def _design_gaps(db: Session, startup_id: uuid.UUID) -> list[dict]:
     """What a saved design still lacks before it could work, however good it looks."""
+    return _product_gaps(db, startup_id) + _software_gaps(db, startup_id)
+
+
+def _software_gaps(db: Session, startup_id: uuid.UUID) -> list[dict]:
+    view = design_modes.view(design_modes.SOFTWARE, db, startup_id)
+    if not view["document"]:
+        return []
+    name, needs = view["document"]["name"], view["needs"]
+    missing = [n["name"].lower() for n in needs if n["state"] == "missing"]
+    reviews = [n["name"].lower() for n in needs if n["state"] == "to_test"]
+    gaps = []
+    if missing:
+        absent = "; ".join(missing)
+        gaps.append(
+            {
+                "text": f"The {name} design does not show yet: {absent}.",
+                "detail": "The screens are drawn, but these decide whether real records are "
+                "safe in it. Add them in the Product plan.",
+                "tab": "design&studio=software",
+            }
+        )
+    if reviews:
+        unseen = ", ".join(reviews)
+        gaps.append(
+            {
+                "text": f"Nobody has reviewed {name} for: {unseen}.",
+                "detail": "Screens and a data model do not show this. Use made-up records "
+                "until a qualified person has looked.",
+                "tab": "design&studio=software",
+            }
+        )
+    return gaps
+
+
+def _product_gaps(db: Session, startup_id: uuid.UUID) -> list[dict]:
     view = design_modes.view(design_modes.PRODUCT, db, startup_id)
     if not view["document"]:
         return []
@@ -135,7 +172,9 @@ def _listed(names: list[str]) -> str:
 
 def _state(version: int, problems: int) -> str:
     return f"Version {version}. " + (
-        f"{problems} thing(s) to look at in the studio." if problems else "No problems."
+        f"{problems} {'thing' if problems == 1 else 'things'} to look at in the studio."
+        if problems
+        else "No problems."
     )
 
 

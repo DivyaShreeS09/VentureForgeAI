@@ -123,6 +123,13 @@ New serialized fields: position, `needs` and purchase-list prices on a product d
 
 Test expectations changed with intended behaviour: the software draft limit is 4,096 tokens (ten-screen drafts were cut off at 2,048), and purchase totals now include what makes a product work.
 
+## Release candidate, 2026-12-29
+
+- Defects from the live audit, with causes and checks, are in the [release review](RELEASE_REVIEW.md).
+- New serialized fields: guide `topic`, software design `needs`, a `reason` on the assistant status, `records_changed_at` on conversations, and `mentions` and `set_aside` on research results. No endpoint, revision or migration changed.
+- Browser checks changed with the screens: an empty launch plan offers a first task instead of "0/0", break-even is read from the visible figures, and clean-up compares counts instead of expecting an empty database.
+- The translation check now also reads text chosen inside `t(…)`; it found 13 missing entries.
+
 ## Remaining limitations
 
 - Hosted model, 24 unseen questions: 24/24 on the automatic checks, 21/24 read by hand. The three failures (rent-or-buy wording, an unproven health claim, leaked model tags) were fixed and pass when re-asked, so that set is no longer unseen. It was written after the answering code and was not run on the local model.

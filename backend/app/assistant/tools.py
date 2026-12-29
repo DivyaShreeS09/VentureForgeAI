@@ -682,7 +682,9 @@ def _area_evidence(ctx: ToolContext, args: AreaEvidenceInput) -> ToolOutput:
 
 def _search_publications(ctx: ToolContext, args: PublicationSearchInput) -> ToolOutput:
     try:
-        found = openalex.search(ctx.db, args.query, args.from_year, args.limit)
+        startup = ctx.db.get(Startup, ctx.startup_id)
+        about = guidance.venture_text(ctx.db, startup) if startup else ""
+        found = openalex.search(ctx.db, args.query, args.from_year, args.limit, about)
     except SourceError as exc:
         return ToolOutput(
             summary=(

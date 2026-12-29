@@ -6,7 +6,7 @@ import type { PublicationSearch } from "../../types/planning";
 import { Field, Notice, describeError, inputClass } from "./ui";
 import { PatentSearch } from "./PatentSearch";
 import { ReadinessPanel } from "./ReadinessPanel";
-import { KeepButton, KeptSources, useSources } from "./Sources";
+import { KeepButton, KeptSources, Mentions, SetAsideList, useSources } from "./Sources";
 import { useGuide } from "../../hooks/useGuide";
 
 /** One research tool, chosen in the workspace's section row. */
@@ -21,7 +21,7 @@ function Publications({ startupId, canWrite }: { startupId: string; canWrite: bo
   const [query, setQuery] = useState("");
   const kept = useSources(startupId);
   // What the venture is makes a fair first topic; it is only searched when asked.
-  const topic = useGuide(startupId)?.label;
+  const topic = useGuide(startupId)?.topic;
   useEffect(() => { if (topic) setQuery((q) => q || topic); }, [topic]);
   const [found, setFound] = useState<PublicationSearch | null>(null);
   const [busy, setBusy] = useState(false);
@@ -48,7 +48,7 @@ function Publications({ startupId, canWrite }: { startupId: string; canWrite: bo
       </p>
       <form onSubmit={search} className="flex flex-wrap items-end gap-3 rounded-forge-lg metal-panel p-5">
         <Field label={t("Topic")} className="min-w-[16rem] flex-1">
-          <input className={inputClass} value={query} onChange={(e) => setQuery(e.target.value)} minLength={3} maxLength={200} disabled={!canWrite} />
+          <input className={inputClass} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("For example: solar phone charging in public places")} minLength={3} maxLength={200} disabled={!canWrite} />
         </Field>
         <Button type="submit" disabled={busy || query.trim().length < 3 || !canWrite}>{busy ? t("Searching…") : t("Search publications")}</Button>
       </form>
@@ -68,6 +68,7 @@ function Publications({ startupId, canWrite }: { startupId: string; canWrite: bo
                 <p className="text-forge-2 text-forge-text">{p.title}</p>
                 <p>{p.authors.slice(0, 3).join(", ")}{p.authors.length > 3 ? " et al." : ""} · {p.year ?? "n.d."} · {p.venue || t("venue not listed")}</p>
                 <p><strong>{p.kind}</strong> — {p.peer_review_note}</p>
+                <Mentions words={p.mentions} />
                 <p>
                   {t("Cited")} {p.cited_by} {t("times")}
                   {p.doi && <> · <a className="underline underline-offset-4 text-forge-text" href={p.doi} target="_blank" rel="noreferrer">DOI</a></>}
@@ -77,6 +78,7 @@ function Publications({ startupId, canWrite }: { startupId: string; canWrite: bo
               </li>
             ))}
           </ul>
+          <SetAsideList items={found.set_aside} />
           <p className="text-forge-1 text-forge-text-tertiary">{found.license_note} {found.limitations}</p>
         </div>
       )}

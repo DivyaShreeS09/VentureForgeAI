@@ -1,6 +1,7 @@
 """Ways to improve a venture and things its founder should learn, written by the model from
 the venture's own description and records. Kept as suggestions, never as findings."""
 
+import re
 import uuid
 
 from pydantic import BaseModel, Field, ValidationError
@@ -45,6 +46,14 @@ _ASK = (
 )
 
 
+# Advice about this app's own records goes out of date the moment they are corrected.
+_BOOKKEEPING = re.compile(
+    r"\b(discrepanc\w+|cross-reference|(?:your|the|venture) records (?:show|do|are)"
+    r"|procurement (?:list|record)s?)\b",
+    re.IGNORECASE,
+)
+
+
 async def write(
     db: Session, startup: Startup, model: ChatModel, records: str, user_id: uuid.UUID
 ) -> None:
@@ -61,7 +70,9 @@ async def write(
 
     def backed(item: BaseModel) -> bool:
         text = " ".join(item.model_dump().values())
-        return not orchestrator.untraced_figures(text, supplied)
+        return not _BOOKKEEPING.search(text) and not orchestrator.untraced_figures(
+            text, supplied
+        )
 
     data = {
         "improvements": [x.model_dump() for x in ideas.improvements if backed(x)],
@@ -71,5 +82,16 @@ async def write(
 
 
 def current(db: Session, startup_id: uuid.UUID) -> dict:
+    """The saved suggestions, and the day they were written if the records changed since."""
     saved = documents.current(db, startup_id, KIND)
-    return saved.data if saved else {"improvements": [], "to_learn": []}
+    if saved is None:
+        return {"improvements": [], "to_learn": [], "written": None}
+    kept = {
+        part: [
+            x for x in saved.data[part] if not _BOOKKEEPING.search(" ".join(x.values()))
+        ]
+        for part in ("improvements", "to_learn")
+    }
+    changed = documents.last_saved(db, startup_id)
+    old = changed is not None and changed > saved.created_at
+    return {**kept, "written": saved.created_at.date().isoformat() if old else None}

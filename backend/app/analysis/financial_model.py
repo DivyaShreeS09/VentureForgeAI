@@ -18,6 +18,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.analysis import duties
+
 MAX_AMOUNT = (
     10_000_000_000  # a hundred crore: past this an input is almost certainly a typo
 )
@@ -328,7 +330,12 @@ def fit_to_budget(inputs: FinanceInputs, budget: float) -> dict:
     needed = capital_needed(working)["total"]
     fits = needed <= budget
     for line in sorted(
-        (l for l in inputs.one_time_costs if not l.essential), key=lambda l: -l.amount
+        (
+            l
+            for l in inputs.one_time_costs
+            if not l.essential and not duties.is_duty(l.name)
+        ),
+        key=lambda l: -l.amount,
     ):
         if fits:
             break
@@ -378,9 +385,14 @@ def fit_to_budget(inputs: FinanceInputs, budget: float) -> dict:
                 "amount": rupees(l.amount),
                 "from_procurement": l.from_procurement,
             }
-            # A deposit is fixed by whoever asks for it, so it cannot be made smaller.
+            # A deposit is fixed by whoever asks for it, and safety, privacy and compliance
+            # work is never where to save.
             for l in sorted(
-                (l for l in inputs.one_time_costs if "deposit" not in l.name.lower()),
+                (
+                    l
+                    for l in inputs.one_time_costs
+                    if "deposit" not in l.name.lower() and not duties.is_duty(l.name)
+                ),
                 key=lambda l: -l.amount,
             )[:3]
         ]

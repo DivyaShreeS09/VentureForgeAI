@@ -1,6 +1,7 @@
 """Versioned working documents of a venture. Saving adds a version; nothing is overwritten."""
 
 import uuid
+from datetime import datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -37,6 +38,25 @@ def history(
                 VentureDocument.key == key,
             )
             .order_by(VentureDocument.version.desc())
+        )
+    )
+
+
+# What an answer about the venture is read from; versions of the Blueprint only copy it.
+_RECORDS = (
+    "finance",
+    "procurement",
+    "execution",
+    "design_scene",
+    "design_product",
+    "design_software",
+)
+
+
+def last_saved(db: Session, startup_id: uuid.UUID) -> datetime | None:
+    return db.scalar(
+        select(func.max(VentureDocument.created_at)).where(
+            VentureDocument.startup_id == startup_id, VentureDocument.kind.in_(_RECORDS)
         )
     )
 

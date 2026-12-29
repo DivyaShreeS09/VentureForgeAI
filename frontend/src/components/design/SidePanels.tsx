@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import * as api from "../../services/api";
 import type { Bill, Brief, Catalogue, CatalogueAsset, Issue, ProcurementProposal, Scene, VersionInfo } from "../../types/design";
+import type { DesignNeed } from "../../types/product";
 import { useLanguage } from "../../context/LanguageContext";
 import { Field, describeError, inr, inputClass, quietButton } from "../planning/ui";
 import { Examples } from "./StudioStart";
@@ -77,6 +78,26 @@ export function IssueList({ issues, none = "No layout problems found." }: { issu
       {issues.map((i, n) => (
         <li key={n} className={i.severity === "error" ? "text-forge-risk" : "text-forge-notsure"}>
           {i.severity === "error" ? "⚠ " : "ⓘ "}{i.message}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export const NEED_STATE = { modelled: "In the design", on_list: "On the purchase list", missing: "Not in the plan yet", to_test: "To be tested" };
+
+/** What a drawing alone does not give: parts, protections and tests it still needs. */
+export function NeedList({ needs }: { needs: DesignNeed[] }) {
+  const { t } = useLanguage();
+  return (
+    <ul className="space-y-3 text-forge-2">
+      {needs.map((n) => (
+        <li key={n.name}>
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="font-medium">{t(n.name)}</span>
+            <span className={`shrink-0 text-forge-1 ${n.state === "missing" ? "text-forge-notsure" : "text-forge-text-secondary"}`}>{t(NEED_STATE[n.state])}</span>
+          </div>
+          {n.why && <p className="text-forge-1 text-forge-text-tertiary">{t(n.why)}</p>}
         </li>
       ))}
     </ul>

@@ -797,3 +797,22 @@ def test_every_kind_of_space_is_explained_to_the_model():
     from app.services.design import _VENUE_MEANS
 
     assert set(_VENUE_MEANS) == set(KNOWN_VENUES)
+
+
+def test_the_variant_table_agrees_with_the_bill_of_materials(client):
+    """From an audit: the table said nothing was priced while the bill had a total."""
+    sid = venture(client)
+    part = {**BOTTLE["parts"][0], "unit_cost": None}
+    client.put(product(sid), json={"document": {**BOTTLE, "parts": [part]}})
+    lid = {"kind": "new", "unit_price": 250, "source": "quote"}
+    items = [{"id": "body", "name": "Body", "quantity": 1, "options": [lid]}]
+    saved = client.put(
+        f"/api/v1/startups/{sid}/procurement", json={"items": items}
+    )
+    assert saved.status_code == 200, saved.text
+    client.post(product(sid, "/variants"), json={"name": "Slim"})
+    bill = client.get(product(sid)).json()["bill"]
+    table = client.get(product(sid, "/variants")).json()
+    slim = client.get(product(sid, "/variants/slim")).json()["bill"]
+    assert bill["total"] == table["main"]["total"] == slim["total"] == 250
+    assert table["variants"][0]["total"] == 250

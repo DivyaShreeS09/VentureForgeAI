@@ -202,6 +202,6 @@ conditions differed, so how much of the drop at 220 objects comes from the redes
 - New-account journeys through the interface: physical business, physical product and service
   finished; digital finished except its software draft, which took longer than the test waited on the
   local model. Research and marketplace were not completed.
-- Put off so the computer can be used for other research, and **not passed**: the full suites on
-  this build on Windows, the remaining journeys, new unseen assistant runs, role journeys, tablet and
-  keyboard sweeps, load and memory measurements, and refreshed README screenshots.
+- What was then checked on the release candidate, and what was not, is in the
+  [release review](RELEASE_REVIEW.md). Still **not passed**: an unseen assistant run on this build,
+  3D on a real graphics card, and load and memory measurements.

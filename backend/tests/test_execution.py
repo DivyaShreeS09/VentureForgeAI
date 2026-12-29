@@ -88,6 +88,32 @@ def test_a_dependency_loop_or_missing_link_is_refused():
     assert out.refused
 
 
+def test_dates_that_cannot_all_hold_are_pointed_out():
+    plan = ex.Execution(
+        milestones=[ex.Milestone(id="m1", title="Pilot live", due="2027-01-27")],
+        tasks=[
+            ex.Task(id="t1", title="Security review", due="2027-01-29"),
+            ex.Task(
+                id="t2",
+                title="Run the pilot",
+                due="2027-01-28",
+                milestone="m1",
+                depends_on=["t1"],
+            ),
+        ],
+    )
+
+    def said():
+        found = ex.check(plan, today=ex.date(2027, 1, 1))
+        return {i.code: i.message for i in found}
+
+    assert "after its milestone 'Pilot live' on 2027-01-27" in said()["after_milestone"]
+    assert "before 'Security review' on 2027-01-29" in said()["dates_out_of_order"]
+
+    plan.milestones[0].due = plan.tasks[1].due = "2027-02-15"
+    assert not {"after_milestone", "dates_out_of_order"} & said().keys()
+
+
 def test_done_needs_no_invented_evidence_but_is_flagged_and_dated():
     d = add(ex.Execution(), "tasks", title="Register")
     out = ex.apply_operations(

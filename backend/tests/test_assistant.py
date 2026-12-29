@@ -6,6 +6,7 @@ import uuid
 
 import httpx
 import pytest
+from app.ai import hosted
 from app.assistant import chat, extraction, memory, tools
 from app.assistant.llm import (
     AssistantBusy,
@@ -1347,3 +1348,15 @@ def test_a_cost_saved_from_this_message_is_not_counted_twice(client, db_session)
     assert money.sources(db_session, sid, said, [said]).recorded == []
     later = money.sources(db_session, sid, "What is left at 40 visits?", [said])
     assert [r[1] for r in later.recorded] == [24000]
+
+
+def test_the_status_says_why_the_model_cannot_answer(client, monkeypatch):
+    """From an audit: a switched-off assistant claimed its free allowance was used up."""
+    monkeypatch.setattr(settings, "ai_provider", "hosted")
+    monkeypatch.setattr(settings, "disable_external_ai", True)
+    status = client.get("/api/v1/assistant/status").json()
+    assert (status["available"], status["reason"]) == (False, "off")
+    monkeypatch.setattr(settings, "disable_external_ai", False)
+    monkeypatch.setattr(settings, "ai_reasoning_mode", "auto")
+    monkeypatch.setattr(hosted, "used_up", lambda: True)
+    assert client.get("/api/v1/assistant/status").json()["reason"] == "used_up"

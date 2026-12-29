@@ -11,7 +11,7 @@ import weakref
 from collections.abc import AsyncIterator
 from contextlib import aclosing, asynccontextmanager
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 import httpx
 
@@ -361,6 +361,15 @@ def get_chat_model() -> ChatModel:
         settings.ollama_context_size,
         settings.assistant_turn_timeout,
     )
+
+
+def unavailable_reason() -> Literal["off", "used_up", "unreachable"]:
+    """Why `model_available` said no."""
+    if isinstance(get_chat_model(), UnavailableModel):
+        return "off"
+    if settings.ai_provider == "hosted" and hosted.used_up():
+        return "used_up"
+    return "unreachable"
 
 
 async def model_available() -> bool:

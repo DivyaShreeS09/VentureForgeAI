@@ -1,4 +1,5 @@
 import type { Issue } from "./design";
+import type { DesignNeed } from "./product";
 
 export type ComponentType =
   | "heading" | "text" | "button" | "input" | "image" | "list" | "card" | "table" | "form"
@@ -55,4 +56,6 @@ export interface SoftwareView {
   issues: Issue[];
   versions: { version: number; created_at: string; summary: string }[];
   proposal: SoftwareProposal | null;
+  /** What it needs besides screens, and whether the design has it. */
+  needs?: DesignNeed[];
 }
