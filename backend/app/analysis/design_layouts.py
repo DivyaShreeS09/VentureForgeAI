@@ -713,7 +713,8 @@ def _generic(plan: Plan, seats: int, aisle: float, kitchen: bool, extra: list[st
     room = plan.scene.room
     W, D = room.width, room.depth
     _zone(plan, "main", "Main area", 0, 0, W, D)
-    plan.row("shelf_wall", 0.3, W - 0.3, 0.26)
+    # What the room is for is not known, so it gets a little storage and stays open.
+    plan.row("shelf_wall", 0.3, min(W, 3.4) - 0.3, 0.26)
     plan.put("counter", W - 1.4, D - 1.5, 0)
     placed = (
         _seating_grid(plan, 0.3, W - 2.2, 1.2, D - 0.8, seats, aisle) if seats else 0

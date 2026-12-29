@@ -467,6 +467,14 @@ _KNOWN_NEEDS: list[tuple[str, list[tuple[str, str, str, str]]]] = [
     (r"solar|outdoor|garden|street|\bpark\b|\bstop\b", [
         ("Weather sealing", "Keeps rain and dust out of joints and electrics.", "check", "weather|water|ingress|rain|seal"),
     ]),
+    (r"water filter|filter\w* (?:\w+ ){0,3}water|purif|rainwater|drinking.water", [
+        ("Filter life", "How long until it has to be washed or replaced?", "check", "filter|cartridge|membrane"),
+        ("Water quality", "A laboratory tests that what comes out is safe to drink.", "check", "quality|potab"),
+        ("Leaks", "Does it hold water when full, for days?", "check", "leak"),
+    ]),
+    (r"\bfood|cook|tiffin|lunch|cutlery|water filter|purif|rainwater|drinking.water", [
+        ("Food-safe materials", "Every part that food or water touches must be sold as safe for it.", "check", "food.?(?:safe|grade)"),
+    ]),
 ]  # fmt: skip
 # A part that holds or covers something is not the thing itself.
 _HOLDER = re.compile(

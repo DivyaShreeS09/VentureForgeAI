@@ -70,6 +70,31 @@ Statuses: **Passed**, **Failed**, **Partially verified**, **Not tested**, **Bloc
 | Many people at once, long-running memory | Not tested | | |
 | Rollback of a release | Not tested | Steps are written below | |
 
+## Defect register, final refinement
+
+Found on 29 December by taking four ventures the application had never seen (a climbing gym, a rainwater filter, an apartment fault tool, home care for elderly people) from the first question to the Blueprint, and by giving Finance boundary values. Each was reproduced before it was fixed.
+
+| Defect | Reproduction | Root cause | Severity | Correction | Acceptance test |
+| --- | --- | --- | --- | --- | --- |
+| A second tab silently undid a newer save | Open Finance twice, save a price of 111, then save 100 from the other tab | Saves did not say which version they were made from | High | Every save of a versioned record names its version. A newer one is never covered without asking | `test_an_older_page_cannot_save_over_a_newer_version`, `api.test.ts` |
+| Police checks and training were offered as a saving | Home care with “Training and police checks” as its set-up cost | The list of protected work knew electricity, privacy and permits only | Critical | People, food, water and activity safety are protected, come before the first customers and are named when missing | `test_duties.py` |
+| Unknown funding was read as ₹0 | Save costs without the money available | The checkup and the summary did not tell “unknown” from “none” | High | They state what is needed instead of a month when cash runs out | `test_unknown_money_is_not_read_as_no_money` |
+| “Cash stays above zero” with less money than the set-up cost | ₹10,000 available, ₹20,000 set-up cost | Only the months after opening were checked | High | Setting up counts as the first point at which money can run out | `test_money_below_the_set_up_cost_runs_out_before_opening` |
+| A planned volume of 0 passed unremarked | Save 0 planned sales | Zero was treated as not entered | Medium | It is compared with break-even like any number | `test_checkup.py` |
+| Rent could be counted twice | “Fridge rent” in Finance and a rented fridge in Procurement | Only one-time costs were compared | Medium | Monthly costs are compared with rented items | `test_rent_entered_twice_is_noticed…` |
+| Parts of one product looked like the cost of all of them | Send a product design to Procurement | Nothing said the list was for one unit | Medium | The Blueprint and Finance say so | Viewed on the preview |
+| A climbing gym was told to sell from a stall | Any venture with premises | One sentence for every kind of premises | Medium | Only goods are told to try a stall | `test_only_goods_are_told_to_try_a_stall` |
+| Stock sentences in the Blueprint | Assess a venture with the model off | Fixed sentences filled the place of the model's | Medium | They are left out, and the block says what would fill it | `test_blueprint.py` |
+| “Do next” was labelled as a calculation | Open any Blueprint | Wrong label | Low | Labelled as a suggestion | `test_an_empty_venture_invents_nothing` |
+| A gym's walls were lined with shelves | Lay out a place of an unknown kind | The general layout filled one wall | Medium | A little storage, a counter, the seats asked for and open floor | `test_a_place_of_an_unknown_kind…` |
+| A water filter needed nothing “to work” | Draw a rainwater filter | Water and food were not known needs | High | Water quality, leaks, filter life and food-safe materials are listed | `test_a_water_filter_is_told…` |
+| Tools covered the top of the 3D model | Open the product studio on a laptop | They floated over the drawing | Medium | They stand above it on every screen size | Viewed on the preview |
+| App screens were cut off in the Blueprint | Print a software venture | A fixed height | Medium | Each screen keeps its own height | Viewed on the preview |
+
+Looked at and found right: refusal of negative, zero, blank and enormous amounts; break-even against hand-worked figures; wording when a map search finds nothing; publications that match by word but not by meaning are set aside and shown.
+
+Known and left: a product whose stated width includes a part that sticks out is drawn slightly narrower than stated.
+
 ## Demonstration ventures
 
 All people, prices and plans are fictional. Mapped businesses and publications are real records.

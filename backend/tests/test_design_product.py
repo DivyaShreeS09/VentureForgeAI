@@ -522,3 +522,11 @@ def test_a_clay_product_is_drawn_in_clay_and_its_needs_are_found():
     state = {n["name"]: n["state"] for n in dp.needs(product)}
     assert (state["Feet"], state["Clay material"]) == ("modelled", "modelled")
     assert state["Lid"] == "missing"
+
+
+def test_a_water_filter_is_told_to_have_its_water_tested():
+    """From an audit: a rainwater filter's "what it needs to work" was empty."""
+    names = {n["name"] for n in dp.needs(dp.Product(name="Rainwater filter"))}
+    assert {"Water quality", "Leaks", "Food-safe materials"} <= names
+    lamp = {n["name"] for n in dp.needs(dp.Product(name="Desk lamp"))}
+    assert not lamp & {"Water quality", "Food-safe materials"}
