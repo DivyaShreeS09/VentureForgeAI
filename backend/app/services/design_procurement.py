@@ -37,6 +37,10 @@ class Line:
         return next(iter(self.prices)) if len(self.prices) == 1 else None
 
 
+_FROM_DESIGN = ", from the design"
+_WORKS = "needed to work"
+
+
 def _sorted(lines: dict[str, Line]) -> list[Line]:
     return sorted(lines.values(), key=lambda line: line.name.casefold())
 
@@ -60,7 +64,7 @@ def product_lines(
     for part in product.parts:
         name = part.name.strip()
         w, d, h = design_product.sizes(product, part)
-        size = f"{w:g} x {d:g} x {h:g} mm, {part.material}"
+        size = f"{w:.0f} x {d:.0f} x {h:.0f} mm, {part.material}"
         line = found.setdefault(name.casefold(), Line(name, size))
         line.quantity += part.quantity
         if part.unit_cost is not None:
@@ -70,19 +74,15 @@ def product_lines(
     for need in design_product.needs(product, purpose=purpose):
         if need["state"] == "missing":
             name = need["name"]
-            found[name.casefold()] = Line(name, "mm not set, needed to work", 1)
+            found[name.casefold()] = Line(name, f"Choose the size, {_WORKS}", 1)
     return _sorted(found)
-
-
-_FROM_DESIGN = ", from the design"
 
 
 def _left_over(item: procurement.Item, lines: list[Line], source: Source) -> bool:
     """An item an earlier version of this same design added, which the design no longer has."""
     spec = item.specification
-    if not spec.endswith(_FROM_DESIGN) or (" mm" in f" {spec}") != (
-        source == "product"
-    ):
+    of_product = " mm" in f" {spec}" or _WORKS in spec
+    if not spec.endswith(_FROM_DESIGN) or of_product != (source == "product"):
         return False
     return item.name.strip().casefold() not in {x.name.casefold() for x in lines}
 
@@ -97,6 +97,7 @@ def proposal(
     for g in lines:
         count = g.quantity
         price = g.price()
+        spec = f"{g.size}{_FROM_DESIGN}"
         existing = index.get(g.name.casefold())
         row = {
             "item": g.name,
@@ -116,16 +117,21 @@ def proposal(
                 procurement.Item(
                     name=g.name,
                     quantity=count,
-                    specification=f"{g.size}{_FROM_DESIGN}",
+                    specification=spec,
                     options=option,
                 )
             )
             changes.append({**row, "action": "add", "saved_quantity": None})
-        elif existing.quantity != count:
+        elif existing.quantity != count or (
+            existing.specification.endswith(_FROM_DESIGN)
+            and existing.specification != spec
+        ):
             changes.append(
                 {**row, "action": "update", "saved_quantity": existing.quantity}
             )
             existing.quantity = count
+            if existing.specification.endswith(_FROM_DESIGN):
+                existing.specification = spec  # a person's own words are left alone
         else:
             changes.append(
                 {**row, "action": "unchanged", "saved_quantity": existing.quantity}
@@ -270,6 +276,7 @@ def apply(
         if key in applied:
             if key in index:
                 index[key].quantity = item.quantity
+                index[key].specification = item.specification
             else:
                 base.items.append(item)
     documents.save(

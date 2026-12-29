@@ -186,3 +186,29 @@ def test_a_cost_entered_in_finance_and_procurement_is_pointed_out():
     assert pr.counted_twice(inputs, items) == [
         {"cost": "Espresso machines", "item": "espresso machine"}
     ]
+
+
+def test_a_redesigned_part_updates_its_size_but_not_the_words_a_person_wrote():
+    from app.analysis import design_product as dp
+    from app.analysis import procurement
+    from app.schemas.venture_plans import ProcurementDocument
+    from app.services import design_procurement as sync
+
+    def seat(width):
+        part = dp.Part(id="part-1", name="Seat", shape="box", size=[width, 400, 40])
+        return sync.product_lines(dp.Product(name="Stool", parts=[part]))
+
+    first = sync.proposal(seat(400), None, "product")["document"]
+    first.items[0].options = [procurement.Option(kind="new", unit_price=900)]
+    changed = sync.proposal(seat(600), first, "product")
+    row = next(c for c in changed["changes"] if c["item"] == "Seat")
+    item = changed["document"].items[0]
+    assert row["action"] == "update"
+    assert item.specification.startswith("600 x 400 x 40 mm")
+    assert item.options[0].unit_price == 900
+
+    own = ProcurementDocument(
+        items=[procurement.Item(name="Seat", specification="teak, from my uncle")]
+    )
+    kept = sync.proposal(seat(600), own, "product")
+    assert kept["document"].items[0].specification == "teak, from my uncle"
