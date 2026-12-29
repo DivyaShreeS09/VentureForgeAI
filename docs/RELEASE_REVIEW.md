@@ -101,8 +101,8 @@ All people, prices and plans are fictional. Mapped businesses and publications a
 
 ### What the public site runs now
 
-On 29 December at 11:11 (IST) pull request 3 merged that morning's preview branch into `main`. Render then deployed that build to the production API. The public website did not follow, because the preview's settings turn automatic deployment off, so it is still the version of 24 December. Between the two no API route was removed and no database migration was added.
+On 29 December pull requests 3 and 4 merged the preview branch into `main`. Render deployed both to the production API (the second is `42efc8c`). The public website stayed on the version of 24 December, because the preview's settings turn automatic deployment off. Between the two no API route was removed and no database migration was added.
 
-`main` also holds the preview's own `vercel.json`, which sends `/api` to the preview. **Do not build the public website from `main` as it stands.** `product-refinement` already contains `main` and restores the public address.
+The preview's settings had also reached `main`: its API address, its `noindex` header, its deployment switch and its demonstration data. The merge that carries this note takes them out again and keeps every product change, so the website and the API build from the same commit.
 
-To release after approval: merge `product-refinement` into `main`. Render applies any pending migration when it starts, and Vercel builds the site. Take a Neon backup branch first; to go back, redeploy the previous commit.
+**Do not merge `preview/refinement` into `main`.** It carries those settings on purpose. Take a Neon backup branch before a release; to go back, redeploy the previous commit.
