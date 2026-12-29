@@ -42,7 +42,7 @@ The ventures, people, prices and plans are fictional demonstrations. Mapped busi
 
 **Assistant: answers from the saved records, and asks before changing anything**
 
-![Assistant answering about Canopy Garden Café](screenshots/assistant.jpg)
+![Assistant answering about CareQueue](screenshots/assistant.jpg)
 
 ## Research
 
