@@ -170,7 +170,7 @@ def check(doc: Execution, today: date | None = None) -> list[Issue]:
         )
 
     ids = {t.id for t in doc.tasks}
-    milestones = {m.id for m in doc.milestones}
+    milestones = {m.id: m for m in doc.milestones}
     by_id = {t.id: t for t in doc.tasks}
     for t in doc.tasks:
         for dep in t.depends_on:
@@ -187,6 +187,26 @@ def check(doc: Execution, today: date | None = None) -> list[Issue]:
                 "missing_milestone",
                 f"'{t.title}' belongs to a milestone that does not exist.",
                 [t.id],
+            )
+        elif t.milestone and t.status != "done":
+            goal = milestones[t.milestone]
+            if t.due and goal.due and t.due > goal.due:
+                add(
+                    "warning",
+                    "after_milestone",
+                    f"'{t.title}' is due on {t.due}, after its milestone '{goal.title}' "
+                    f"on {goal.due}.",
+                    [t.id, goal.id],
+                )
+        first = [by_id[d] for d in t.depends_on if d in by_id and by_id[d].due]
+        later = max(first, key=lambda x: x.due, default=None)
+        if later and t.due and t.status != "done" and later.due > t.due:
+            add(
+                "warning",
+                "dates_out_of_order",
+                f"'{t.title}' is due on {t.due}, before '{later.title}' on {later.due}, "
+                "which it waits for.",
+                [t.id, later.id],
             )
         if t.status == "done" and not t.evidence.strip():
             add(
