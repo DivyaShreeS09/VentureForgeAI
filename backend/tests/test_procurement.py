@@ -212,3 +212,30 @@ def test_a_redesigned_part_updates_its_size_but_not_the_words_a_person_wrote():
     )
     kept = sync.proposal(seat(600), own, "product")
     assert kept["document"].items[0].specification == "teak, from my uncle"
+
+
+def test_a_need_bought_under_a_fuller_name_is_not_proposed_again():
+    from app.analysis import design_product as dp
+    from app.services import design_procurement as sync
+
+    lamp = dp.Product(
+        name="Lamp",
+        parts=[dp.Part(id="p1", name="Shade", shape="box", size=[100, 100, 100])],
+        needs=[dp.Need(name="Battery", why="It runs without a plug", kind="component")],
+    )
+    assert "Battery" in [x.name for x in sync.product_lines(lamp)]
+    bought = sync.product_lines(lamp, bought={"Lithium battery 12 V": 2})
+    assert "Battery" not in [x.name for x in bought]
+
+    # What the design itself put on the list is still needed, so it is not taken off again.
+    listed = sync.proposal(sync.product_lines(lamp), None, "product")["document"]
+    names = {i.name: i.quantity for i in listed.items}
+    again = sync.proposal(sync.product_lines(lamp, bought=names), listed, "product")
+    assert {c["action"] for c in again["changes"]} == {"unchanged"}
+
+    # A fuller name and another quantity are the founder's own, and stay.
+    battery = next(i for i in listed.items if i.name == "Battery")
+    battery.name, battery.quantity = "Lithium battery 12 V", 2
+    names = {i.name: i.quantity for i in listed.items}
+    kept = sync.proposal(sync.product_lines(lamp, bought=names), listed, "product")
+    assert {c["action"] for c in kept["changes"]} == {"unchanged"}

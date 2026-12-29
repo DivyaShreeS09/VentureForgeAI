@@ -377,9 +377,10 @@ def _variant_key(name: str) -> str:
     return key[:60]
 
 
-def _figures(doc: design_product.Product) -> dict:
-    """What a person compares between variants: size, parts, materials, cost, open problems."""
-    bill = design_product.bill(doc)
+def _figures(doc: design_product.Product, db: Session, startup_id: uuid.UUID) -> dict:
+    """What a person compares between variants: size, parts, materials, cost, open problems.
+    The cost is the studio's own bill, so the two never show different totals."""
+    bill = design_modes.product_extra(doc, db, startup_id)["bill"]
     return {
         "parts": sum(p.quantity for p in doc.parts),
         "materials": sorted({p.material for p in doc.parts}),
@@ -410,9 +411,13 @@ def list_variants(
     variants = []
     for key in documents.keys(db, startup_id, VARIANT_KIND):
         row, doc = _variant_doc(db, startup_id, key)
-        variants.append({"key": key, "version": row.version, **_figures(doc)})
+        variants.append(
+            {"key": key, "version": row.version, **_figures(doc, db, startup_id)}
+        )
     return {
-        "main": {"name": main[0].name, **_figures(main[0])} if main else None,
+        "main": {"name": main[0].name, **_figures(main[0], db, startup_id)}
+        if main
+        else None,
         "variants": variants,
     }
 
@@ -457,8 +462,7 @@ def get_variant(
         "key": key,
         "version": row.version,
         "document": doc.model_dump(mode="json"),
-        "issues": [i.model_dump() for i in design_modes.PRODUCT.check(doc)],
-        "bill": design_product.bill(doc),
+        **design_modes.product_extra(doc, db, startup_id),
     }
 
 

@@ -482,6 +482,12 @@ def _words(text: str) -> set[str]:
     return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in found} - _WEAK
 
 
+def covers(item: str, need: str) -> bool:
+    """Whether an item's name says it is the thing needed: "Lithium battery" is a battery."""
+    words = _words(need)
+    return bool(words) and words <= _words(item)
+
+
 def needs(
     product: Product, bought: Iterable[str] = (), purpose: str = ""
 ) -> list[dict]:
@@ -518,8 +524,8 @@ def needs(
         if any(words and words <= _words(r["name"]) for r in rows):
             continue
 
-        def has(names: list[str], words=words) -> bool:
-            return any(words and words <= _words(n) for n in names)
+        def has(names: list[str], name=need.name) -> bool:
+            return any(covers(n, name) for n in names)
 
         state = "to_test" if need.kind == "check" else "missing"
         if need.kind == "component" and has(parts):
