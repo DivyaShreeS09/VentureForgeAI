@@ -244,7 +244,7 @@ export function ProcurementUpdate({ startupId, scene, version, canWrite, source 
                 />
                 <span>
                   <strong>{c.item}</strong>:{" "}
-                  {c.action === "add" ? `${t("add")} ×${c.scene_quantity}` : `${t("quantity")} ${c.saved_quantity} → ${c.scene_quantity}`}
+                  {c.action === "remove" ? t("no longer in the design; take it off the list") : c.action === "add" ? `${t("add")} ×${c.scene_quantity}` : `${t("quantity")} ${c.saved_quantity} → ${c.scene_quantity}`}
                   {c.unit_price !== null && c.action === "add" && ` · ${inr(c.unit_price)} ${t("each")} (${(c.price_source ?? "").replace("_", " ")})`}
                   {c.missing_price && c.action === "add" && <span className="text-forge-notsure"> · {c.conflicting_prices ? t("prices differ between objects; none proposed") : t("no price yet")}</span>}
                 </span>

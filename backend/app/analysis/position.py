@@ -208,13 +208,13 @@ def _next_test(finance: dict | None, needs: dict, status: str) -> tuple[str, str
     model = ((finance or {}).get("words") or {}).get("model")
     if needs.get("software") or model == "subscription":
         return (f"Ask five possible customers to pay for one month {at}", many)
+    if needs.get("product"):
+        return (f"Ask three possible buyers for a deposit or written order {at}", many)
     if needs.get("space"):
         return (
             f"Sell {at} from a stall or borrowed space for one weekend",
             "Write down how many people passed, how many stopped and how many paid.",
         )
-    if needs.get("product"):
-        return (f"Ask three possible buyers for a deposit or written order {at}", many)
     return (f"Offer it {at} to five possible customers and ask for payment", many)
 
 
@@ -464,10 +464,11 @@ def _alternatives(finance: dict | None, needs: dict, demand: dict) -> list[dict]
     found = []
     if demand["status"] != "paid" and (setup or monthly):
         smaller = (
-            "Trade from a stall or a shared space first"
-            if needs.get("space")
-            else "Make and place one unit first"
+            # A maker's workshop is a space too, but the thing made is what gets tested.
+            "Make and place one unit first"
             if needs.get("product")
+            else "Trade from a stall or a shared space first"
+            if needs.get("space")
             else "Run it by hand for two or three customers first"
         )
         waits = " and ".join(

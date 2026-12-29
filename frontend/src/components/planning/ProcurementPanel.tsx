@@ -245,7 +245,7 @@ export function ProcurementPanel({ startupId, canWrite: mayWrite }: { startupId:
               min={0}
               aria-label={`${t("Price of one")}: ${item.name || `${t("Item")} ${i + 1}`}`}
               placeholder={t("price")}
-              className={`${inputClass} !w-20 text-right sm:!w-28`}
+              className={`${inputClass} !w-24 !px-2 text-right sm:!w-28`}
               disabled={!canWrite}
               value={item.options[shownOption(item, result?.items[i])]?.unit_price || ""}
               onChange={(e) => setPrice(i, Math.max(0, Number(e.target.value)))}

@@ -79,3 +79,41 @@ def test_price_quantity_funds_tests_and_sources_reach_every_workspace(client):
     assert kept["kept_on"]
     open_questions = everywhere(client, sid)["overview"]["unresolved"]
     assert any("Handloom demand is falling" in u["text"] for u in open_questions)
+
+
+def test_a_part_dropped_from_the_design_leaves_the_list_and_the_budget(client):
+    sid = venture(client)
+    save_finance(client, sid)
+
+    def draw(*names):
+        parts = [
+            {"id": f"p{n}", "name": name, "unit_cost": 1000, "cost_source": "quote"}
+            for n, name in enumerate(names)
+        ]
+        body = {"document": {"name": "Solar bench", "parts": parts}}
+        assert client.put(url(sid, "design/product"), json=body).status_code == 200
+        path = url(sid, "design/procurement")
+        shown = client.get(path, params={"source": "product"}).json()
+        done = client.post(
+            f"{path}/apply",
+            json={
+                "procurement_version": shown["procurement_version"],
+                "source": "product",
+            },
+        )
+        assert done.status_code == 200
+        return {c["item"]: c["action"] for c in shown["changes"]}
+
+    before = everywhere(client, sid)["finance"]
+    first = draw("Seat", "Pole")
+    # What makes it work is asked for too, though the model has no shape for it.
+    assert first["Battery"] == first["Charge controller"] == "add"
+    assert everywhere(client, sid)["finance"] == before + 2000
+    assert draw("Seat", "Roof")["Pole"] == "remove"
+    after = everywhere(client, sid)
+    assert after["finance"] == after["blueprint"] == before + 2000
+    names = [
+        i["name"]
+        for i in client.get(url(sid, "procurement")).json()["document"]["items"]
+    ]
+    assert "Pole" not in names and "Roof" in names

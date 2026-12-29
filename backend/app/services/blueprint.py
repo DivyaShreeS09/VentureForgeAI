@@ -270,7 +270,7 @@ def _conflicts(db: Session, startup_id: uuid.UUID, finance: dict | None) -> list
             found.append(
                 {
                     "text": f"The {name} design and the procurement list differ on "
-                    f"{differ} item(s).",
+                    f"{differ} {'item' if differ == 1 else 'items'}.",
                     "tab": f"design&studio={source}",
                 }
             )

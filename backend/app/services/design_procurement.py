@@ -63,10 +63,30 @@ def product_lines(product: design_product.Product) -> list[Line]:
         if part.unit_cost is not None:
             source = "quote" if part.cost_source == "quote" else "estimate"
             line.prices.add((part.unit_cost, source))
+    # What makes it work is bought too, though no shape stands for it.
+    for need in design_product.needs(product):
+        if need["state"] == "missing":
+            name = need["name"]
+            found[name.casefold()] = Line(name, "mm not set, needed to work", 1)
     return _sorted(found)
 
 
-def proposal(lines: list[Line], saved: ProcurementDocument | None) -> dict:
+_FROM_DESIGN = ", from the design"
+
+
+def _left_over(item: procurement.Item, lines: list[Line], source: Source) -> bool:
+    """An item an earlier version of this same design added, which the design no longer has."""
+    spec = item.specification
+    if not spec.endswith(_FROM_DESIGN) or (" mm" in f" {spec}") != (
+        source == "product"
+    ):
+        return False
+    return item.name.strip().casefold() not in {x.name.casefold() for x in lines}
+
+
+def proposal(
+    lines: list[Line], saved: ProcurementDocument | None, source: Source = "space"
+) -> dict:
     """What the design would change in the procurement document (as a document and a list)."""
     document = (saved or ProcurementDocument()).model_copy(deep=True)
     index = {item.name.strip().casefold(): item for item in document.items}
@@ -93,7 +113,7 @@ def proposal(lines: list[Line], saved: ProcurementDocument | None) -> dict:
                 procurement.Item(
                     name=g.name,
                     quantity=count,
-                    specification=f"{g.size}, from the design",
+                    specification=f"{g.size}{_FROM_DESIGN}",
                     options=option,
                 )
             )
@@ -107,6 +127,20 @@ def proposal(lines: list[Line], saved: ProcurementDocument | None) -> dict:
             changes.append(
                 {**row, "action": "unchanged", "saved_quantity": existing.quantity}
             )
+    changes += [
+        {
+            "item": item.name,
+            "action": "remove",
+            "scene_quantity": 0,
+            "saved_quantity": item.quantity,
+            "unit_price": None,
+            "price_source": None,
+            "missing_price": False,
+            "conflicting_prices": False,
+        }
+        for item in document.items
+        if _left_over(item, lines, source)
+    ]
     return {"changes": changes, "document": document}
 
 
@@ -129,7 +163,7 @@ def _lines(db: Session, startup_id: uuid.UUID, source: Source) -> list[Line]:
 
 def view(db: Session, startup_id: uuid.UUID, source: Source = "space") -> dict:
     lines = _lines(db, startup_id, source)
-    made = proposal(lines, planning.load_procurement(db, startup_id))
+    made = proposal(lines, planning.load_procurement(db, startup_id), source)
     return {
         "procurement_version": _version(db, startup_id),
         "changes": made["changes"],
@@ -209,7 +243,7 @@ def apply(
             "The procurement plan changed after this proposal; review it again."
         )
     saved = planning.load_procurement(db, startup_id)
-    made = proposal(_lines(db, startup_id, source), saved)
+    made = proposal(_lines(db, startup_id, source), saved, source)
     wanted = {n.casefold() for n in names} if names else None
     chosen = [
         c
@@ -221,6 +255,9 @@ def apply(
         raise ValueError("There is nothing to apply.")
     applied = {c["item"].casefold() for c in chosen}
     base = (saved or ProcurementDocument()).model_copy(deep=True)
+    gone = {c["item"].casefold() for c in chosen if c["action"] == "remove"}
+    base.items = [i for i in base.items if i.name.casefold() not in gone]
+    applied -= gone
     index = {i.name.strip().casefold(): i for i in base.items}
     for item in made["document"].items:
         key = item.name.strip().casefold()
