@@ -402,7 +402,8 @@ def test_what_the_product_is_for_adds_needs_nobody_drew():
 
 def test_a_test_is_done_not_bought():
     product = dp.Product(
-        name="Bench", needs=[dp.Need(name="Load test", why="It holds", kind="component")]
+        name="Bench",
+        needs=[dp.Need(name="Load test", why="It holds", kind="component")],
     )
     state = {n["name"]: n["state"] for n in dp.needs(product)}
     assert state["Load test"] == "to_test"
@@ -490,7 +491,9 @@ def test_a_rod_that_carries_something_is_not_a_wire():
 
 
 def test_a_price_on_the_purchase_list_prices_the_part_and_what_is_inside():
-    seat = dp.Part(id="part-1", name="Seat", shape="box", size=[400, 400, 40], quantity=2)
+    seat = dp.Part(
+        id="part-1", name="Seat", shape="box", size=[400, 400, 40], quantity=2
+    )
     product = dp.Product(name="Stool", parts=[seat])
     prices = {"seat": {"price": 900, "source": "quote"}}
     inside = [{"name": "Battery", "quantity": 1, "price": 2600, "source": "estimate"}]
@@ -499,3 +502,23 @@ def test_a_price_on_the_purchase_list_prices_the_part_and_what_is_inside():
     assert "no_cost" not in [i.code for i in dp.check(shown)]
     assert dp.bill(shown, inside)["total"] == 2 * 900 + 2600
     assert product.parts[0].unit_cost is None  # the saved design is not changed
+
+
+def test_a_clay_product_is_drawn_in_clay_and_its_needs_are_found():
+    box = spec("Outer box", material="steel")
+    foot = spec("Foot", to="Outer box", side="bottom", material="steel")
+    asked = dp.Brief.model_validate(brief(box, foot))
+
+    def drawn(text: str) -> set[str]:
+        return {p.material for p in dp.keep_stated(asked, text).parts}
+
+    assert drawn("A clay box that keeps vegetables cool") == {"ceramic"}
+    assert drawn("A box, cheaper than a plastic or wooden one") == {"steel"}
+    product = dp.starter(dp.keep_stated(asked, "A clay box"))
+    product.needs = [
+        dp.Need(name=n, why="It works", kind="component")
+        for n in ("Feet", "Clay material", "Lid")
+    ]
+    state = {n["name"]: n["state"] for n in dp.needs(product)}
+    assert (state["Feet"], state["Clay material"]) == ("modelled", "modelled")
+    assert state["Lid"] == "missing"

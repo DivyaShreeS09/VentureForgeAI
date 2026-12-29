@@ -478,7 +478,7 @@ _WEAK = {"and", "or", "the", "a", "of", "for", "power", "supply", "unit", "syste
 
 
 def _words(text: str) -> set[str]:
-    found = re.findall(r"[a-z]+", text.casefold())
+    found = re.findall(r"[a-z]+", re.sub(r"\bfeet\b", "foot", text.casefold()))
     return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in found} - _WEAK
 
 
@@ -501,6 +501,14 @@ def needs(
                 if not re.search(same, said)
             ]
     parts = [p.name for p in product.parts if not _HOLDER.search(p.name.strip())]
+    # "Clay material" is there once a part is made of it.
+    made_of = {p.material for p in product.parts}
+    parts += [
+        f"{w} material"
+        for ws, m in _SAID_MATERIAL
+        if m in made_of
+        for w in re.findall(r"[a-z]{4,}", ws)
+    ]
     items = list(bought)
     rows: list[dict] = []
     for need in wanted:
@@ -801,6 +809,37 @@ def keep_stated_sizes(brief: Brief, text: str) -> Brief:
 
     names = ("stated_width", "stated_depth", "stated_height")
     return brief.model_copy(update={n: stated(getattr(brief, n)) for n in names})
+
+
+_SAID_MATERIAL = [
+    (r"clay|terracotta|earthen(?:ware)?|ceramic|pottery", "ceramic"),
+    (r"wood|wooden|bamboo|timber|plywood", "wood"),
+    (r"steel|iron", "steel"),
+    (r"aluminium|aluminum", "aluminium"),
+    (r"glass", "glass"),
+    (r"rubber", "rubber"),
+    (r"cloth|cotton|jute|fabric|canvas", "fabric"),
+    (r"plastic|acrylic", "plastic"),
+]
+
+
+def keep_stated(brief: Brief, text: str) -> Brief:
+    """The sizes and the material the person wrote, not the model's guess at them. Someone who
+    says "clay box" and names no other material did not ask for a steel one."""
+    brief = keep_stated_sizes(brief, text)
+    said = [
+        m for words, m in _SAID_MATERIAL if re.search(rf"\b({words})\b", text, re.I)
+    ]
+    if len(said) != 1 or any(p.material == said[0] for p in brief.parts):
+        return brief
+    body = next((p for p in brief.parts if not p.attached_to), None)
+    parts = [
+        p.model_copy(update={"material": said[0]})
+        if body and p.material == body.material
+        else p
+        for p in brief.parts
+    ]
+    return brief.model_copy(update={"parts": parts})
 
 
 def _slides(spec: AssemblyPart) -> list[tuple[float, float]]:
