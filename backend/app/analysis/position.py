@@ -208,7 +208,18 @@ def day(value: str) -> str:
 # ---- what follows --------------------------------------------------------------------------
 
 
-def _next_test(finance: dict | None, needs: dict, status: str) -> tuple[str, str]:
+# What can be carried to a stall and sold there. A class, a treatment or a stay cannot.
+_GOODS = re.compile(
+    r"\b(food|caf[eé]s?|restaurants?|baker\w*|snacks?|juices?|coffee|tea|sweets|meals?"
+    r"|shops?|stores?|boutiques?|retail|groc\w*|cloth\w*|jewell?ery|gifts?|books?|toys?"
+    r"|plants?|craft\w*|kiosks?|stalls?)\b",
+    re.IGNORECASE,
+)
+
+
+def _next_test(
+    finance: dict | None, needs: dict, status: str, about: str
+) -> tuple[str, str]:
     """(what to do, when it is done) to learn whether people will pay."""
     price = ((finance or {}).get("unit_economics") or {}).get("price_per_unit")
     at = f"at {rupees_text(price)}" if price else "at the price you have in mind"
@@ -223,6 +234,12 @@ def _next_test(finance: dict | None, needs: dict, status: str) -> tuple[str, str
         return (f"Ask five possible customers to pay for one month {at}", many)
     if needs.get("product"):
         return (f"Ask three possible buyers for a deposit or written order {at}", many)
+    if needs.get("space") and not _GOODS.search(about):
+        return (
+            f"Ask five possible customers to book and pay in advance {at}, for a first "
+            "session in a borrowed or hired space",
+            many,
+        )
     if needs.get("space"):
         return (
             f"Sell {at} from a stall or borrowed space for one weekend",
@@ -255,7 +272,7 @@ def _act(title: str, why: str, done: str, tab: str, record_from: str | None = No
     }
 
 
-def _next(plan, finance, needs, demand, money, direction) -> dict:
+def _next(plan, finance, needs, demand, money, direction, about) -> dict:
     if silent := _silent(plan):
         t = silent[0]
         return _act(
@@ -280,7 +297,7 @@ def _next(plan, finance, needs, demand, money, direction) -> dict:
             "launch",
         )
     if direction == "test":
-        title, done = _next_test(finance, needs, demand["status"])
+        title, done = _next_test(finance, needs, demand["status"], about)
         if demand["status"] != "interest" and (t := _open_test(plan)):
             return _act(
                 f"Finish “{t.title}”" if t.status == "doing" else f"Do “{t.title}”",
@@ -342,7 +359,7 @@ def _direction(plan, finance, demand, money) -> dict:
     ]
     if finance:
         reasons.append(_s(money["text"], "calculation", "", "finance"))
-    if needed and planned:
+    if needed and planned is not None:
         reasons.append(
             _s(
                 f"The plan counts on {planned:,.0f} {words['volume']}; {needed:,} cover the costs.",
@@ -510,7 +527,9 @@ def _kept(names: list[str], needs: dict) -> str:
     )
 
 
-def _alternatives(finance: dict | None, needs: dict, demand: dict) -> list[dict]:
+def _alternatives(
+    finance: dict | None, needs: dict, demand: dict, about: str
+) -> list[dict]:
     lines = (finance or {}).get("cost_lines") or {}
     top = lambda name: max(  # noqa: E731
         (x for x in lines.get(name, []) if not duties.is_duty(x["name"])),
@@ -526,6 +545,8 @@ def _alternatives(finance: dict | None, needs: dict, demand: dict) -> list[dict]
             "Make and place one unit first"
             if needs.get("product")
             else "Trade from a stall or a shared space first"
+            if needs.get("space") and _GOODS.search(about)
+            else "Start in a borrowed or hired space first"
             if needs.get("space")
             else "Run it by hand for two or three customers first"
         )
@@ -564,7 +585,7 @@ def _alternatives(finance: dict | None, needs: dict, demand: dict) -> list[dict]
         higher = round(higher) if higher >= 20 else higher  # nobody charges ₹218.90
         left = higher * (1 - unit["fee_share"]) - unit["variable_cost_per_unit"]
         now = finance["break_even"].get("units_per_month")
-        if now and left > 0 and (then := math.ceil(fixed / left)) < now:
+        if now and left > 0 and (then := math.ceil(round(fixed / left, 9))) < now:
             found.append(
                 _s(
                     f"Charge {rupees_text(higher)} instead of {rupees_text(unit['price_per_unit'])}: "
@@ -616,12 +637,13 @@ def read(records: dict, today: str | None = None) -> dict:
     r = {**records, "today": today or date.today().isoformat()}
     plan: Execution = r["plan"]
     finance, needs = r["finance"], r["needs"] or {}
+    about = r.get("description", "")
     words = (finance or {}).get("words") or {}
     needed = ((finance or {}).get("break_even") or {}).get("units_per_month")
     demand = _demand(plan, needed, words)
     money = _money(finance)
     direction = _direction(plan, finance, demand, money)
-    step = _next(plan, finance, needs, demand, money, direction["key"])
+    step = _next(plan, finance, needs, demand, money, direction["key"], about)
     after = [
         _act(f"“{t['title']}”", "", "", "launch")
         for t in execution.this_week(plan, date.fromisoformat(r["today"]))
@@ -636,7 +658,7 @@ def read(records: dict, today: str | None = None) -> dict:
         "then": after[:2],
         "stages": _stages(r, plan, finance, demand, money),
         "unresolved": _unresolved(r, plan, finance, demand, money),
-        "alternatives": _alternatives(finance, needs, demand),
+        "alternatives": _alternatives(finance, needs, demand, about),
         "progress": {
             "tasks_done": sum(t.status == "done" for t in plan.tasks),
             "tasks": len(plan.tasks),

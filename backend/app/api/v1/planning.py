@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.analysis import financial_model, procurement
-from app.api.deps import Access, current_user, require_startup
+from app.api.deps import Access, base_version, current_user, require_startup
 from app.database.session import get_db
 from app.models.user import User
 from app.schemas.venture_plans import (
@@ -69,9 +69,10 @@ def save_finance(
     body: FinanceDocument,
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
+    base: int | None = Depends(base_version),
 ) -> PlanView:
     require_startup(db, startup_id, user, Access.EDITOR)
-    return planning.save_finance(db, startup_id, body, user.id)
+    return planning.save_finance(db, startup_id, body, user.id, base)
 
 
 @router.post("/finance/restore/{version}", response_model=PlanView)
@@ -112,6 +113,7 @@ def save_procurement(
     body: ProcurementDocument,
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
+    base: int | None = Depends(base_version),
 ) -> PlanView:
     require_startup(db, startup_id, user, Access.EDITOR)
     documents.save(
@@ -121,6 +123,7 @@ def save_procurement(
         body.model_dump(mode="json"),
         procurement.summarize(planning.procurement_result(body)),
         user.id,
+        base=base,
     )
     audit(db, "procurement.saved", user.id, "startup", startup_id)
     return planning.procurement_view(db, startup_id)

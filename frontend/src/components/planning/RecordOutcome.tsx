@@ -25,9 +25,10 @@ export function RecordOutcome({ startupId, about, fromTask, onSaved, onClose }: 
     setError(null);
     try {
       // Read again just before saving, so nobody else's change to the plan is lost.
-      const doc: ExecutionDoc = (await api.getExecution(startupId)).document ?? blank();
+      const current = await api.getExecution(startupId);
+      const doc: ExecutionDoc = current.document ?? blank();
       const row = { ...blank("experiments", doc), hypothesis: about.slice(0, 300), status: "finished", ended_on: today(), tests, learned, result: result.trim(), from_task: fromTask };
-      await api.saveExecution(startupId, { ...doc, experiments: [...doc.experiments, row] }, "Result recorded");
+      await api.saveExecution(startupId, { ...doc, experiments: [...doc.experiments, row] }, "Result recorded", current.saved?.version ?? 0);
       onSaved();
     } catch (e) {
       setError(describeError(e));

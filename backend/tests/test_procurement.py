@@ -239,3 +239,14 @@ def test_a_need_bought_under_a_fuller_name_is_not_proposed_again():
     names = {i.name: i.quantity for i in listed.items}
     kept = sync.proposal(sync.product_lines(lamp, bought=names), listed, "product")
     assert {c["action"] for c in kept["changes"]} == {"unchanged"}
+
+
+def test_rent_entered_twice_is_noticed_and_a_bought_item_is_not():
+    def item(kind):
+        option = {"kind": kind, "unit_price": 900}
+        return Item.model_validate({"name": "Fridge", "options": [option]})
+
+    typed = {"monthly_fixed_costs": [{"name": "Fridge rent", "amount": 900}]}
+    inputs = fm.FinanceInputs.model_validate(typed)
+    assert pr.counted_twice(inputs, [item("rent")])
+    assert not pr.counted_twice(inputs, [item("new")])

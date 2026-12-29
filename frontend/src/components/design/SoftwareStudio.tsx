@@ -140,10 +140,10 @@ export function SoftwareStudio({ startupId, canWrite, switcher }: { startupId: s
   };
   const blank = () => run(async () => {
     const first = addScreen({ name: "My app", platform: "both", start: null, screens: [], journeys: [], navigation: { kind: "none", items: [] }, requirements: [], entities: [], services: [], stack: [] }, "Home").doc;
-    apply(await api.saveSoftwareDesign(startupId, first, "Blank app"));
+    apply(await api.saveSoftwareDesign(startupId, first, "Blank app", 0));
   });
   const save = () => run(async () => {
-    apply(await api.saveSoftwareDesign(startupId, history!.present, "Edited in the studio"));
+    apply(await api.saveSoftwareDesign(startupId, history!.present, "Edited in the studio", view?.saved?.version ?? 0));
     setNotice(t("Design saved."));
   });
   const ask = () => run(async () => {

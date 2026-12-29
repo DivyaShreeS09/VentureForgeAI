@@ -191,3 +191,14 @@ def test_showing_the_problem_exists_is_not_read_as_people_wanting_the_answer():
     p = read(plan(experiments=[waited]), finance())
     assert p["demand"]["status"] == "heard"
     assert "untested" in p["demand"]["title"]
+
+
+def test_only_goods_are_told_to_try_a_stall():
+    """From an audit: a climbing gym was told to sell from a stall for one weekend."""
+    gym = read(
+        money=finance(), needs={"space": True}, description="An indoor climbing gym"
+    )
+    said = gym["next"]["title"] + " ".join(a["text"] for a in gym["alternatives"])
+    assert "stall" not in said and "borrowed or hired space" in said
+    shop = read(money=finance(), needs={"space": True}, description="A juice shop")
+    assert "stall" in " ".join(a["text"] for a in shop["alternatives"])

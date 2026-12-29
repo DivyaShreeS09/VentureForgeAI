@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.api.deps import Access, current_user, require_startup
+from app.api.deps import Access, base_version, current_user, require_startup
 from app.assistant.llm import (
     AssistantBusy,
     ChatModel,
@@ -44,6 +44,10 @@ class Source(BaseModel):
 
 class Sources(BaseModel):
     items: list[Source] = Field(max_length=100)
+
+
+class SavedSources(Sources):
+    version: int
 
 
 @router.get("/blueprint")
@@ -100,32 +104,38 @@ def get_blueprint_version(
     return found
 
 
-@router.get("/sources", response_model=Sources)
+@router.get("/sources", response_model=SavedSources)
 def get_sources(
     startup_id: uuid.UUID,
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
 ) -> dict:
     require_startup(db, startup_id, user, Access.VIEWER)
-    return {"items": blueprint.sources(db, startup_id)}
+    saved = documents.current(db, startup_id, blueprint.SOURCES)
+    return {
+        "items": blueprint.sources(db, startup_id),
+        "version": saved.version if saved else 0,
+    }
 
 
-@router.put("/sources", response_model=Sources)
+@router.put("/sources", response_model=SavedSources)
 def save_sources(
     startup_id: uuid.UUID,
     body: Sources,
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
+    base: int | None = Depends(base_version),
 ) -> dict:
     require_startup(db, startup_id, user, Access.EDITOR)
     for item in body.items:
         item.kept_on = item.kept_on or datetime.now(UTC).date()
-    documents.save(
+    saved = documents.save(
         db,
         startup_id,
         blueprint.SOURCES,
         body.model_dump(mode="json"),
         f"{len(body.items)} source(s) kept",
         user.id,
+        base=base,
     )
-    return {"items": body.items}
+    return {"items": body.items, "version": saved.version}

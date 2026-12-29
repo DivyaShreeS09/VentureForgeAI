@@ -8,7 +8,7 @@ import uuid
 from dataclasses import dataclass
 from enum import IntEnum
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, Header, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -29,6 +29,11 @@ class Access(IntEnum):
     VIEWER = 1
     EDITOR = 2
     OWNER = 3
+
+
+def base_version(x_base_version: int | None = Header(None, ge=0)) -> int | None:
+    """The saved version the page was showing when it sent this change (0: none yet)."""
+    return x_base_version
 
 
 @dataclass(frozen=True)

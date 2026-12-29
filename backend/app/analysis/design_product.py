@@ -15,7 +15,7 @@ import ast
 import math
 import operator
 import re
-from collections.abc import Iterable
+from collections.abc import Container, Iterable
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
@@ -315,12 +315,40 @@ def absolute_positions(product: Product) -> dict[str, list[float]]:
     return out
 
 
+def _round_span(product: Product, part: Part, k: int) -> tuple[float, float]:
+    """How far a round part reaches below and above its centre along one axis: it is two
+    discs, one at each end of its axis, so a turned one has no corners to count."""
+    w, d, h = sizes(product, part)
+    lengthwise = {"left_right": 0, "front_back": 2}.get(part.axis, 1)
+    lean = _turn([float(i == lengthwise) for i in range(3)], part.rotate)[k]
+    across = math.sqrt(max(0.0, 1 - lean * lean))
+    if part.shape == "ring":
+        reach = max(0.0, w - h) / 2 * across + h / 2
+        return -reach, reach
+    # The browser draws a cone cut off at its tip, and foliage as wide as its wider end.
+    top, bottom = {"cone": (0.3 * w, w), "plant": (max(w, d),) * 2}.get(
+        part.shape, (w, d)
+    )
+    ends = (
+        (h / 2 * lean, top / 2 * across),
+        (-h / 2 * lean, bottom / 2 * across),
+    )
+    return min(c - r for c, r in ends), max(c + r for c, r in ends)
+
+
 def bounds(product: Product) -> dict[str, list[tuple[float, float]]]:
     """Each part's (low, high) along x, y and z, with its rotation taken into account."""
     out = {}
     for part_id, centre in absolute_positions(product).items():
         part = _part(product, part_id)
         half = _half(product, part)
+        if part.shape in _ROUND:
+            spans = (_round_span(product, part, k) for k in range(3))
+            out[part_id] = [(c + lo, c + hi) for c, (lo, hi) in zip(centre, spans)]
+            continue
+        if part.shape == "sphere":
+            out[part_id] = [(c - half[0], c + half[0]) for c in centre]
+            continue
         reach = [0.0, 0.0, 0.0]
         for k in range(3):
             edge = _turn([half[k] if i == k else 0.0 for i in range(3)], part.rotate)
@@ -466,6 +494,14 @@ _KNOWN_NEEDS: list[tuple[str, list[tuple[str, str, str, str]]]] = [
     ]),
     (r"solar|outdoor|garden|street|\bpark\b|\bstop\b", [
         ("Weather sealing", "Keeps rain and dust out of joints and electrics.", "check", "weather|water|ingress|rain|seal"),
+    ]),
+    (r"water filter|filter\w* (?:\w+ ){0,3}water|purif|rainwater|drinking.water", [
+        ("Filter life", "How long until it has to be washed or replaced?", "check", "filter|cartridge|membrane"),
+        ("Water quality", "A laboratory tests that what comes out is safe to drink.", "check", "quality|potab"),
+        ("Leaks", "Does it hold water when full, for days?", "check", "leak"),
+    ]),
+    (r"\bfood|cook|tiffin|lunch|cutlery|water filter|purif|rainwater|drinking.water", [
+        ("Food-safe materials", "Every part that food or water touches must be sold as safe for it.", "check", "food.?(?:safe|grade)"),
     ]),
 ]  # fmt: skip
 # A part that holds or covers something is not the thing itself.
@@ -1260,9 +1296,9 @@ def _copies(product: Product, spec: AssemblyPart, made: dict, step: int) -> list
     return added
 
 
-def overall(product: Product) -> list[float]:
+def overall(product: Product, without: Container[str] = ()) -> list[float]:
     """The assembled product's extent along width, depth and height, mm."""
-    boxes = list(bounds(product).values())
+    boxes = [box for id_, box in bounds(product).items() if id_ not in without]
     span = [max(b[k][1] for b in boxes) - min(b[k][0] for b in boxes) for k in range(3)]
     return [span[0], span[2], span[1]]
 
@@ -1276,15 +1312,54 @@ def _sizes_along(part: Part, axis: int) -> tuple[int, ...]:
     return (2,) if axis == lengthwise else (0, 1)
 
 
+def sticking_out(product: Product) -> set[str]:
+    """Parts on the sides of a body, such as a tap or a handle, and what they carry. Empty
+    when they are most of the product, as the arms on a post are."""
+    out: set[str] = set()
+    for _ in product.parts:
+        out |= {
+            p.id
+            for p in product.parts
+            if p.side in ("left", "right", "front", "back") or p.parent in out
+        }
+    whole = overall(product)
+    body = overall(product, out) if len(out) < len(product.parts) else [0.0] * 3
+    return out if all(b >= 0.6 * w for b, w in zip(body, whole)) else set()
+
+
 def _fit_stated_sizes(product: Product, brief: Brief) -> None:
-    """Scale part sizes until the whole matches the overall sizes the person gave. Mated
-    parts stay in contact, so only sizes change. A few passes settle tilted parts."""
+    """Make the whole match the overall sizes the person gave. A round body cannot be as
+    wide and as deep as stated once a tap adds to its depth: then the stated sizes are the
+    body's, and the tap sticks out of them."""
     wanted = (brief.stated_width, brief.stated_depth, brief.stated_height)
+
+    def met(without: Container[str] = ()) -> bool:
+        return all(
+            target is None or abs(size - target) <= 0.02 * target
+            for size, target in zip(overall(product, without), wanted)
+        )
+
+    drawn = [(list(p.size), list(p.at)) for p in product.parts]
+    extra = sticking_out(product)
+    _scale_to(product, wanted)
+    if met() or not extra:
+        return
+    fitted = [(list(p.size), list(p.at)) for p in product.parts]
+    for part, (size, at) in zip(product.parts, drawn):
+        part.size, part.at = size, at
+    _scale_to(product, wanted, extra)
+    if not met(extra):
+        for part, (size, at) in zip(product.parts, fitted):
+            part.size, part.at = size, at
+
+
+def _scale_to(product: Product, wanted, without: Container[str] = ()) -> None:
+    """Mated parts stay in contact, so only sizes change. A few passes settle tilted parts."""
     for _ in range(4):
         for axis, target in enumerate(wanted):
             if target is None:
                 continue
-            ratio = target / overall(product)[axis]
+            ratio = target / overall(product, without)[axis]
             for part in product.parts:
                 for k in _sizes_along(part, axis):
                     part.size[k] = max(1.0, round(part.size[k] * ratio, 1))

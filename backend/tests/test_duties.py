@@ -1,6 +1,7 @@
 """Safety, privacy and compliance come first. From an audit of the running app: it suggested
 putting off electrical safety testing, and a clinic pilot came before the privacy work."""
 
+import pytest
 from app.analysis import duties, execution
 from app.analysis.execution import Brief, Execution
 from tests.test_position import finance, plan, read
@@ -87,3 +88,53 @@ def test_a_suggested_plan_puts_duties_before_the_live_step():
         "Pilot with one clinic",
     ]
     assert duties.too_early(doc.tasks) == []
+
+
+CARE = [
+    "Training and police checks",
+    "Background checks for carers",
+    "Water quality testing",
+    "Crash mats",
+    "Staff training",
+]
+
+
+@pytest.mark.parametrize("cost", CARE)
+def test_what_protects_people_is_never_offered_as_a_saving(cost):
+    assert duties.is_duty(cost)
+
+
+@pytest.mark.parametrize("cost", ["Training room chairs", "Climbing holds", "Sofa"])
+def test_ordinary_costs_can_still_be_saved_on(cost):
+    assert not duties.is_duty(cost)
+
+
+def test_police_checks_come_before_the_first_visits():
+    first = {"id": "t1", "title": "Pilot with three families"}
+    check = {"id": "t2", "title": "Police verification of staff"}
+    p = read(plan(tasks=[first, check]))
+    assert any(x["key"] == "order" and x["critical"] for x in p["unresolved"])
+
+
+@pytest.mark.parametrize(
+    ("about", "needs", "word"),
+    [
+        ("Trained helpers visiting elderly parents at home", {}, "give care"),
+        ("A small bakery and café", {"space": True}, "food safety"),
+        ("A rainwater filter for village homes", {"product": True}, "tests the water"),
+        ("An indoor climbing gym", {"space": True}, "getting hurt"),
+    ],
+)
+def test_each_kind_of_risk_to_people_is_named_when_no_step_covers_it(
+    about, needs, word
+):
+    tasks = [{"id": "t1", "title": "Launch to the public"}]
+    p = read(plan(tasks=tasks), needs=needs, description=about)
+    assert any(x["key"] == "duty" and word in x["text"] for x in p["unresolved"])
+
+
+def test_an_app_for_cafes_is_not_told_to_register_as_a_food_business():
+    tasks = [{"id": "t1", "title": "Launch to the public"}]
+    about = "A table booking app for cafés"
+    p = read(plan(tasks=tasks), needs={"software": True}, description=about)
+    assert not any(x["key"] == "duty" for x in p["unresolved"])

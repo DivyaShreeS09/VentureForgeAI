@@ -147,7 +147,8 @@ def break_even(
             "reason": "Add your monthly costs to see how many sales cover them.",
             "contribution_per_unit": round(contribution, 2),
         }
-    units = math.ceil(fixed_monthly_costs / contribution)
+    # Rounded first: 5.000000001 from binary fractions is 5 sales, not 6.
+    units = math.ceil(round(fixed_monthly_costs / contribution, 9))
     return {
         "available": True,
         "contribution_per_unit": round(contribution, 2),
@@ -176,7 +177,9 @@ def _cash_flow(inputs: FinanceInputs, factor: float) -> dict:
     fixed = _total(inputs.monthly_fixed_costs)
     cash = inputs.opening_cash - _total(inputs.one_time_costs)
     months, lowest, lowest_month = [], cash, 0
-    runs_out = recovers = None
+    recovers = None
+    # Month 0 is setting up: the money can be gone before the first sale.
+    runs_out = 0 if rupees(cash) < 0 else None
     for month in range(1, inputs.horizon_months + 1):
         units = _scenario_units(inputs, factor, month)
         revenue = units * inputs.price_per_unit
@@ -189,7 +192,7 @@ def _cash_flow(inputs: FinanceInputs, factor: float) -> dict:
         cash += operating - tax
         if cash < lowest:
             lowest, lowest_month = cash, month
-        if runs_out is None and cash < 0:
+        if runs_out is None and rupees(cash) < 0:
             runs_out = month
         if recovers is None and cash >= inputs.opening_cash:
             recovers = month
@@ -569,13 +572,22 @@ def summarize(result: dict) -> str:
         horizon = len(flow["expected"]["months"])
         for name in SCENARIOS:
             f = flow[name]
-            out = f["cash_runs_out_in_month"]
+            out, end = f["cash_runs_out_in_month"], f["cash_at_end_of_horizon"]
+            if cap["available"] is None:
+                parts.append(
+                    f"{name.capitalize()}: after {horizon} months, set-up costs included, "
+                    f"{rupees_text(abs(end))} {'less' if end < 0 else 'more'} than you "
+                    "start with."
+                )
+                continue
             parts.append(
-                f"{name.capitalize()}: cash after {horizon} months {rupees_text(f['cash_at_end_of_horizon'])}"
+                f"{name.capitalize()}: cash after {horizon} months {rupees_text(end)}"
                 + (
-                    f", runs out in month {out}"
-                    if out and cap["available"] is not None
-                    else ""
+                    ""
+                    if out is None
+                    else f", runs out in month {out}"
+                    if out
+                    else ", runs out while setting up"
                 )
                 + "."
             )

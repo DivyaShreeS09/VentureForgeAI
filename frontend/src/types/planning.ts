@@ -92,7 +92,7 @@ export interface FinanceResult {
   };
   steady_month?: { revenue: number; variable_costs: number; fixed_costs: number; left: number };
   cost_sources: { note: string };
-  procurement_included?: { one_time: number; monthly: number; needs_a_quote: string[]; counted_twice: { cost: string; item: string }[] };
+  procurement_included?: { one_time: number; monthly: number; needs_a_quote: string[]; for_one_unit?: boolean; counted_twice: { cost: string; item: string }[] };
 }
 
 export interface VersionInfo {

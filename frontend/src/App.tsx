@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { RootLayout } from "./app/RootLayout";
 import { BareLayout } from "./app/BareLayout";
@@ -7,6 +7,8 @@ import { RouteLoadingFallback } from "./app/RouteLoadingFallback";
 import { RootErrorBoundary } from "./app/RootErrorBoundary";
 import { RequireAuth } from "./app/RequireAuth";
 import { AuthProvider } from "./context/AuthContext";
+import { useLanguage } from "./context/LanguageContext";
+import { setConflictQuestion } from "./services/api";
 
 import { SceneTransition } from "./motion/SceneTransition";
 import { useTransitionTier } from "./motion/act";
@@ -224,6 +226,8 @@ function AppRoutes() {
 
 
 function App() {
+  const { t } = useLanguage();
+  useEffect(() => setConflictQuestion(() => window.confirm(t("A newer version was saved after you opened this page. Save yours as the latest anyway? The other one stays in the history."))));
   return (
     <RootErrorBoundary>
       <BrowserRouter>

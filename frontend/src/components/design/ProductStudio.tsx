@@ -7,7 +7,7 @@ import { describeError, inputClass, inr, primaryButton, quietButton } from "../p
 import { begin, commit, redo, undo, type History } from "./history";
 import { addPart, billCsv, canReparent, duplicatePart, removePart, updatePart } from "./productEdit";
 import { LOOK } from "./productGeometry";
-import { ROUND, TAPERED, evaluate, overallSize, positions, sizeOf } from "./productMath";
+import { ROUND, TAPERED, bodySize, evaluate, overallSize, positions, sizeOf, sizeText } from "./productMath";
 import type { Tool } from "./ProductViewport";
 import { ProductVariants } from "./ProductVariants";
 import { EditorFrame } from "./EditorFrame";
@@ -154,7 +154,7 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
   const [busy, setBusy] = useState(false);
   // A variant is its own saved design; while one is open, edits and saves go to it, not the main design.
   const [variantKey, setVariantKey] = useState<string | null>(null);
-  const [variant, setVariant] = useState<{ baseline: Product; bill: ProductBill; issues: Issue[] } | null>(null);
+  const [variant, setVariant] = useState<{ version: number; baseline: Product; bill: ProductBill; issues: Issue[] } | null>(null);
   const [tick, setTick] = useState(0);
   const [hasWebgl, setHasWebgl] = useState(webglAvailable);
 
@@ -202,19 +202,19 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
     if (key === null) return void (await load());
     const v = await api.getProductVariant(startupId, key);
     setVariantKey(key);
-    setVariant({ baseline: v.document, bill: v.bill, issues: v.issues });
+    setVariant({ version: v.version, baseline: v.document, bill: v.bill, issues: v.issues });
     setHistory(begin(v.document));
     setPreviewing(false);
     setSelected(null);
   });
   const saveEdits = () => run(async () => {
     if (!variantKey) {
-      apply(await api.saveProductDesign(startupId, history!.present, "Edited in the studio"));
+      apply(await api.saveProductDesign(startupId, history!.present, "Edited in the studio", view?.saved?.version ?? 0));
       return setNotice(t("Design saved."));
     }
-    await api.saveProductVariant(startupId, variantKey, history!.present);
+    await api.saveProductVariant(startupId, variantKey, history!.present, variant!.version);
     const v = await api.getProductVariant(startupId, variantKey);
-    setVariant({ baseline: v.document, bill: v.bill, issues: v.issues });
+    setVariant({ version: v.version, baseline: v.document, bill: v.bill, issues: v.issues });
     setTick((n) => n + 1);
     setNotice(t("Variant saved."));
   });
@@ -256,7 +256,8 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
   };
 
   if (!view) return error ? <p role="alert" className="text-forge-risk">{error}</p> : <Loading />;
-  const overall = product ? overallSize(product).map((v) => Math.round(v)) : null;
+  const overall = product ? sizeText(overallSize(product)) : null;
+  const body = product && bodySize(product);
   const issues = previewing && proposal ? proposal.issues : variant ? variant.issues : view.issues;
   const bill = variant ? variant.bill : view.bill;
 
@@ -402,15 +403,15 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
           }
           footer={<IssueList issues={issues} />}
         >
-          <div className="absolute inset-0 max-sm:relative max-sm:inset-auto max-sm:min-h-0 max-sm:flex-1" data-testid="product-view">
+          <div className="relative min-h-0 flex-1" data-testid="product-view">
             <Safe3D onFail={() => setHasWebgl(false)} fallback={<ProductDrawing product={product} explode={explode} upToStep={step} selectedId={selected} turnable />}>
               <Suspense fallback={<p className="p-4 text-forge-text-tertiary">{t("Loading the 3D view…")}</p>}>
                 <ProductViewport product={product} selectedId={selected} onSelect={setSelected} explode={explode} upToStep={step} tool={readOnly ? null : tool} onEdit={(id, c) => change((p) => updatePart(p, id, { ...c, placement_assumed: false }))} />
               </Suspense>
             </Safe3D>
-            {!hasWebgl && <p className="absolute left-2 top-16 max-sm:top-2 rounded-forge-sm bg-forge-surface-1 px-3 py-1 text-forge-1 text-forge-notsure">{t("This browser cannot draw 3D, so a drawing is shown. Pick parts from the list; sizes, parts and the bill all still work.")}</p>}
+            {!hasWebgl && <p className="absolute left-2 top-2 rounded-forge-sm bg-forge-surface-1 px-3 py-1 text-forge-1 text-forge-notsure">{t("This browser cannot draw 3D, so a drawing is shown. Pick parts from the list; sizes, parts and the bill all still work.")}</p>}
           </div>
-          <div className="metal-bar absolute left-2 top-2 flex max-w-[calc(100%-1rem)] max-sm:static max-sm:order-first max-sm:m-2 flex-wrap items-center gap-1 rounded-forge-md border border-forge-surface-border p-1">
+          <div className="metal-bar order-first m-2 flex flex-wrap items-center gap-1 rounded-forge-md border border-forge-surface-border p-1">
             {!readOnly && hasWebgl && (
               <div role="group" aria-label={t("Handles")} className="flex">
                 {([["translate", "Move"], ["rotate", "Turn"], ["scale", "Resize"]] as const).map(([id, name]) => (
@@ -427,8 +428,8 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
               </label>
             )}
           </div>
-          <p className="metal-bar pointer-events-none absolute bottom-2 left-2 rounded-forge-sm border border-forge-surface-border px-3 py-1 text-forge-1 text-forge-text-secondary">
-            {part ? `${part.name}: ${sizeOf(product, part).map((v) => Math.round(v)).join(" × ")} mm` : overall && `${t("Overall size")}: ${overall.join(" × ")} mm (${t("width × depth × height")})`}
+          <p className="metal-bar m-2 self-start rounded-forge-sm border border-forge-surface-border px-3 py-1 text-forge-1 text-forge-text-secondary">
+            {part ? `${part.name}: ${sizeText(sizeOf(product, part))} mm` : overall && `${t("Overall size")}: ${overall} mm (${t("width × depth × height")})${body ? `. ${t("Without the parts that stick out")}: ${sizeText(body)} mm` : ""}`}
           </p>
         </EditorFrame>
       )}

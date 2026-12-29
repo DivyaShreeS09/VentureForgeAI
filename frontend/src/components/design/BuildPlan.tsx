@@ -32,10 +32,10 @@ export function BuildPlan({ startupId, canWrite }: { startupId: string; canWrite
     if (!plan || plan.cost === null) return;
     setError(null);
     try {
-      const { document: doc } = await api.getFinance(startupId);
+      const { document: doc, saved } = await api.getFinance(startupId);
       const line = { name: `${t("Software build")} (${plan.total_hours} h)`, amount: plan.cost, essential: true, source: "estimate" as const };
       const kept = doc.inputs.one_time_costs.filter((l) => !l.name.startsWith(t("Software build")));
-      await api.saveFinance(startupId, { ...doc, inputs: { ...doc.inputs, one_time_costs: [...kept, line] } });
+      await api.saveFinance(startupId, { ...doc, inputs: { ...doc.inputs, one_time_costs: [...kept, line] } }, saved?.version ?? 0);
       setMessage(t("Added to the finance plan as a one-time estimate."));
     } catch (e) { setError(describeError(e)); }
   }

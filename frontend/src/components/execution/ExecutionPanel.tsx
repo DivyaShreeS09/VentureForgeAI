@@ -79,7 +79,7 @@ export function ExecutionPanel({ startupId, canWrite }: { startupId: string; can
     await load();
   });
   const save = () => run(async () => {
-    apply(await api.saveExecution(startupId, draft!, "Edited in the launch plan"));
+    apply(await api.saveExecution(startupId, draft!, "Edited in the launch plan", view.saved?.version ?? 0));
     setNotice(t("Saved."));
   });
   const edit = (f: (d: ExecutionDoc) => ExecutionDoc) => !readOnly && setDraft((d) => (d ? f(d) : d));
@@ -100,7 +100,7 @@ export function ExecutionPanel({ startupId, canWrite }: { startupId: string; can
             <input className={inputClass} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} />
           </label>
           <button type="button" className={quietButton} disabled={busy || text.trim().length < 3} onClick={ask}>{busy ? t("Working…") : t("Suggest")}</button>
-          {!view.document && <button type="button" className={quietButton} disabled={busy} onClick={() => run(async () => apply(await api.saveExecution(startupId, blank(), "Blank plan")))}>{t("Start blank")}</button>}
+          {!view.document && <button type="button" className={quietButton} disabled={busy} onClick={() => run(async () => apply(await api.saveExecution(startupId, blank(), "Blank plan", 0)))}>{t("Start blank")}</button>}
         </div>
       )}
       {unplanned && next && !draft?.tasks.length && !previewing && (

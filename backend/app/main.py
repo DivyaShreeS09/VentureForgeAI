@@ -16,6 +16,7 @@ from app.core.config import settings
 from app.core.windows_accept import keep_listening
 from app.database.session import get_session_factory
 from app.services.analysis_service import reconcile_stale_running_analyses
+from app.services.documents import NewerVersion
 
 logging.basicConfig(
     level=settings.log_level.upper(),
@@ -111,10 +112,21 @@ app.add_middleware(
     allow_origins=parse_cors_origins(settings.backend_cors_origins),
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["Content-Type", "X-CSRF-Token", "X-Filename"],
+    allow_headers=["Content-Type", "X-CSRF-Token", "X-Filename", "X-Base-Version"],
 )
 
 app.include_router(api_router)
+
+
+@app.exception_handler(NewerVersion)
+async def newer_version_handler(request: Request, exc: NewerVersion) -> JSONResponse:
+    return JSONResponse(
+        status_code=409,
+        content={
+            "detail": "A newer version was saved after you opened this page, so yours "
+            "was not saved over it. Your changes are still here."
+        },
+    )
 
 
 def _sanitize_non_json_floats(value: object) -> object:

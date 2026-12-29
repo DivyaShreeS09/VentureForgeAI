@@ -1,3 +1,4 @@
+import pytest
 from app.analysis import design_software as ds
 
 
@@ -362,3 +363,21 @@ def test_an_app_for_one_shop_is_not_asked_to_separate_clinics():
     names = {n["name"] for n in ds.needs(_clinic_app(), "A queue app for my clinic")}
     assert "Each organisation's records kept apart" not in names
     assert ds.needs(ds.SoftwareDoc(name="Notes")) == []
+
+
+@pytest.mark.parametrize(
+    "text, platform",
+    [
+        ("A web tool for warehouse managers", "web"),
+        ("Accountants use it on their laptops", "web"),
+        ("A mobile app for joggers", "mobile"),
+        ("Farmers open it on their phones", "mobile"),
+        ("A responsive booking tool", "both"),
+        ("A desktop tool with an Android app for drivers", "both"),
+        ("A shop that repairs phones and takes bookings by phone", "keep"),
+    ],
+)
+def test_an_app_is_for_the_screens_the_person_named(text, platform):
+    for guess in ("web", "mobile", "both"):
+        brief = ds.keep_stated_platform(ds.Brief(platform=guess), text)
+        assert brief.platform == (guess if platform == "keep" else platform)

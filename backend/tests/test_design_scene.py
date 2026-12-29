@@ -411,12 +411,14 @@ def test_things_the_library_cannot_draw_are_shown_as_labelled_stand_ins_or_named
     from app.services import design
 
     text = "A salon with two grooming tables, a drying corner and a reception desk"
-    assert design.unknown_objects(text) == [(2, "grooming tables"), (1, "drying corner")]
+    assert design.unknown_objects(text) == [
+        (2, "grooming tables"),
+        (1, "drying corner"),
+    ]
     scene, _ = design_layouts.generate("generic", 6, 8)
     scene, note = design._with_stand_ins(scene, text)
     assert [o.label for o in scene.objects].count("Grooming table") == 2
     assert "drawn as a workbench" in note and "add them yourself: drying corner" in note
-
 
 
 def test_arranging_puts_storage_on_a_wall_and_clears_overlaps():
@@ -462,11 +464,11 @@ def test_a_listed_workshop_gets_no_other_trades_fittings_and_screens_are_titled(
 
     text = "A repair workshop with two repair stands, a tool wall and a billing counter"
     scene, info = generate("workshop", 5, 7)
-    kept = _without_unasked(
-        scene.objects, info["venue"], text, named_objects(text)
-    )
+    kept = _without_unasked(scene.objects, info["venue"], text, named_objects(text))
     assert not {o.asset for o in kept} & {"drill_press", "workbench", "tool_cart"}
-    assert _without_unasked(scene.objects, "workshop", "a workshop", {}) == scene.objects
+    assert (
+        _without_unasked(scene.objects, "workshop", "a workshop", {}) == scene.objects
+    )
     doc = design_software.starter(
         design_software.Brief(name="Lend", kind="generic", features=["list tools"])
     )
@@ -497,3 +499,10 @@ def test_a_stand_in_a_bicycle_workshop_holds_a_bicycle_not_a_cabinet():
     )
     drawn = [o for o in scene.objects if o.asset == "repair_stand"]
     assert len(drawn) == 2 and all(o.h < 1.5 and o.d >= 1.6 for o in drawn)
+
+
+def test_a_place_of_an_unknown_kind_is_not_filled_with_shelves():
+    """From an audit: a climbing gym's walls were lined with shelf units."""
+    scene, _ = layouts.generate("generic", 15, 12, seats=6)
+    assert sum(o.asset == "shelf_wall" for o in scene.objects) <= 2
+    assert any(o.asset == "counter" for o in scene.objects)

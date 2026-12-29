@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, createStartup } from "../src/services/api";
+import { ApiError, createStartup, saveFinance, setConflictQuestion } from "../src/services/api";
 
 describe("api client error handling", () => {
   beforeEach(() => {
@@ -64,5 +64,29 @@ describe("received backend responses", () => {
       json: async () => { throw new SyntaxError("not JSON"); } }));
     await expect(createStartup({ name: "Test", description: "A business description", funding_answers: {} }))
       .rejects.toMatchObject({ status: 200, message: "The server returned an invalid response. Please try again." });
+  });
+});
+
+
+describe("saving over a newer version", () => {
+  const conflict = { ok: false, status: 409, json: async () => ({ detail: "A newer version was saved" }) };
+  const saved = { ok: true, status: 200, json: async () => ({ saved: { version: 5 } }) };
+  const doc = {} as Parameters<typeof saveFinance>[1];
+  const sent = () => (fetch as ReturnType<typeof vi.fn>).mock.calls.map(([, init]) => (init.headers as Record<string, string>)["X-Base-Version"]);
+  beforeEach(() => vi.stubGlobal("fetch", vi.fn()));
+  afterEach(() => { vi.unstubAllGlobals(); setConflictQuestion(() => false); });
+
+  it("says which version was on screen and stops when the answer is no", async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValue(conflict);
+    setConflictQuestion(() => false);
+    await expect(saveFinance("v1", doc, 3)).rejects.toMatchObject({ status: 409 });
+    expect(sent()).toEqual(["3"]);
+  });
+
+  it("saves on top only after being told to", async () => {
+    (fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(conflict).mockResolvedValueOnce(saved);
+    setConflictQuestion(() => true);
+    await expect(saveFinance("v1", doc, 3)).resolves.toMatchObject({ saved: { version: 5 } });
+    expect(sent()).toEqual(["3", undefined]);
   });
 });

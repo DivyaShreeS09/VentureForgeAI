@@ -258,3 +258,34 @@ def test_break_even_is_not_shown_as_zero_when_no_monthly_cost_is_entered():
     result = fm.break_even(0, 120, 45)
     assert result["available"] is False and "units_per_month" not in result
     assert "monthly costs" in result["reason"]
+
+
+def test_money_below_the_set_up_cost_runs_out_before_opening():
+    inputs = FinanceInputs(
+        one_time_costs=[CostLine(name="Oven", amount=20000)],
+        monthly_fixed_costs=[CostLine(name="Rent", amount=1000)],
+        price_per_unit=100,
+        units_per_month=1000,
+        opening_cash=10000,
+    )
+    result = fm.plan(inputs)
+    # 10,000 - 20,000 leaves -10,000 before a first month that earns far more.
+    flow = result["cash_flow"]["conservative"]
+    assert flow["cash_runs_out_in_month"] == 0 and flow["lowest_cash"] == -10000
+    assert "runs out while setting up" in fm.summarize(result)
+
+
+def test_unknown_funding_is_never_summed_up_as_cash_in_hand():
+    inputs = FinanceInputs(
+        one_time_costs=[CostLine(name="Oven", amount=20000)],
+        monthly_fixed_costs=[CostLine(name="Rent", amount=1000)],
+        price_per_unit=100,
+        units_per_month=5,
+    )
+    said = fm.summarize(fm.plan(inputs))
+    assert "cash after" not in said and "less than you start with" in said
+
+
+def test_binary_fractions_do_not_add_a_sale_to_the_break_even():
+    # 0.21 / (1.10 - 1.03) is exactly 3, but 3.0000000000000004-ish in binary.
+    assert fm.break_even(0.21, 1.10, 1.03)["units_per_month"] == 3

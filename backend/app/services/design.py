@@ -120,11 +120,17 @@ def view(db: Session, startup_id: uuid.UUID) -> dict:
 
 
 def save_scene(
-    db: Session, startup_id: uuid.UUID, user: User, scene: Scene, summary: str
+    db: Session,
+    startup_id: uuid.UUID,
+    user: User,
+    scene: Scene,
+    summary: str,
+    base: int | None = None,
 ) -> dict:
     documents.save(
-        db, startup_id, "design_scene", scene.model_dump(mode="json"), summary, user.id
-    )
+        db, startup_id, "design_scene", scene.model_dump(mode="json"), summary, user.id,
+        base=base,
+    )  # fmt: skip
     return view(db, startup_id)
 
 

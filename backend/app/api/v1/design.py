@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.analysis import design_layouts, design_product, design_scene, design_software
 from app.analysis.design_scene import Scene
-from app.api.deps import Access, current_user, require_startup
+from app.api.deps import Access, base_version, current_user, require_startup
 from app.api.v1.modes import (
     ApproveRequest,
     InstructionRequest,
@@ -99,9 +99,10 @@ def save(
     body: SaveRequest,
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
+    base: int | None = Depends(base_version),
 ) -> dict:
     require_startup(db, startup_id, user, Access.EDITOR)
-    return design.save_scene(db, startup_id, user, body.scene, body.summary)
+    return design.save_scene(db, startup_id, user, body.scene, body.summary, base)
 
 
 @router.post("/restore/{version}")
@@ -473,6 +474,7 @@ def save_variant(
     body: ModeSave,
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
+    base: int | None = Depends(base_version),
 ) -> dict:
     require_startup(db, startup_id, user, Access.EDITOR)
     _variant_doc(db, startup_id, key)
@@ -483,7 +485,8 @@ def save_variant(
             status.HTTP_422_UNPROCESSABLE_ENTITY, exc.errors()[0]["msg"]
         ) from exc
     documents.save(
-        db, startup_id, VARIANT_KIND, doc.model_dump(mode="json"), body.summary, user.id, key
+        db, startup_id, VARIANT_KIND, doc.model_dump(mode="json"), body.summary, user.id, key,
+        base,
     )  # fmt: skip
     return get_variant(startup_id, key, db, user)
 

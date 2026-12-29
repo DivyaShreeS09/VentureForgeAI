@@ -13,7 +13,13 @@ def result(shortfall=0, needed=100, low_cash=None, margin=0.5):
         "missing_inputs": [],
         "capital": {"total": 1000, "available": 1000 + shortfall, "surplus_or_shortfall": shortfall},
         "break_even": {"units_per_month": needed},
-        "cash_flow": {"conservative": {"months": months}},
+        "cash_flow": {
+            "conservative": {
+                "months": months,
+                "cash_runs_out_in_month": 2 if low_cash else None,
+                "lowest_cash": low_cash or 0,
+            }
+        },
         "unit_economics": {"contribution_margin": margin},
     }  # fmt: skip
 
@@ -67,6 +73,16 @@ def test_enough_volume_and_cash_pass_and_a_thin_margin_is_watched():
         ]["status"]
         == "watch"
     )
+
+
+def test_unknown_money_is_not_read_as_no_money():
+    known = result(low_cash=-3000)
+    known["capital"].update(available=None, surplus_or_shortfall=None)
+    checks = by_area(checkup.run({"units_per_month": 0}, known, Execution(), 0, set()))
+    cash = checks["Cash in the cautious case"]
+    assert "₹3,000 is needed" in cash["found"] and "below zero" not in cash["found"]
+    # A planned volume of nothing is a gap, not a check to leave out.
+    assert checks["Break-even"]["status"] == "gap"
 
 
 def test_overdue_tasks_are_named():

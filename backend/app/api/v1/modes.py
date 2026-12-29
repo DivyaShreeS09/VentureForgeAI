@@ -9,7 +9,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
-from app.api.deps import Access, current_user, require_startup
+from app.api.deps import Access, base_version, current_user, require_startup
 from app.assistant.llm import (
     AssistantBusy,
     ChatModel,
@@ -77,10 +77,11 @@ def add_mode_routes(
         body: ModeSave,
         db: Session = Depends(get_db),
         user: User = Depends(current_user),
+        since: int | None = Depends(base_version),
     ) -> dict:
         require_startup(db, startup_id, user, Access.EDITOR)
         return design_modes.save(
-            mode, db, startup_id, user, parse(body.document), body.summary
+            mode, db, startup_id, user, parse(body.document), body.summary, since
         )
 
     @router.post(f"{base}/check", name=f"check_{mode.name}")

@@ -44,8 +44,8 @@ export function EditorFrame({ label, toolbar, left, leftLabel, right, children, 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[var(--editor-columns)]" style={{ "--editor-columns": columns } as React.CSSProperties}>
         {open.left && <div role="region" aria-label={leftLabel} className={`order-3 lg:order-1 ${side}`}>{left}</div>}
         <div className="order-1 flex min-h-0 min-w-0 flex-col gap-2 lg:order-2">
-          {/* On a phone the tools stand above the drawing: floating over it they hid its top. */}
-          <div className="relative h-[62vh] max-sm:flex max-sm:flex-col min-h-[340px] overflow-hidden rounded-forge-lg border border-forge-surface-border lg:h-auto lg:min-h-[260px] lg:flex-1">{children}</div>
+          {/* The tools stand above the drawing: floating over it they hid its top. */}
+          <div className="relative flex h-[62vh] min-h-[340px] flex-col overflow-hidden rounded-forge-lg border border-forge-surface-border lg:h-auto lg:min-h-[260px] lg:flex-1">{children}</div>
           {/* A fixed height, so a new message never resizes the drawing in the middle of a drag. */}
           {footer && <div className="h-12 shrink-0 overflow-y-auto">{footer}</div>}
         </div>

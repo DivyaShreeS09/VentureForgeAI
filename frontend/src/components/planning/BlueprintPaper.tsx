@@ -153,7 +153,8 @@ export function BlueprintPaper({ startupId, doc, introduction, current, on }: { 
         <Part title={t("The design")}>
           {designs.map((d) => <p key={d.text} className="mb-1">{t(d.text)} <span className="text-forge-text-secondary">{t(d.detail)}</span></p>)}
           {[{ scene: records.scene }, { software: records.software }, { product: records.product }].map((one, i) => Object.values(one)[0] && (
-            <div key={i} className={`${drawings > 1 ? "h-[150mm]" : "h-[92mm]"} mt-3 break-inside-avoid [&>figure]:h-full`}><DesignPicture records={one} still={still} /></div>
+            // Screens keep their own height, so none is cut off at its menu.
+            <div key={i} className={`${one.software ? "" : drawings > 1 ? "h-[150mm]" : "h-[92mm]"} mt-3 break-inside-avoid [&>figure]:h-full`}><DesignPicture records={one} still={still} whole /></div>
           ))}
           {records.software && <Built app={records.software} />}
           <Needs title={t("What it needs besides screens")} needs={records.softwareNeeds} />

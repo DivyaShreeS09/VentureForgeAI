@@ -5,13 +5,13 @@ import * as api from "../../services/api";
 import type { Scene } from "../../types/design";
 import type { BlueprintDocument, FinanceResult, Position } from "../../types/planning";
 import type { DesignNeed, Product } from "../../types/product";
-import type { SoftwareDoc } from "../../types/software";
+import type { Screen, SoftwareDoc } from "../../types/software";
 import { FloorPlan } from "../design/FloorPlan";
 import { ProductDrawing } from "../design/ProductDrawing";
 import ProductViewport from "../design/ProductViewport";
 import { Safe3D } from "../design/Safe3D";
-import { overallSize } from "../design/productMath";
-import { ScreenCanvas } from "../design/SoftwareCanvas";
+import { bodySize, overallSize, sizeText } from "../design/productMath";
+import { ScreenCanvas, type Device } from "../design/SoftwareCanvas";
 import Viewport3D from "../design/Viewport3D";
 import { DemandLadder } from "./Position";
 import { UnitBreakdown } from "./Workings";
@@ -82,7 +82,15 @@ export function Still({ scene, product, onImage }: Pick<DeckRecords, "scene" | "
   );
 }
 
-export function DesignPicture({ records, still }: { records: DeckRecords; still: string }) {
+/** What each kind of app is made for, and the scale its screens are pictured at. */
+const PLATFORM: Record<SoftwareDoc["platform"], [string, number]> = {
+  web: ["Made for a computer", 0.55],
+  mobile: ["Made for a phone", 0.55],
+  both: ["Made for a computer and a phone", 0.42],
+};
+
+/** `whole` draws every chosen screen, for a page that can grow; a slide cannot. */
+export function DesignPicture({ records, still, whole }: { records: DeckRecords; still: string; whole?: boolean }) {
   const { t } = useLanguage();
   const { scene, software, product } = records;
   if (scene) {
@@ -93,12 +101,23 @@ export function DesignPicture({ records, still }: { records: DeckRecords; still:
     );
   }
   if (software) {
+    const shown = shownScreens(software);
+    const phones = software.platform === "mobile";
+    const [made, zoom] = PLATFORM[software.platform];
+    // Phones stand side by side. A computer screen takes the full width, with the same screen on a
+    // phone beside it when the app is for both; a slide has the height for one of them.
+    const rows: [Screen, Device][][] = phones ? [shown.map((s) => [s, "mobile"])]
+      : (whole ? shown : shown.slice(0, 1)).map((s) => (software.platform === "web" ? [[s, "desktop"]] : [[s, "desktop"], [s, "mobile"]]));
     return (
-      <Picture caption={`${t("Saved screens")}: ${software.screens.length}`}>
-        <div className="flex justify-center gap-3" aria-hidden="true" style={{ pointerEvents: "none" }}>
-          {shownScreens(software).map((s) => (
-            <div key={s.id} className="w-1/2 [zoom:0.55]">
-              <ScreenCanvas doc={software} screen={s} device="mobile" selectedId={null} onSelect={null} go={nothing} />
+      <Picture caption={`${t("Saved screens")}: ${software.screens.length}. ${t(made)}`}>
+        <div className="space-y-4" aria-hidden="true" style={{ pointerEvents: "none" }}>
+          {rows.map((row) => (
+            <div key={row[0]?.[0].id} className="flex break-inside-avoid items-start justify-center gap-3">
+              {row.map(([s, device]) => (
+                <div key={s.id + device} className={phones ? "w-1/2" : device === "mobile" ? "shrink-0" : "min-w-0 flex-1"} style={{ zoom }}>
+                  <ScreenCanvas doc={software} screen={s} device={device} selectedId={null} onSelect={null} go={nothing} />
+                </div>
+              ))}
             </div>
           ))}
         </div>
@@ -106,8 +125,9 @@ export function DesignPicture({ records, still }: { records: DeckRecords; still:
     );
   }
   if (product) {
+    const body = bodySize(product);
     return (
-      <Picture caption={`${t("Saved product model")}: ${product.name}, ${overallSize(product).map((v) => Math.round(v)).join(" × ")} mm`}>
+      <Picture caption={`${t("Saved product model")}: ${product.name}, ${sizeText(overallSize(product))} mm${body ? `. ${t("Without the parts that stick out")}: ${sizeText(body)} mm` : ""}`}>
         {still ? <img src={still} alt={product.name} className="h-full w-full object-contain" /> : <ProductDrawing product={product} />}
       </Picture>
     );

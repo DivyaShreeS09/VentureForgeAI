@@ -106,7 +106,7 @@ describe("ReadinessPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /2\. Level 2/ }));
     fireEvent.click(screen.getByLabelText("A"));
     fireEvent.click(screen.getByRole("button", { name: "Save assessment" }));
-    await waitFor(() => expect(mocked.saveReadiness).toHaveBeenCalledWith("s1", { technology: "", levels: { 2: { met: [true, false], note: "", links: [] } } }));
+    await waitFor(() => expect(mocked.saveReadiness).toHaveBeenCalledWith("s1", { technology: "", levels: { 2: { met: [true, false], note: "", links: [] } } }, view.saved?.version ?? 0));
   });
 });
 

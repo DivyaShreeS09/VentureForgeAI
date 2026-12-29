@@ -1051,6 +1051,28 @@ def bare_screens(brief: "Brief") -> list[str]:
     ]
 
 
+_FOR_PHONES = re.compile(
+    r"\b(mobile|phone|android|ios|iphone) apps?\b|\bon (a|the|their|your|my) "
+    r"((mobile|smart) ?)?(phone|mobile)s?\b|\b(smartphones?|mobile[- ](first|only))\b",
+    re.I,
+)
+_FOR_COMPUTERS = re.compile(
+    r"\bweb[- ]?(app|tool|based|portal|only)s?\b|\bdesktops?\b|\bin (a|the|their) browser\b"
+    r"|\bon (a|the|their|your|my) (computer|laptop|pc)s?\b",
+    re.I,
+)
+
+
+def keep_stated_platform(brief: "Brief", text: str) -> "Brief":
+    """The screens the person said it is for, not the model's guess at them."""
+    phones, computers = _FOR_PHONES.search(text), _FOR_COMPUTERS.search(text)
+    if re.search(r"\bresponsive\b", text, re.I) or (phones and computers):
+        return brief.model_copy(update={"platform": "both"})
+    if phones or computers:
+        return brief.model_copy(update={"platform": "mobile" if phones else "web"})
+    return brief
+
+
 AppKind = Literal["marketplace", "booking", "dashboard", "content", "generic"]
 
 
