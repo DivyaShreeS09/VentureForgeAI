@@ -18,7 +18,7 @@ export function BasisTag({ basis, count }: { basis: Basis; count?: number }) {
   const { t } = useLanguage();
   const { mark, label, means, tone } = BASIS[basis];
   return (
-    <span title={t(means)} className="inline-flex items-baseline gap-1.5 whitespace-nowrap text-forge-1 text-forge-text-secondary">
+    <span title={t(means)} className="inline-flex items-baseline gap-1.5 whitespace-nowrap text-forge-1 text-forge-text-secondary print:text-[8.5pt]">
       <span aria-hidden="true" className={`w-3 text-center font-bold ${tone}`}>{mark}</span>
       {t(label)}{count !== undefined && <span className="tabular-nums text-forge-text">{count}</span>}
     </span>

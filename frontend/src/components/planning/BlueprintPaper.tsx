@@ -10,7 +10,7 @@ import { inr, shortDate } from "./ui";
 
 const SOURCE = { quote: "Supplier quote", estimate: "Your estimate", user_entered: "Your figure" } as const;
 /** Parts the first page, the money pages or the plan table already show in full. */
-const ELSEWHERE = ["The idea", "Money", "What a sale leaves", "Things to buy or rent", "Needs attention", "Do next", "Held up", "Other ways to go about it", "Designs"];
+const ELSEWHERE = ["The idea", "Money", "What a sale leaves", "Things to buy or rent", "Needs attention", "Do next", "Held up", "Other ways to go about it", "Designs", "How it could start"];
 
 function Part({ title, children, fresh }: { title: string; children: ReactNode; fresh?: boolean }) {
   return (

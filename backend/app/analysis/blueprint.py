@@ -62,9 +62,21 @@ def _day(value: str) -> str:
 # ---- the parts ----------------------------------------------------------------------------
 
 
+def _have(r: dict) -> float | None:
+    """The money available that Finance holds, once it is entered."""
+    return r["finance"]["capital"]["available"] if r["finance"] else None
+
+
 def _building(r: dict) -> dict:
+    have = _have(r)
     direction = [
         say(
+            f"Money you have: {rupees_text(have)}",
+            "user",
+            f"From Finance. Your first answer was: {a['value'] or 'not decided yet'}.",
+        )
+        if a["topic"] == "Startup budget" and have is not None
+        else say(
             f"{a['topic']}: {a['value'] or 'not decided yet'}",
             _FROM_STANDING[a["standing"]],
         )
@@ -72,7 +84,7 @@ def _building(r: dict) -> dict:
         if a["topic"] != "Customers"
     ]
     customers = [
-        say(a["value"], _FROM_STANDING[a["standing"]])
+        say(a["value"][:1].upper() + a["value"][1:], _FROM_STANDING[a["standing"]])
         for a in r["answers"]
         if a["topic"] == "Customers" and a["value"]
     ]
@@ -82,7 +94,7 @@ def _building(r: dict) -> dict:
             say(f"Where to reach them: {plan['where_to_find_customers']}", "suggestion")
         )
     model = [
-        say(text, "suggestion")
+        say(text[:1].upper() + text[1:], "suggestion")
         for text in (plan.get("recommended_starting_model"), plan.get("sales_channel"))
         if text
     ]
@@ -191,7 +203,9 @@ def _worth(r: dict) -> dict:
                 "Where it could grow",
                 [
                     say(x["opportunity"], "suggestion", x.get("reason", ""))
+                    # Ways to grow are advice for a venture people already pay for.
                     for x in r.get("growth", [])[:3]
+                    if r["position"]["demand"]["status"] == "paid"
                 ],
                 "",
                 "",
@@ -347,7 +361,7 @@ def _support(r: dict) -> dict:
     )
     return _section(
         "support",
-        "What supports it",
+        "What the evidence says",
         [
             _block(
                 "What you have tested",
@@ -589,7 +603,7 @@ def _takes(r: dict) -> dict:
     budget = [
         say(f"Spending limit you set: {a['value']}.", "user")
         for a in r["answers"]
-        if a["topic"] == "Startup budget" and a["value"]
+        if a["topic"] == "Startup budget" and a["value"] and _have(r) is None
     ]
     buying = []
     for row in bought["items"] if bought else []:

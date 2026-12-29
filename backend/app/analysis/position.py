@@ -279,6 +279,14 @@ def _next(plan, finance, needs, demand, money, direction) -> dict:
                 "Its result is recorded, not only that it was done.",
                 "launch",
             )
+        if demand["status"] == "unclear":  # the same test again would teach nothing new
+            return _act(
+                "Ask those who did not say yes what stopped them, then test one change",
+                f"The last test did not settle it: “{demand['found'][0]['text']}”",
+                "The main reason is written down, and a test with the price, the offer or "
+                "the customer changed has a result.",
+                "launch",
+            )
         return _act(
             title, "Nothing recorded yet shows that anyone would pay.", done, "launch"
         )

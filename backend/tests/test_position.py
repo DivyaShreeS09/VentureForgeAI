@@ -177,3 +177,10 @@ def test_a_deck_asks_for_money_only_when_the_founder_wrote_an_ask(client):
     body = {"document": {"pitch": {"funding_ask": "₹5,00,000 for the first site."}}}
     assert client.put(url(sid, "execution"), json=body).status_code == 200
     assert "What we are asking for" in titles()
+
+
+def test_a_mixed_test_is_not_suggested_again_as_if_nothing_had_been_asked():
+    mixed = plan(experiments=[finished("payment", "mixed", "2 of 12 paid a deposit")])
+    act = read(mixed, finance())["next"]
+    assert "2 of 12 paid a deposit" in act["why"]
+    assert act["title"].startswith("Ask those who did not say yes")
