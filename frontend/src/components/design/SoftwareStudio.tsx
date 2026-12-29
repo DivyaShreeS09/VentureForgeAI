@@ -8,7 +8,7 @@ import { begin, commit, redo, undo, type History } from "./history";
 import { EditorFrame } from "./EditorFrame";
 import { ProposalBanner } from "./ProposalBanner";
 import { addComponent, addJourney, addScreen, brokenLinks, duplicateComponent, mapScreen, moveComponent, placeComponent, removeComponent, removeScreen, updateComponent } from "./softwareEdit";
-import { IssueList, Versions } from "./SidePanels";
+import { IssueList, NeedList, Versions } from "./SidePanels";
 import { ArchitecturePlan } from "./ArchitecturePlan";
 import { BuildPlan } from "./BuildPlan";
 import { Loading, Fold, Segmented } from "../../primitives/Workspace";
@@ -277,6 +277,12 @@ export function SoftwareStudio({ startupId, canWrite, switcher }: { startupId: s
                       </div>
                     )}
                   </div>
+                </Fold>
+              )}
+              {!!view.needs?.length && (
+                <Fold open title={t("What it needs besides screens")}>
+                  <p className="text-forge-1 text-forge-text-tertiary">{t("These decide whether real records are safe in it. Checked when the design is saved.")}</p>
+                  <NeedList needs={view.needs} />
                 </Fold>
               )}
               <Fold title={t("History")}>

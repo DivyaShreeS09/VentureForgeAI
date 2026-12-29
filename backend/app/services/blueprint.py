@@ -99,6 +99,41 @@ def _designs(db: Session, startup_id: uuid.UUID) -> list[dict]:
 
 def _design_gaps(db: Session, startup_id: uuid.UUID) -> list[dict]:
     """What a saved design still lacks before it could work, however good it looks."""
+    return _product_gaps(db, startup_id) + _software_gaps(db, startup_id)
+
+
+def _software_gaps(db: Session, startup_id: uuid.UUID) -> list[dict]:
+    view = design_modes.view(design_modes.SOFTWARE, db, startup_id)
+    if not view["document"]:
+        return []
+    name, needs = view["document"]["name"], view["needs"]
+    missing = [n["name"].lower() for n in needs if n["state"] == "missing"]
+    reviews = [n["name"].lower() for n in needs if n["state"] == "to_test"]
+    gaps = []
+    if missing:
+        absent = "; ".join(missing)
+        gaps.append(
+            {
+                "text": f"The {name} design does not show yet: {absent}.",
+                "detail": "The screens are drawn, but these decide whether real records are "
+                "safe in it. Add them in the Product plan.",
+                "tab": "design&studio=software",
+            }
+        )
+    if reviews:
+        unseen = ", ".join(reviews)
+        gaps.append(
+            {
+                "text": f"Nobody has reviewed {name} for: {unseen}.",
+                "detail": "Screens and a data model do not show this. Use made-up records "
+                "until a qualified person has looked.",
+                "tab": "design&studio=software",
+            }
+        )
+    return gaps
+
+
+def _product_gaps(db: Session, startup_id: uuid.UUID) -> list[dict]:
     view = design_modes.view(design_modes.PRODUCT, db, startup_id)
     if not view["document"]:
         return []

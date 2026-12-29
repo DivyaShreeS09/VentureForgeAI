@@ -121,6 +121,10 @@ export function ArchitecturePlan({ doc, readOnly, change }: { doc: SoftwareDoc; 
         </div>
       )}
 
+      {(view === "architecture" || view === "stack") && (
+        <p className="text-forge-1 text-forge-text-tertiary">{t("A starting structure to discuss with a developer. Nobody has reviewed it for security, load or running cost.")}</p>
+      )}
+
       {view === "architecture" && (
         <div className="space-y-3">
           {doc.services.length ? <Diagram services={doc.services} /> : <EmptyState>{t("No services yet. Add the app, an API and a database to start.")}</EmptyState>}
