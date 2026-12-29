@@ -9,7 +9,7 @@ import math
 import re
 from datetime import date
 
-from app.analysis import execution
+from app.analysis import duties, execution
 from app.analysis.execution import Execution, Experiment
 from app.analysis.financial_model import rupees_text
 
@@ -449,6 +449,17 @@ def _unresolved(r: dict, plan, finance, demand, money) -> list[dict]:
             "Find what would unblock it.",
             "launch",
         )
+    for live, late in duties.too_early(plan.tasks):
+        add(
+            "order",
+            f"“{late[0].title}” has to be done before “{live.title}”, and the plan does "
+            "not say so.",
+            "Safety, privacy and permission work comes before real people take part.",
+            "launch",
+            True,
+        )
+    for gap in duties.uncovered(plan.tasks, r.get("description", ""), r["needs"] or {}):
+        add("duty", gap["text"], gap["detail"], "launch", True)
     today = r["today"]
     late = [
         t
@@ -476,11 +487,37 @@ def _unresolved(r: dict, plan, finance, demand, money) -> list[dict]:
     return sorted(found, key=lambda x: not x["critical"])
 
 
+def _kept(names: list[str], needs: dict) -> str:
+    """What a smaller start shows, what it must still pay for, and what can be shown first."""
+    if not names:
+        return "You learn about demand, but not whether the full version works."
+    listed = " and ".join(f"“{n}”" for n in names[:2])
+    if needs.get("product"):
+        return (
+            "You learn about demand, but not whether the full version works. "
+            f"Do not put off {listed}: only a model that does not run can be shown "
+            "before it is done."
+        )
+    if needs.get("software") and not needs.get("space"):
+        return (
+            "You learn about demand, but not whether the full version works. "
+            f"Do not put off {listed}: until it is done, show the app with made-up "
+            "records only."
+        )
+    return (
+        "You learn about demand, but not whether the full version works. "
+        f"Do not put off {listed}: it has to be done before you serve anyone."
+    )
+
+
 def _alternatives(finance: dict | None, needs: dict, demand: dict) -> list[dict]:
     lines = (finance or {}).get("cost_lines") or {}
     top = lambda name: max(  # noqa: E731
-        lines.get(name, []), key=lambda x: x["amount"], default=None
+        (x for x in lines.get(name, []) if not duties.is_duty(x["name"])),
+        key=lambda x: x["amount"],
+        default=None,
     )
+    kept = [x["name"] for x in lines.get("one_time", []) if duties.is_duty(x["name"])]
     setup, monthly = top("one_time"), top("monthly")
     found = []
     if demand["status"] != "paid" and (setup or monthly):
@@ -501,7 +538,7 @@ def _alternatives(finance: dict | None, needs: dict, demand: dict) -> list[dict]
             _s(
                 f"{smaller}. It puts off {waits} until people have paid.",
                 "suggestion",
-                "You learn about demand, but not whether the full version works.",
+                _kept(kept, needs),
                 "launch",
             )
         )
@@ -545,7 +582,7 @@ def _stages(r: dict, plan: Execution, finance, demand, money) -> list[dict]:
     for what the records can show: the idea is described, people paid, the money adds up."""
     designed = [d["studio"] for d in r.get("designs", [])]
     wanted = [
-        s for s in ("space", "product", "software") if r["needs"] and r["needs"].get(s)
+        s for s in ("product", "space", "software") if r["needs"] and r["needs"].get(s)
     ]
     studio = next((s for s in wanted if s not in designed), None) or next(
         iter(designed or wanted), "space"

@@ -327,3 +327,18 @@ def test_cooked_food_is_not_a_product_to_draw():
     assert not draws("physical_local_business", "Potted plants and coffee")
     assert not draws("manufacturing_hardware", "Customised baked goods made to order")
     assert draws("manufacturing_hardware", "Indoor garden towers")
+
+
+def test_someone_who_makes_a_product_is_sent_to_the_product_studio(client):
+    """From an audit: a solar bench was told to lay out a space, because it has a workshop."""
+    made = _create(
+        client,
+        venture_type="physical_product",
+        operating=["manufacturing", "premises"],
+        priorities=["design"],
+    )
+    guide = client.get(f"/api/v1/startups/{made}/guide").json()
+    assert "space" in guide["workspaces"]  # still there to use for the workshop
+    steps = [s["to"] for s in guide["next_steps"]]
+    assert any("studio=product" in s for s in steps)
+    assert not any("studio=space" in s for s in steps)
