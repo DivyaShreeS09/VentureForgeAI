@@ -65,6 +65,8 @@ describe("Blueprint", () => {
     fireEvent.click(screen.getByRole("button", { name: "Read" }));
     expect(await (await onScreen()).findByRole("heading", { name: "Old name" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    // Its warnings were true then; they are not today's.
+    expect(screen.getByText(/Your records have changed since/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Back to the current Blueprint" }));
     expect((await onScreen()).getByRole("heading", { name: "Canopy Café" })).toBeInTheDocument();
   });

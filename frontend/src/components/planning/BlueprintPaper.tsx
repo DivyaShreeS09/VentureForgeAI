@@ -79,6 +79,7 @@ export function BlueprintPaper({ startupId, doc, introduction, current, on }: { 
       <style>{`@media print { @page { size: A4 portrait; margin: 16mm 15mm 18mm; @bottom-left { content: ${JSON.stringify(doc.name)}; font: 8pt sans-serif; color: #666; } @bottom-right { content: counter(page) " / " counter(pages); font: 8pt sans-serif; color: #666; } } html, body { background: #fff !important; } }`}</style>
       <header className="border-b-4 border-forge-accent pb-3">
         <p className="flex justify-between text-[9pt] text-forge-text-secondary"><span className="font-semibold text-forge-accent">{t("Venture Blueprint")}</span><span>{shortDate((on ?? new Date().toISOString()).slice(0, 10))}</span></p>
+        {on && <p className="mt-1 text-[9pt] font-semibold">{t("An earlier version. Its figures, warnings and advice are from that day, not today.")}</p>}
         <h1 className="mt-1 text-[25pt] font-bold leading-tight tracking-tight">{doc.name}</h1>
         <p className="mt-1 text-[11pt] leading-snug">{introduction || doc.description}</p>
       </header>

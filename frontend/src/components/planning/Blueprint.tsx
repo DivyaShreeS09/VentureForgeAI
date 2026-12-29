@@ -2,12 +2,11 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import * as api from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
-import type { BlueprintBlock, BlueprintDocument, BlueprintVersion, BlueprintView, Statement } from "../../types/planning";
+import type { Basis, BlueprintBlock, BlueprintDocument, BlueprintVersion, BlueprintView, Position, Statement } from "../../types/planning";
 import { Figure, Loading, Meter } from "../../primitives/Workspace";
 import { VentureCover } from "../brand/VentureCover";
 import { BlueprintPaper } from "./BlueprintPaper";
 import { PitchDeck } from "./PitchDeck";
-import { Alternatives, DemandLadder, Direction, Unresolved } from "./Position";
 import { Roadmap } from "./Roadmap";
 import { BASES, BasisTag, basisLabel } from "./BasisTag";
 import { Notice, describeError, downloadText, inputClass, inr, primaryButton, quietButton, shortDate } from "./ui";
@@ -153,6 +152,33 @@ function Milestones({ doc }: { doc: BlueprintDocument }) {
   );
 }
 
+const GROUPS: [string, Basis[]][] = [["Recorded or calculated", ["user", "calculation", "source"]], ["Assumed or suggested", ["assumption", "suggestion", "unverified"]], ["Still unknown", ["unknown"]]];
+
+/** The whole venture in a minute: its position, not the working behind it, which Overview shows. */
+function ExecutiveSummary({ position: p, basis, onOpen }: { position: Position; basis: BlueprintView["basis"]; onOpen?: (tab: string) => void }) {
+  const { t } = useLanguage();
+  const first = p.unresolved.filter((x) => x.critical && !["demand", "money"].includes(x.key));
+  const rows: [string, ReactNode][] = [
+    ["Recommendation", <><strong className="text-forge-3 font-semibold">{t(p.direction.title)}</strong><br />{t("What would change this")}: {t(p.direction.changes_if)}</>],
+    ["Demand", <>{t(p.demand.title)}. {t(p.demand.does_not_show)}</>],
+    ["Money", t(p.money.text)],
+    ["Next step", <>{t(p.next.title)}. {t("Done when")}: {t(p.next.done_when)}</>],
+    ...(first.length ? [["Settle first", <ul key="first" className="space-y-1">{first.map((x) => <li key={x.text}>{t(x.text)} {t(x.detail)}</li>)}</ul>] as [string, ReactNode]] : []),
+    ["What this rests on", GROUPS.map(([label, bases]) => [t(label), bases.reduce((n, b) => n + (basis[b] ?? 0), 0)] as const).filter(([, n]) => n).map(([label, n]) => `${label}: ${n}`).join(" · ")],
+  ];
+  return (
+    <div className="rounded-forge-lg metal-panel p-5 sm:p-8">
+      <h3 className="text-forge-5 font-bold tracking-tight text-forge-text">{t("Executive summary")}</h3>
+      <dl className="mt-4 divide-y divide-forge-text/10 text-forge-2 text-forge-text">
+        {rows.map(([label, value]) => (
+          <div key={label} className="py-3 sm:grid sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-6"><dt className="font-semibold text-forge-accent">{t(label)}</dt><dd>{value}</dd></div>
+        ))}
+      </dl>
+      {onOpen && <button type="button" className={LINK} onClick={() => onOpen("overview")}>{t("See the reasons and the other ways in Overview")}</button>}
+    </div>
+  );
+}
+
 /** The Venture Blueprint: the one document that brings the whole venture together. It is read from
  * the saved records each time, so it always agrees with them, and every statement says where it
  * comes from. People can write an introduction, and save versions to come back to. */
@@ -209,8 +235,8 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
     <article className="space-y-5 print:hidden">
       {error && <Notice tone="error">{error}</Notice>}
       {old && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-forge-md border border-forge-accent/60 px-4 py-2 text-forge-2 print:hidden">
-          <span>{t("You are reading version")} {old.version}, {shortDate(old.created_at.slice(0, 10))}.</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-forge-md border border-forge-notsure/70 px-4 py-2 text-forge-2 print:hidden">
+          <span>{t("You are reading version")} {old.version}, {shortDate(old.created_at.slice(0, 10))}. {(view.changed || view.versions[0]?.version !== old.version) && <strong>{t("Your records have changed since. Its figures, warnings and advice are from that day, not today.")}</strong>}</span>
           <button type="button" className={LINK} onClick={() => setOld(null)}>{t("Back to the current Blueprint")}</button>
         </div>
       )}
@@ -248,26 +274,8 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
 
       {doc.position && (
         <section aria-label={t("Summary")} className="space-y-5">
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-            <Direction position={doc.position} />
-            <div className="space-y-5">
-              <div className="rounded-forge-lg border border-forge-accent/60 bg-forge-accent/[.07] p-5">
-                <h3 className="text-forge-1 font-semibold text-forge-accent">{t("Do this now")}</h3>
-                <p className="mt-1 text-forge-3 font-semibold text-forge-text">{t(doc.position.next.title)}</p>
-                <p className="mt-1 text-forge-1 text-forge-text-secondary">{t("Done when")}: {t(doc.position.next.done_when)}</p>
-              </div>
-              <div className="rounded-forge-lg metal-panel p-5">
-                <h3 className="mb-3 text-forge-2 font-semibold text-forge-text">{t("Do people want it?")}</h3>
-                <DemandLadder demand={doc.position.demand} />
-                <p className="mt-3 text-forge-1 text-forge-text-secondary">{t(doc.position.demand.does_not_show)}</p>
-              </div>
-            </div>
-          </div>
+          <ExecutiveSummary position={doc.position} basis={basis} onOpen={old ? undefined : onOpen} />
           {doc.figures && <Money figures={doc.figures} />}
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-            <div className="rounded-forge-lg metal-panel p-5"><h3 className="mb-1 text-forge-3 font-semibold text-forge-text">{t("Still open")}</h3><Unresolved position={doc.position} onOpen={onOpen} /></div>
-            {doc.position.alternatives.length > 0 && <div className="rounded-forge-lg metal-panel p-5"><h3 className="mb-3 text-forge-3 font-semibold text-forge-text">{t("Other ways to go about it")}</h3><Alternatives position={doc.position} /></div>}
-          </div>
         </section>
       )}
       {!doc.position && doc.figures && <Money figures={doc.figures} />}
