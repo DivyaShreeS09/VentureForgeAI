@@ -815,7 +815,7 @@ def starter(brief: Brief) -> Product:
         ],
     )
     made: dict[str, list[Part]] = {}  # proposed name -> every copy built from it
-    waiting = list(brief.parts)
+    waiting = _hold_up_roof(list(brief.parts))
     assumed: set[str] = set()  # parts whose parent code had to choose
     step = 0
     while waiting:
@@ -857,6 +857,7 @@ def starter(brief: Brief) -> Product:
     _spread(product)
     standing = _stand_beside_posts(product)
     _fit_stated_sizes(product, brief)
+    _thicken_rods(product)
     for part in standing:  # down into the tray, not on its rim
         tray = _part(product, part.parent)
         part.at = [0.0, round(-0.6 * float(tray.size[2]), 1), 0.0]
@@ -941,7 +942,43 @@ def _spread(product: Product) -> None:
 
 
 _BESIDE = ("left", "right", "front", "back")
+_ROOF = re.compile(r"\b(roof|canopy|awning)\b", re.I)
+_SEAT = re.compile(r"\b(seat|bench)\b", re.I)
 _RAIL = 60.0  # mm, a common square tube
+_FRAME = re.compile(r"\b(frame|(bench|chair|desk|seat|stool|table) base)$", re.I)
+
+
+def _hold_up_roof(parts: list[AssemblyPart]) -> list[AssemblyPart]:
+    """A roof over a seat needs posts and room for a head under it. The model sometimes
+    fixes it straight to the seat; four posts are added at the corners of the base."""
+    by_name = {p.name.casefold(): p for p in parts}
+    at = next((n for n, p in enumerate(parts) if _ROOF.search(p.name)), None)
+    base = next((p for p in parts if not p.attached_to), None)
+    if at is None or base is None or not any(_SEAT.search(p.name) for p in parts):
+        return parts
+    under, seen = parts[at], set()
+    while under and under.name not in seen:
+        if _POST.search(under.name):
+            return parts
+        seen.add(under.name)
+        under = by_name.get((under.attached_to or "").casefold())
+    if parts[at] is base:
+        return parts
+    post = base.model_copy(
+        update={
+            "name": "Roof support", "shape": "cylinder", "width": _RAIL, "depth": _RAIL,
+            "height": max(1200.0, 2200.0 - base.height), "attached_to": base.name,
+            "side": "top", "placement": "corners", "count": 1, "bottom_diameter": None,
+            "axis": "upright", "tilt_forward": 0, "tilt_sideways": 0, "joint": "bolted",
+        }
+    )  # fmt: skip
+    roof = parts[at].model_copy(
+        update={
+            "shape": "box", "height": min(parts[at].height, _RAIL), "side": "top",
+            "attached_to": post.name, "placement": "center", "count": 1,
+        }
+    )  # fmt: skip
+    return [*parts[:at], post, roof, *parts[at + 1 :]]
 
 
 def _open_frames(product: Product) -> None:
@@ -952,7 +989,7 @@ def _open_frames(product: Product) -> None:
         if (
             frame.parent
             or frame.shape != "box"
-            or not re.search(r"\bframe$", frame.name, re.I)
+            or not _FRAME.search(frame.name)
             or min(width, depth) < 5 * _RAIL
             or not 3 * _RAIL < height < 1200
             or not any(p.parent == frame.id and p.side == "top" for p in product.parts)
@@ -960,6 +997,8 @@ def _open_frames(product: Product) -> None:
             continue
         frame.size[2] = _RAIL
         for part in product.parts:  # what is on its sides stays where it was
+            if part.parent == frame.id and part.side == "inside":
+                part.side = "bottom"
             if part.parent == frame.id and part.side in _BESIDE:
                 part.at[1] = round(part.at[1] - (height - _RAIL) / 2, 1)
         for slide in ([-1.0, -1.0], [1.0, -1.0], [-1.0, 1.0], [1.0, 1.0]):
@@ -979,6 +1018,17 @@ def _open_frames(product: Product) -> None:
                     explode=_outward("bottom", frame.step),
                 )
             )
+
+
+def _thicken_rods(product: Product) -> None:
+    """A rod that carries something, and its twins, are at least a 25th of their length
+    across: a draft once held a charging outlet on a 9 mm rod."""
+    held = {p.parent for p in product.parts}
+    carries = {p.name for p in product.parts if p.id in held}
+    for rod in product.parts:
+        across, _, length = sizes(product, rod)
+        if rod.shape == "cylinder" and rod.name in carries and across < length / 40:
+            rod.size[0] = rod.size[1] = round(length / 25, 1)
 
 
 def _stand_beside_posts(product: Product) -> list[Part]:
@@ -1040,18 +1090,22 @@ def _is_open_vessel(name: str) -> bool:
     return any(word in name.casefold() for word in ("shade", "cup", "bowl", "funnel"))
 
 
-def _spanned(product: Product, parents: list, spec: AssemblyPart) -> list[float] | None:
-    """Where one roof or top sits across several posts, measured from the first post; None
-    when each post carries its own copy."""
+def _spanned(product: Product, parents: list, spec: AssemblyPart):
+    """Where one roof or top sits across several posts, measured from the first post, and the
+    width and depth that reach them all; None when each post carries its own copy. Copies
+    wider than half the gap would run into each other, so those are one part too."""
     if len(parents) < 2 or spec.side != "top" or len(_slides(spec)) > 1:
         return None
     boxes = bounds(product)
     centres = [[sum(boxes[p.id][k]) / 2 for k in (0, 2)] for p in parents]
     gaps = [max(c[k] for c in centres) - min(c[k] for c in centres) for k in (0, 1)]
-    if not any(gaps) or spec.width < gaps[0] or spec.depth < gaps[1]:
+    if not any(gaps) or spec.width < gaps[0] / 2 or spec.depth < gaps[1] / 2:
         return None
     x, z = (sum(c[k] for c in centres) / len(centres) - centres[0][k] for k in (0, 1))
-    return [round(x, 1), 0.0, round(z, 1)]
+    reach = [
+        max(own, gap) for own, gap in zip((spec.width, spec.depth), gaps, strict=True)
+    ]
+    return [round(x, 1), 0.0, round(z, 1)], reach
 
 
 def _lift(product: Product, parent: Part, spec: AssemblyPart) -> float:
@@ -1087,7 +1141,9 @@ def _copies(product: Product, spec: AssemblyPart, made: dict, step: int) -> list
         # The model often draws a shade or cup as a pointed cone; these are truncated.
         shape, width, depth = "cylinder", spec.width * 0.4, spec.width
     parents = made.get((spec.attached_to or "").casefold(), [None])
-    middle = _spanned(product, parents, spec)
+    middle = None
+    if spanned := _spanned(product, parents, spec):
+        middle, (width, depth) = spanned
     for parent in parents[:1] if middle else parents:
         slides = _slides(spec) if parent else [(0, 0)]
         lift = _lift(product, parent, spec) if parent else 0.0

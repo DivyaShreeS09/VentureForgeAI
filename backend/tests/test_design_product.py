@@ -400,7 +400,39 @@ def test_what_the_product_is_for_adds_needs_nobody_drew():
     assert "Charging sockets" in full - plain
 
 
-def test_a_frame_stands_on_legs_with_the_battery_box_under_the_seat():
+def test_a_roof_fixed_straight_to_a_seat_gets_posts_and_headroom():
+    def part(name, size, to, side):
+        w, d, h = size
+        return dp.AssemblyPart(
+            name=name, shape="box", width=w, depth=d, height=h, bottom_diameter=None,
+            axis="upright", material="steel", attached_to=to, side=side,
+            placement="center", count=1, tilt_forward=0, tilt_sideways=0, joint="fixed",
+        )  # fmt: skip
+
+    product = dp.starter(
+        dp.Brief(
+            names_a_physical_object=True, name="Bench", question="",
+            stated_width=None, stated_depth=None, stated_height=None,
+            parts=[
+                part("bench base", (1800, 600, 450), None, "top"),
+                part("seat", (1700, 500, 50), "bench base", "top"),
+                part("roof frame", (1800, 800, 20), "bench base", "back"),
+                part("solar panel", (1700, 800, 10), "roof frame", "top"),
+            ],
+        )
+    )  # fmt: skip
+    boxes = dp.bounds(product)
+    named = {p.name: boxes[p.id] for p in product.parts}
+    assert sum(p.name == "Roof support" for p in product.parts) == 4
+    assert named["roof frame"][1][0] - named["seat"][1][1] > 1400
+    assert named["solar panel"][1][0] >= named["roof frame"][1][1] - 1
+    assert not [i for i in dp.check(product) if i.code in ("overlap", "loose")]
+
+
+@pytest.mark.parametrize(
+    ("base", "held"), [("bench frame", "bottom"), ("bench base", "inside")]
+)
+def test_a_frame_stands_on_legs_with_the_battery_box_under_the_seat(base, held):
     def part(name, size, to, side, placement="center"):
         w, d, h = size
         return dp.AssemblyPart(
@@ -414,10 +446,11 @@ def test_a_frame_stands_on_legs_with_the_battery_box_under_the_seat():
             names_a_physical_object=True, name="Bench", question="",
             stated_width=None, stated_depth=None, stated_height=None,
             parts=[
-                part("bench frame", (1800, 500, 450), None, "top"),
-                part("seat", (1800, 500, 40), "bench frame", "top"),
-                part("battery box", (400, 300, 200), "bench frame", "bottom"),
-                part("roof post", (60, 60, 2200), "bench frame", "back", "corners"),
+                part(base, (1800, 500, 450), None, "top"),
+                part("seat", (1800, 500, 40), base, "top"),
+                part("battery box", (400, 300, 200), base, held),
+                part("roof post", (60, 60, 2200), base, "back", "corners"),
+                part("solar roof", (1700, 300, 30), "roof post", "top"),
             ],
         )
     )  # fmt: skip
@@ -425,8 +458,19 @@ def test_a_frame_stands_on_legs_with_the_battery_box_under_the_seat():
     at = {p.name: boxes[p.id] for p in product.parts}
     floor = min(b[1][0] for b in boxes.values())
     legs = [boxes[p.id] for p in product.parts if p.name == "Leg"]
+    assert len([p for p in product.parts if p.name == "solar roof"]) == 1
     assert len(legs) == 4 and all(abs(b[1][0] - floor) < 1 for b in legs)
     assert at["battery box"][1][0] > floor + 100
     assert abs(at["roof post"][1][0] - floor) < 1
     assert abs(at["seat"][1][1] - floor - 490) < 1
     assert not [i for i in dp.check(product) if i.code in ("overlap", "loose")]
+
+
+def test_a_rod_that_carries_something_is_not_a_wire():
+    rod = dp.Part(id="part-1", name="armrest", shape="cylinder", size=[10, 10, 450])
+    socket = dp.Part(
+        id="part-2", name="outlet", shape="box", size=[47, 30, 50], parent="part-1"
+    )
+    twin = rod.model_copy(deep=True, update={"id": "part-3"})
+    dp._thicken_rods(dp.Product(name="Bench", parts=[rod, socket, twin]))
+    assert rod.size == twin.size == [18, 18, 450]
