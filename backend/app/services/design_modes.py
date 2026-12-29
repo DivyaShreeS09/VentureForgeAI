@@ -127,7 +127,11 @@ PRODUCT = Mode(
     operation_list=product.OperationList,
     extra=lambda doc, db, startup_id: {
         "bill": product.bill(doc),
-        "needs": product.needs(doc, _bought(db, startup_id)),
+        "needs": product.needs(
+            doc,
+            _bought(db, startup_id),
+            db.get(Startup, startup_id).description,
+        ),
     },
     brief_prompt=(
         "Design the requested physical product as a concept assembly of simple shapes: box, "

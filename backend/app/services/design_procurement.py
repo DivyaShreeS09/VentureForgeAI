@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.analysis import design_product, execution, procurement
 from app.analysis.design_scene import Scene
+from app.models.startup import Startup
 from app.models.user import User
 from app.schemas.venture_plans import ProcurementDocument
 from app.services import design, documents, planning
@@ -52,7 +53,9 @@ def scene_lines(scene: Scene) -> list[Line]:
     return _sorted(found)
 
 
-def product_lines(product: design_product.Product) -> list[Line]:
+def product_lines(
+    product: design_product.Product, purpose: str = ""
+) -> list[Line]:
     found: dict[str, Line] = {}
     for part in product.parts:
         name = part.name.strip()
@@ -64,7 +67,7 @@ def product_lines(product: design_product.Product) -> list[Line]:
             source = "quote" if part.cost_source == "quote" else "estimate"
             line.prices.add((part.unit_cost, source))
     # What makes it work is bought too, though no shape stands for it.
-    for need in design_product.needs(product):
+    for need in design_product.needs(product, purpose=purpose):
         if need["state"] == "missing":
             name = need["name"]
             found[name.casefold()] = Line(name, "mm not set, needed to work", 1)
@@ -157,7 +160,10 @@ def _lines(db: Session, startup_id: uuid.UUID, source: Source) -> list[Line]:
     else:
         saved = documents.current(db, startup_id, "design_product")
         if saved is not None:
-            return product_lines(design_product.Product.model_validate(saved.data))
+            return product_lines(
+                design_product.Product.model_validate(saved.data),
+                db.get(Startup, startup_id).description,
+            )
     raise ValueError("There is no saved design yet.")
 
 

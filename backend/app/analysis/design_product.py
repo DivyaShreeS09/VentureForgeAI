@@ -428,6 +428,9 @@ _KNOWN_NEEDS: list[tuple[str, list[tuple[str, str, str, str]]]] = [
         ("Voltage regulator", "Gives devices the steady voltage they expect.", "component", "regulator|converter"),
         ("Electrical safety", "A qualified person tests it, wet and dry.", "check", "electric|shock|continuity"),
     ]),
+    (r"\busb\b|charg\w* (?:\w+ ){0,2}(?:phone|device|mobile|laptop)", [
+        ("Charging sockets", "Where people plug in.", "component", "usb|socket|outlet|port"),
+    ]),
     (r"\blamp|\blight\b|\blantern|\bled\b", [
         ("Power supply", "Feeds the light.", "component", "power|batter"),
         ("Heat", "Does it stay cool enough to touch?", "check", "heat|temperature|thermal"),
@@ -457,10 +460,15 @@ def _words(text: str) -> set[str]:
     return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in found} - _WEAK
 
 
-def needs(product: Product, bought: Iterable[str] = ()) -> list[dict]:
+def needs(
+    product: Product, bought: Iterable[str] = (), purpose: str = ""
+) -> list[dict]:
     """Each thing the product needs, and whether the model or the purchase list has it. A check
-    is never marked done here: drawing something does not test it."""
-    named = " ".join([product.name, *(p.name for p in product.parts)]).casefold()
+    is never marked done here: drawing something does not test it. `purpose` is what the
+    founder said it is for: a bench that charges phones needs a socket nobody drew."""
+    named = " ".join(
+        [product.name, *(p.name for p in product.parts), purpose]
+    ).casefold()
     wanted = list(product.needs)
     for pattern, known in _KNOWN_NEEDS:
         if re.search(pattern, named):

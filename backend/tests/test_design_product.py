@@ -390,3 +390,11 @@ def test_one_roof_rests_on_all_its_posts_and_posts_stand_on_the_ground(wide):
     assert abs(sum(roof[0]) - sum(base[0])) < 2
     assert dp.overall(product)[0] == pytest.approx(wide or 1900, abs=2)
     assert not [i for i in dp.check(product) if i.code in ("overlap", "loose")]
+
+
+def test_what_the_product_is_for_adds_needs_nobody_drew():
+    bench = dp.Product(name="Solar bench")
+    said = "Its solar roof charges a battery so people can charge a phone."
+    plain = {n["name"] for n in dp.needs(bench)}
+    full = {n["name"] for n in dp.needs(bench, purpose=said)}
+    assert "Charging sockets" in full - plain
