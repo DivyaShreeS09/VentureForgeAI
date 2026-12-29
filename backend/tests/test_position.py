@@ -131,6 +131,22 @@ def test_a_smaller_start_is_offered_before_reserves_are_spent():
     assert any("Interior work" in a["text"] for a in p["alternatives"])
 
 
+def test_a_set_up_cost_that_is_all_estimate_is_not_split_against_itself():
+    """From an audit: “₹11,000 of the ₹11,000 set-up cost is an estimate”."""
+
+    def said(*sources):
+        costs = [
+            {"name": f"Item {n}", "amount": 6000 - 1000 * n, "source": source}
+            for n, source in enumerate(sources)
+        ]
+        found = read(money=finance(one_time_costs=costs))["unresolved"]
+        return next(x["text"] for x in found if x["key"] == "estimates")
+
+    whole = said("estimate", "estimate")
+    assert whole == "The whole ₹11,000 set-up cost is an estimate, not a quote."
+    assert said("estimate", "quote").startswith("₹6,000 of the ₹11,000")
+
+
 def test_the_fee_inside_the_margin_is_a_named_cost_and_the_parts_add_up():
     unit = finance(other_variable_share=0.02)["unit_economics"]
     assert unit["fee_per_unit"] == 30

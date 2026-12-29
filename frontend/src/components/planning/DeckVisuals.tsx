@@ -44,13 +44,23 @@ export function useDeckRecords(startupId: string): DeckRecords {
     const add = (more: DeckRecords) => current && setRecords((r) => ({ ...r, ...more }));
     const none = () => undefined; // A missing picture is not an error: the slide keeps its words.
     api.getDesign(startupId).then((v) => v.scene && add({ scene: v.scene }), none);
-    api.getSoftwareDesign(startupId).then((v) => v.document && add({ software: v.document, softwareNeeds: v.needs }), none);
-    api.getProductDesign(startupId).then((v) => v.document && add({ product: v.document, productNeeds: v.needs }), none);
+    api.getSoftwareDesign(startupId).then((v) => v.document?.screens.length && add({ software: v.document, softwareNeeds: v.needs }), none);
+    api.getProductDesign(startupId).then((v) => v.document?.parts.length && add({ product: v.document, productNeeds: v.needs }), none);
     api.getFinance(startupId).then((v) => v.saved && add({ finance: v.result, planned: v.document.inputs.units_per_month }), none);
     return () => { current = false; };
   }, [startupId]);
   return records;
 }
+
+/** Who would pay, as recorded: the first page of the Blueprint names them on screen and on paper.
+ * Advice from before the latest changes stays in its own part, where its date is shown. */
+export const customersOf = (doc: BlueprintDocument) => doc.sections.flatMap((s) => s.blocks).find((b) => b.title === "Who it is for")?.statements.filter((s) => !s.detail.includes("before your latest changes")).slice(0, 2) ?? [];
+
+/** What the first page still has to say: demand and money have panels of their own. */
+export const risksOf = (position: Position) => position.unresolved.filter((x) => !["demand", "money"].includes(x.key));
+
+/** Each saved design by itself, to be pictured one after another. */
+export const designsOf = ({ scene, product, software }: DeckRecords): DeckRecords[] => [{ scene }, { product }, { software }].filter((one) => Object.values(one)[0]);
 
 const nothing = () => undefined;
 const NO_PROBLEMS = new Set<string>();
@@ -84,13 +94,14 @@ export function Still({ scene, product, onImage }: Pick<DeckRecords, "scene" | "
 
 /** What each kind of app is made for, and the scale its screens are pictured at. */
 const PLATFORM: Record<SoftwareDoc["platform"], [string, number]> = {
-  web: ["Made for a computer", 0.55],
+  web: ["Made for a computer", 0.5],
   mobile: ["Made for a phone", 0.55],
   both: ["Made for a computer and a phone", 0.42],
 };
 
-/** `whole` draws every chosen screen, for a page that can grow; a slide cannot. */
-export function DesignPicture({ records, still, whole }: { records: DeckRecords; still: string; whole?: boolean }) {
+/** `whole` draws every chosen screen, for a page that can grow; a slide cannot. `small` fits them
+ * into a summary. */
+export function DesignPicture({ records, still, whole, small }: { records: DeckRecords; still: string; whole?: boolean; small?: boolean }) {
   const { t } = useLanguage();
   const { scene, software, product } = records;
   if (scene) {
@@ -110,11 +121,11 @@ export function DesignPicture({ records, still, whole }: { records: DeckRecords;
       : (whole ? shown : shown.slice(0, 1)).map((s) => (software.platform === "web" ? [[s, "desktop"]] : [[s, "desktop"], [s, "mobile"]]));
     return (
       <Picture caption={`${t("Saved screens")}: ${software.screens.length}. ${t(made)}`}>
-        <div className="space-y-4" aria-hidden="true" style={{ pointerEvents: "none" }}>
+        <div className="flex h-full flex-col gap-4 [justify-content:safe_center]" aria-hidden="true" style={{ pointerEvents: "none" }}>
           {rows.map((row) => (
             <div key={row[0]?.[0].id} className="flex break-inside-avoid items-start justify-center gap-3">
               {row.map(([s, device]) => (
-                <div key={s.id + device} className={phones ? "w-1/2" : device === "mobile" ? "shrink-0" : "min-w-0 flex-1"} style={{ zoom }}>
+                <div key={s.id + device} className={phones ? "w-1/2" : device === "mobile" || small ? "shrink-0" : "min-w-0 flex-1"} style={small ? { zoom: zoom * 0.5, width: phones || device === "mobile" ? undefined : 1080 } : { zoom }}>
                   <ScreenCanvas doc={software} screen={s} device={device} selectedId={null} onSelect={null} go={nothing} />
                 </div>
               ))}

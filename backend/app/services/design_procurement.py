@@ -248,6 +248,7 @@ def add_purchase_tasks(
             plan.model_dump(mode="json"),
             "Purchase tasks from procurement",
             user.id,
+            base=current.version if current else 0,
         )
         audit(db, "procurement.purchase_tasks", user.id, "startup", startup_id)
     return added
@@ -299,6 +300,7 @@ def apply(
         base.model_dump(mode="json"),
         procurement.summarize(planning.procurement_result(base)),
         user.id,
+        base=procurement_version,
     )
     audit(db, "procurement.from_design", user.id, "startup", startup_id)
     added = (

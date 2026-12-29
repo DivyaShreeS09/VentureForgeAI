@@ -124,7 +124,9 @@ async def newer_version_handler(request: Request, exc: NewerVersion) -> JSONResp
         status_code=409,
         content={
             "detail": "A newer version was saved after you opened this page, so yours "
-            "was not saved over it. Your changes are still here."
+            "was not saved over it. Your changes are still here.",
+            # Naming this one is how a person who still wants their own saves it on top.
+            "version": exc.version,
         },
     )
 

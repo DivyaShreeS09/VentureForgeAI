@@ -51,20 +51,23 @@ export function PitchDeck({ startupId, doc, introduction, onBack, onWrite }: { s
   // The room has a floor plan of its own, so its 3D picture is for the first page only.
   const said = (title: string) => (doc.deck ?? []).find((s) => s.title === title && s.lines.length);
   const roomStill = records.scene && still;
-  const who = said("The problem") && said("Who it is for");
+  const who = said("Who it is for");
+  // Beside the problem when it is written, else under the solution: alone they fill no slide.
+  const host = ["The problem", "The solution"].find(said);
+  const whoCard = who && host && <div className="self-center rounded-forge-lg bg-forge-text/[.04] p-6"><p className="mb-3 text-forge-2 font-semibold text-forge-accent">{t("Who it is for")}</p><Lines lines={who.lines.slice(0, 3)} alone={false} /></div>;
   const around = (doc.sections ?? []).flatMap((s) => s.blocks).find((b) => b.title === "Around your location" && b.statements.length)?.statements;
   const visual = (title: string) => {
     if (title === "The solution") return (records.scene || records.software || records.product) && <DesignPicture records={records} still={still} />;
     if (title === "How it makes money") return records.finance?.steady_month && <MoneyMade finance={records.finance} planned={records.planned} />;
     if (title === "What it costs") return doc.figures && <MoneyNeeded figures={doc.figures} finance={records.finance} />;
     if (title === "What the evidence shows") return doc.position && <EvidenceSoFar position={doc.position}><Progress doc={doc} /></EvidenceSoFar>;
-    if (title === "The problem") return who && <div className="self-center rounded-forge-lg bg-forge-text/[.04] p-6"><p className="mb-3 text-forge-2 font-semibold text-forge-accent">{t("Who it is for")}</p><Lines lines={who.lines.slice(0, 3)} alone={false} /></div>;
+    if (title === "The problem") return whoCard;
     if (title === "Why choose it") return around && <div className="self-center rounded-forge-lg bg-forge-text/[.04] p-6"><p className="mb-3 text-forge-2 font-semibold text-forge-accent">{t("Around your location")}</p><Lines lines={around.slice(0, 2)} alone={false} /></div>;
     if (title === "What happens next") return doc.milestones.length > 0 && <NextMilestones doc={doc} />;
     return null;
   };
   // The customer sits beside their problem, and progress beside the evidence, when both have words.
-  const slides: DeckSlide[] = (doc.deck ?? []).filter((s) => s.lines.length && s !== who && !(s.title === "Progress so far" && doc.position));
+  const slides: DeckSlide[] = (doc.deck ?? []).filter((s) => s.lines.length && !(s === who && host) && !(s.title === "Progress so far" && doc.position));
   const missing = (doc.deck ?? []).filter((s) => !s.lines.length);
   const total = slides.length + 1;
   const pictured = Boolean(records.scene || records.software || records.product);
@@ -101,7 +104,7 @@ export function PitchDeck({ startupId, doc, introduction, onBack, onWrite }: { s
           <div key={slide.title} className={`${SLIDE} ${shown(i + 1)}`}>
             <h3 className="flex items-baseline gap-3 text-forge-5 font-bold text-forge-accent">{t(slide.title)}<span className="ml-auto text-forge-1 font-normal text-forge-text-tertiary">{doc.name} · {i + 2}</span></h3>
             <div className={`mt-5 grid min-h-0 flex-1 gap-8 ${WIDE.has(slide.title) ? "" : "items-center"} ${picture && lines.length ? "sm:grid-cols-2 print:grid-cols-2" : ""}`}>
-              {risks ? <RiskCards lines={lines} /> : lines.length > 0 && <Lines lines={lines} alone={!picture} />}
+              {risks ? <RiskCards lines={lines} /> : lines.length > 0 && (slide.title === "The solution" && host === slide.title && whoCard ? <div className="flex flex-col justify-center gap-6"><Lines lines={lines} alone={false} /><div>{whoCard}</div></div> : <Lines lines={lines} alone={!picture} />)}
               {picture}
             </div>
           </div>

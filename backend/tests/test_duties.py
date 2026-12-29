@@ -138,3 +138,10 @@ def test_an_app_for_cafes_is_not_told_to_register_as_a_food_business():
     about = "A table booking app for cafés"
     p = read(plan(tasks=tasks), needs={"software": True}, description=about)
     assert not any(x["key"] == "duty" for x in p["unresolved"])
+
+
+def test_a_cost_too_small_to_matter_is_not_offered_as_the_way_to_close_a_gap():
+    """From an audit: a ₹200 post was offered against a gap of a lakh."""
+    costs = [{"name": "Jig", "amount": 85000}, {"name": "Post", "amount": 200}]
+    fit = finance(one_time_costs=costs, opening_cash=1000)["fit_to_budget"]
+    assert [x["name"] for x in fit["reduce_first"]] == ["Jig"]

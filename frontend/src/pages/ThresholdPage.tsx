@@ -112,7 +112,8 @@ export function ThresholdPage() {
             </div>
             <div className="reveal finale-words lg:border-l lg:pl-14">
               <h2 id="forge-first" className="text-balance font-forge-display text-[clamp(2.5rem,4.3vw,4.5rem)] italic leading-[1.06] tracking-[-0.01em] text-forge-text">{t("What will you forge first?")}</h2>
-              <p className="mt-5 max-w-xl text-forge-3 leading-relaxed text-forge-text-secondary">{t(HOSTED ? "Answered by an open AI model on a free daily allowance. The assistant asks before it changes anything." : "Runs on your own computer with a local AI model. The assistant asks before it changes anything.")}</p>
+              <p className="mt-5 max-w-xl text-forge-3 leading-relaxed text-forge-text">{t("Everything you decide comes together in your Venture Blueprint: the idea, its evidence, the design, the money and the next step, ready to print or present.")}</p>
+              <p className="mt-3 max-w-xl text-forge-2 leading-relaxed text-forge-text-secondary">{t(HOSTED ? "Answered by an open AI model on a free daily allowance. The assistant asks before it changes anything." : "Runs on your own computer with a local AI model. The assistant asks before it changes anything.")}</p>
               <button type="button" data-lit onClick={() => navigate("/new/idea")} className={`${GOLD} mt-8`}>{t("Start with a sentence")} <Icon name="arrow" /></button>
             </div>
           </div>

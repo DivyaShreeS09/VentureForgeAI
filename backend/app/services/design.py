@@ -377,6 +377,7 @@ def approve(db: Session, startup_id: uuid.UUID, user: User, base_version: int) -
         proposal["scene"],
         f"Approved: {proposal['instruction'][:80]}",
         user.id,
+        base=base_version,
     )
     _close(db, startup_id, user, proposal, "approved")
     return view(db, startup_id)

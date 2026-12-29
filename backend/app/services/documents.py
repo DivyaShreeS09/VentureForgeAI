@@ -14,6 +14,10 @@ from app.services.auth_service import utcnow
 class NewerVersion(Exception):
     """Someone saved after this change was started, so saving it would hide their work."""
 
+    def __init__(self, version: int) -> None:
+        super().__init__(f"version {version} is newer")
+        self.version = version
+
 
 def current(
     db: Session, startup_id: uuid.UUID, kind: str, key: str = "main"
@@ -101,7 +105,7 @@ def save(
             )
         )
         if base is not None and base != (latest or 0):
-            raise NewerVersion
+            raise NewerVersion(latest or 0)
         document = VentureDocument(
             startup_id=startup_id,
             kind=kind,

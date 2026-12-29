@@ -1240,8 +1240,11 @@ def _copies(product: Product, spec: AssemblyPart, made: dict, step: int) -> list
     """Add the parts one proposed kind stands for: its pattern, on every copy of its parent."""
     added = []
     shape, width = spec.shape, spec.width
-    if shape == "tray" and _SHEET.search(_readable(spec.name)):
-        shape = "box"  # a tray is round; a panel or roof is a flat rectangle
+    oblong = spec.width != spec.depth and not spec.bottom_diameter
+    if shape == "tray" and (oblong or _SHEET.search(_readable(spec.name))):
+        shape = (
+            "box"  # a tray is round; a panel, a roof or a shoe tray is a flat rectangle
+        )
     depth = spec.depth if shape == "box" else width
     if _GREENERY.search(_readable(spec.name)):
         # Leaves, not a ball; one plant fills a pot that has no room for a row of them.
@@ -1299,6 +1302,8 @@ def _copies(product: Product, spec: AssemblyPart, made: dict, step: int) -> list
 def overall(product: Product, without: Container[str] = ()) -> list[float]:
     """The assembled product's extent along width, depth and height, mm."""
     boxes = [box for id_, box in bounds(product).items() if id_ not in without]
+    if not boxes:
+        return [0.0, 0.0, 0.0]
     span = [max(b[k][1] for b in boxes) - min(b[k][0] for b in boxes) for k in range(3)]
     return [span[0], span[2], span[1]]
 

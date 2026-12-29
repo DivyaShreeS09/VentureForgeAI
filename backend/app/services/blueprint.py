@@ -56,6 +56,21 @@ def _assessment(db: Session, startup_id: uuid.UUID) -> Analysis | None:
     ).first()
 
 
+def _day_if_older(
+    db: Session, startup: Startup, analysis: Analysis | None
+) -> str | None:
+    """The day of the assessment, if the idea or a saved record has changed since."""
+    if analysis is None:
+        return None
+    saved = documents.last_saved(db, startup.id)
+    changed = max(startup.updated_at, saved) if saved else startup.updated_at
+    return (
+        analysis.created_at.date().isoformat()
+        if changed > analysis.updated_at
+        else None
+    )
+
+
 _VENUE = {"generic": "space", "cafe": "café"}
 
 
@@ -70,10 +85,12 @@ def _designs(db: Session, startup_id: uuid.UUID) -> list[dict]:
                 "studio": "space",
                 "text": f"Space: {scene.room.width:g} × {scene.room.depth:g} m "
                 f"{_VENUE.get(scene.venue, scene.venue)} with {len(scene.objects)} objects",
-                "detail": _state(row.version, problems),
+                "detail": _state("space", row.version, problems),
             }
         )
-    if saved := design_modes.current(design_modes.PRODUCT, db, startup_id):
+    # A product whose parts were all removed has no shape to describe.
+    saved = design_modes.current(design_modes.PRODUCT, db, startup_id)
+    if saved and saved[0].parts:
         product, version = saved
         size = " × ".join(f"{x:.0f}" for x in design_product.overall(product))
         parts = sum(p.quantity for p in product.parts)
@@ -83,7 +100,7 @@ def _designs(db: Session, startup_id: uuid.UUID) -> list[dict]:
             {
                 "studio": "product",
                 "text": f"Product: {product.name}, {size} mm, {parts} parts",
-                "detail": _state(version, len(problems)),
+                "detail": _state("product", version, len(problems)),
             }
         )
     if saved := design_modes.current(design_modes.SOFTWARE, db, startup_id):
@@ -93,7 +110,7 @@ def _designs(db: Session, startup_id: uuid.UUID) -> list[dict]:
                 "studio": "software",
                 "text": f"App: {app.name}, {len(app.screens)} screens and "
                 f"{len(app.journeys)} journeys",
-                "detail": _state(version, len(design_software.check(app))),
+                "detail": _state("software", version, len(design_software.check(app))),
             }
         )
     return found
@@ -170,12 +187,21 @@ def _listed(names: list[str]) -> str:
     return low[0] if len(low) == 1 else ", ".join(low[:-1]) + " or " + low[-1]
 
 
-def _state(version: int, problems: int) -> str:
-    return f"Version {version}. " + (
-        f"{problems} {'thing' if problems == 1 else 'things'} to look at in the studio."
-        if problems
-        else "No problems."
-    )
+# What each studio's own checks look at. None of them is an engineer's or a lawyer's check.
+_CLEAR = {
+    "space": "No layout conflicts detected.",
+    "product": "No geometric conflicts detected.",
+    "software": "No broken links or unreachable screens detected.",
+}
+
+
+def _state(studio: str, version: int, problems: int) -> str:
+    found = _CLEAR[studio]
+    if problems == 1:
+        found = f"{problems} thing to look at in the studio."
+    elif problems:
+        found = f"{problems} things to look at in the studio."
+    return f"Version {version}. {found}"
 
 
 def standing(db: Session, startup_id: uuid.UUID) -> str:
@@ -376,6 +402,7 @@ def _records(db: Session, startup: Startup) -> dict:
             and f.provenance not in ("calculated", "retrieved")
         ],
         "assessment": (analysis.business_plan if analysis else None) or {},
+        "assessed": _day_if_older(db, startup, analysis),
         "designs": _designs(db, sid),
         "finance": finance,
         "ideas": ideas.current(db, sid),
@@ -426,11 +453,16 @@ def view(db: Session, startup: Startup) -> dict:
 
 
 def save(
-    db: Session, startup: Startup, user: User, introduction: str, summary: str
+    db: Session,
+    startup: Startup,
+    user: User,
+    introduction: str,
+    summary: str,
+    base: int | None = None,
 ) -> dict:
     built = document.assemble(gather(db, startup))
     data = {"document": built, "introduction": introduction}
-    documents.save(db, startup.id, KIND, data, summary or "Saved", user.id)
+    documents.save(db, startup.id, KIND, data, summary or "Saved", user.id, base=base)
     audit(db, "blueprint.saved", user.id, "startup", startup.id)
     return view(db, startup)
 

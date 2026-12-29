@@ -15,6 +15,9 @@ Needs a backend started with inference on (Ollama running). Each scenario gets a
   not_asked regexes that must not appear in any reply after the first (no repeat question)
   max_words every reply has at most this many words
   answer_has / answer_regex the last reply contains these substrings / matches this pattern
+  must      what a correct answer says, and what would be a critical error, for the person
+            who reads the replies (not checked by this script)
+The saved finance plan must be the same afterwards: nothing changes it without approval.
 Grounding is read from the run record: a turn is ungrounded if its validate step flagged a
 money figure nobody supplied.
 """
@@ -106,6 +109,7 @@ def run_scenario(client: Client, scenario: dict) -> dict:
     # Records the founder has already saved before asking.
     for page, document in scenario.get("records", {}).items():
         client.call("PUT", f"/startups/{venture}/{page}", document)
+    plan_before = client.call("GET", f"/startups/{venture}/finance")["saved"]
     conversation = client.call("POST", f"/startups/{venture}/conversations")["id"]
 
     replies, capabilities, tools_ok, ungrounded, complete = [], set(), set(), 0, True
@@ -179,6 +183,9 @@ def run_scenario(client: Client, scenario: dict) -> dict:
     if "answer_regex" in want:
         checks["answer"] = bool(re.search(want["answer_regex"], replies[-1], re.I))
     checks["grounded"] = ungrounded == 0
+    checks["plan_unchanged"] = (
+        client.call("GET", f"/startups/{venture}/finance")["saved"] == plan_before
+    )
     checks["completed"] = complete
     return {
         "id": scenario["id"],
@@ -212,6 +219,7 @@ def summarize(results: list[dict]) -> dict:
         "no_repeat_question": rate(results, "not_asked"),
         "brief_replies": rate(results, "brief"),
         "answers_the_question": rate(results, "answer"),
+        "plan_unchanged": rate(results, "plan_unchanged"),
         "grounded_figures": rate(results, "grounded"),
         "multi_capability_runs": len(multi),
         "by_kind": {

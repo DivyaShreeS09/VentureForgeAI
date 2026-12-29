@@ -99,7 +99,7 @@ def save(
     body: SaveRequest,
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
-    base: int | None = Depends(base_version),
+    base: int = Depends(base_version),
 ) -> dict:
     require_startup(db, startup_id, user, Access.EDITOR)
     return design.save_scene(db, startup_id, user, body.scene, body.summary, base)
@@ -474,7 +474,7 @@ def save_variant(
     body: ModeSave,
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
-    base: int | None = Depends(base_version),
+    base: int = Depends(base_version),
 ) -> dict:
     require_startup(db, startup_id, user, Access.EDITOR)
     _variant_doc(db, startup_id, key)

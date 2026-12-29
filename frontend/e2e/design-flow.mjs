@@ -73,17 +73,20 @@ async function newUser(viewport = { width: 1280, height: 800 }, label = "ctx", e
   watch(page, label);
   return { context, page };
 }
-async function api(page, method, path, body) {
+/** The version a page opened now would show, which a save has to name. */
+const latest = async (page, path) => (await api(page, "GET", path)).json?.versions?.[0]?.version ?? 0;
+
+async function api(page, method, path, body, base = 0) {
   return page.evaluate(
-    async ({ API, method, path, body }) => {
+    async ({ API, method, path, body, base }) => {
       const me = await fetch(`${API}/auth/me`, { credentials: "include" });
       const csrf = me.ok ? (await me.json()).csrf_token : "";
-      const r = await fetch(`${API}${path}`, { method, credentials: "include", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf }, body: body ? JSON.stringify(body) : undefined });
+      const r = await fetch(`${API}${path}`, { method, credentials: "include", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf, "X-Base-Version": String(base) }, body: body ? JSON.stringify(body) : undefined });
       let json = null;
       try { json = await r.json(); } catch { /* none */ }
       return { status: r.status, json };
     },
-    { API, method, path, body },
+    { API, method, path, body, base },
   );
 }
 async function register(page, email, name) {
@@ -401,7 +404,7 @@ await step("overlaps and leaving the room are flagged", async () => {
 });
 
 await step("add from the library, duplicate, delete, resize; cost feeds the bill and the budget", async () => {
-  await api(page, "PUT", `/startups/${ids.cafe}/finance`, { inputs: { opening_cash: 5000, one_time_costs: [], monthly_fixed_costs: [] }, include_procurement: true });
+  await api(page, "PUT", `/startups/${ids.cafe}/finance`, { inputs: { opening_cash: 5000, one_time_costs: [], monthly_fixed_costs: [] }, include_procurement: true }, await latest(page, `/startups/${ids.cafe}/finance`));
   const before = (await design(ids.cafe)).scene.objects.length;
   const library = await section(page, "Add objects");
   await library.getByRole("button", { name: /^Add Plant/ }).click();
@@ -508,7 +511,7 @@ await step("scale: frame rate and memory as the scene grows", async () => {
   });
   const rows = [];
   for (const [n, assets] of [[25], [100], [200], [300], [22, MIXED], [110, MIXED], [220, MIXED]]) {
-    const saved = await api(page, "PUT", `/startups/${ids.scale}/design`, { scene: make(n, assets), summary: `${n} objects` });
+    const saved = await api(page, "PUT", `/startups/${ids.scale}/design`, { scene: make(n, assets), summary: `${n} objects` }, await latest(page, `/startups/${ids.scale}/design`));
     check(saved.status === 200, `save ${n}: ${saved.status}`);
     const started = Date.now();
     await open(page, ids.scale);
@@ -577,7 +580,7 @@ await step("a model file that fails to load falls back to a simple shape with a 
 await step("an unknown asset is drawn as a plain shape without errors", async () => {
   const d = await design(ids.clinic);
   d.scene.objects.push({ ...d.scene.objects[0], id: "mystery_1", asset: "not_in_catalogue", label: "Imported thing", x: 3.5, z: 3, rotation: 30 });
-  const r = await api(page, "PUT", `/startups/${ids.clinic}/design`, { scene: d.scene, summary: "with unknown asset" });
+  const r = await api(page, "PUT", `/startups/${ids.clinic}/design`, { scene: d.scene, summary: "with unknown asset" }, await latest(page, `/startups/${ids.clinic}/design`));
   check(r.status === 200, `save ${r.status}`);
   await open(page, ids.clinic);
   await rendered();

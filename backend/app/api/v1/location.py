@@ -11,7 +11,13 @@ from pydantic import ValidationError
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
-from app.api.deps import Access, current_user, require_startup, source_failure
+from app.api.deps import (
+    Access,
+    base_version,
+    current_user,
+    require_startup,
+    source_failure,
+)
 from app.database.session import get_db
 from app.geo import categories, local
 from app.geo.client import GeoError
@@ -125,6 +131,7 @@ def run_and_save(
     body: LocationSearch,
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
+    base: int = Depends(base_version),
 ) -> dict:
     """Run the search again and save the request with its fresh results as a new version."""
     require_startup(db, startup_id, user, Access.EDITOR)
@@ -143,6 +150,7 @@ def run_and_save(
         f"{len(snapshot['areas'])} areas compared; {best} comes first on the factors chosen.",
         user.id,
         key=name,
+        base=base,
     )
     audit(db, "location.saved", user.id, "startup", startup_id)
     return location.saved_view(db, startup_id, name)
@@ -183,6 +191,7 @@ def save_notes(
         "Competitor notes updated.",
         user.id,
         key=name,
+        base=saved.version,
     )
     return location.saved_view(db, startup_id, name)
 

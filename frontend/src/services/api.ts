@@ -60,11 +60,14 @@ export const HOSTED = import.meta.env.VITE_HOSTED === "1";
 export class ApiError extends Error {
   status: number;
   detail: unknown;
+  /** The version saved meanwhile, when a save was refused because of it. */
+  version?: number;
 
-  constructor(status: number, detail: unknown) {
+  constructor(status: number, detail: unknown, version?: number) {
     super(typeof detail === "string" ? detail : `Request failed with status ${status}`);
     this.status = status;
     this.detail = detail;
+    this.version = version;
   }
 }
 
@@ -99,12 +102,13 @@ export function setConflictQuestion(ask: () => boolean): void {
 
 /** Saves a versioned record. `base` is the version on screen (0: none saved yet), so a change
  * made elsewhere since is never covered up without asking. */
-async function save<T>(path: string, body: unknown, base: number): Promise<T> {
-  const put = (headers?: Record<string, string>) => request<T>(path, { method: "PUT", ...jsonBody(body), headers });
+async function save<T>(path: string, body: unknown, base: number, method = "PUT"): Promise<T> {
+  const put = (version: number) => request<T>(path, { method, ...jsonBody(body), headers: { "X-Base-Version": String(version) } });
   try {
-    return await put({ "X-Base-Version": String(base) });
+    return await put(base);
   } catch (error) {
-    if (error instanceof ApiError && error.status === 409 && keepMine()) return put();
+    // On top of the version the question was about, so a third save in between is asked about too.
+    if (error instanceof ApiError && error.version !== undefined && keepMine()) return put(error.version);
     throw error;
   }
 }
@@ -138,13 +142,15 @@ async function requestOnce<T>(path: string, options: RequestInit | undefined, ti
     if (response.status === 401 && !path.startsWith("/auth/")) unauthorizedHandler?.();
     if (!response.ok) {
       let detail: unknown;
+      let version: number | undefined;
       try {
         const body = await response.json();
         detail = body.detail ?? body;
+        version = body.version;
       } catch {
         detail = HOSTED && response.status >= 502 ? UNREACHABLE : response.statusText || `Server request failed (HTTP ${response.status}).`;
       }
-      throw new ApiError(response.status, detail);
+      throw new ApiError(response.status, detail, version);
     }
     if (response.status === 204) return undefined as T;
     try {
@@ -515,8 +521,8 @@ export function getProcurement(id: string): Promise<PlanView<ProcurementDocument
 }
 /** The same totals a save would give, for a draft; nothing is stored. */
 export const getBlueprint = (id: string) => request<BlueprintView>(`/startups/${id}/blueprint`);
-export const saveBlueprint = (id: string, introduction: string, summary: string) =>
-  request<BlueprintView>(`/startups/${id}/blueprint/versions`, { method: "POST", ...jsonBody({ introduction, summary }) });
+export const saveBlueprint = (id: string, introduction: string, summary: string, base: number) =>
+  save<BlueprintView>(`/startups/${id}/blueprint/versions`, { introduction, summary }, base, "POST");
 export const suggestIdeas = (id: string) => request<BlueprintView>(`/startups/${id}/blueprint/ideas`, { method: "POST" });
 export const getBlueprintVersion = (id: string, version: number) => request<BlueprintVersion>(`/startups/${id}/blueprint/versions/${version}`);
 type SavedSources = { items: KeptSource[]; version: number };
@@ -548,8 +554,8 @@ export function listSavedSearches(id: string): Promise<SavedSearchSummary[]> {
 export function getSavedSearch(id: string, name: string): Promise<SavedSearch> {
   return request(`/startups/${id}/location/searches/${encodeURIComponent(name)}`);
 }
-export function saveSearch(id: string, name: string, body: LocationRequest): Promise<SavedSearch> {
-  return request(`/startups/${id}/location/searches/${encodeURIComponent(name)}`, { method: "PUT", ...jsonBody(body) });
+export function saveSearch(id: string, name: string, body: LocationRequest, base: number): Promise<SavedSearch> {
+  return save(`/startups/${id}/location/searches/${encodeURIComponent(name)}`, body, base);
 }
 export function deleteSavedSearch(id: string, name: string): Promise<void> {
   return request(`/startups/${id}/location/searches/${encodeURIComponent(name)}`, { method: "DELETE" });

@@ -41,6 +41,7 @@ from app.services import (
     blueprint,
     design,
     design_modes,
+    documents,
     guidance,
     location,
     network,
@@ -475,8 +476,14 @@ def _finance_change(ctx: ToolContext, args: WhatIfInput) -> ToolOutput:
 
 
 def _update_finance(ctx: ToolContext, args: WhatIfInput) -> ToolOutput:
+    saved = documents.current(ctx.db, ctx.startup_id, "finance")
     document, _ = _changed_plan(ctx, args)
-    view = planning.save_finance(ctx.db, ctx.startup_id, document, ctx.user.id)
+    try:
+        view = planning.save_finance(
+            ctx.db, ctx.startup_id, document, ctx.user.id, saved.version
+        )
+    except documents.NewerVersion as exc:
+        raise ValueError("the finance plan was just changed; ask again") from exc
     return ToolOutput(
         summary=f"Your finance plan is updated (version {view.saved.version}): "
         f"{_changes(args)}. {view.summary}",

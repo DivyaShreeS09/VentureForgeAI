@@ -296,7 +296,7 @@ export function SoftwareStudio({ startupId, canWrite, switcher }: { startupId: s
           }
           footer={
             <>
-              <IssueList issues={issues} />
+              <IssueList issues={issues} none="No broken links or unreachable screens detected." />
               {links.length > 0 && <p className="text-forge-1 text-forge-notsure">{t("Links to missing screens")}: {links.join(", ")}</p>}
             </>
           }

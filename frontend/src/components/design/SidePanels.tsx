@@ -70,7 +70,7 @@ export function AssetLibrary({ catalogue, readOnly, onAdd }: {
   );
 }
 
-export function IssueList({ issues, none = "No layout problems found." }: { issues: Issue[]; none?: string }) {
+export function IssueList({ issues, none = "No layout conflicts detected." }: { issues: Issue[]; none?: string }) {
   const { t } = useLanguage();
   if (!issues.length) return <p className="text-forge-2 text-forge-text-secondary" role="status">{t(none)}</p>;
   return (

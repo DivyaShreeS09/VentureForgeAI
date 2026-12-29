@@ -199,7 +199,7 @@ export function LocationPanel({ startupId, canWrite }: { startupId: string; canW
   const search = (radius_m = radius) => run(async () => setResult(await api.searchLocations(startupId, request(radius_m))));
   const saveSearch = () =>
     run(async () => {
-      const view = await api.saveSearch(startupId, name.trim(), request());
+      const view = await api.saveSearch(startupId, name.trim(), request(), saved.find((s) => s.name === name.trim())?.version ?? 0);
       setResult(view.snapshot);
       setMessage(`${t("Saved as version")} ${view.version}.`);
       await loadSaved();

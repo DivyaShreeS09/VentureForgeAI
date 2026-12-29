@@ -1,6 +1,6 @@
 """The software design workspace over HTTP: persistence, approval, sharing and isolation."""
 
-from test_support import share, venture
+from test_support import at, share, venture
 from tests.test_design_product import STOOL, brief
 from tests.test_planning_api import url
 
@@ -49,7 +49,9 @@ def test_edits_are_proposals_and_a_stale_one_is_refused(client):
     first = client.post(soft(sid, "/operations"), json={"operations": ops}).json()
     # Someone saves directly after the suggestion was made.
     doc = client.get(soft(sid)).json()["document"]
-    client.put(soft(sid), json={"document": doc, "summary": "manual"})
+    client.put(
+        soft(sid), json={"document": doc, "summary": "manual"}, headers=at(1)
+    )
     stale = client.post(
         soft(sid, "/proposal/approve"), json={"base_version": first["base_version"]}
     )
@@ -181,3 +183,13 @@ def test_the_build_plan_is_read_from_the_design_and_can_be_proposed_for_executio
     assert approved.status_code == 200, approved.text
     saved = client.get(url(sid, "execution")).json()["document"]["milestones"]
     assert [m["title"] for m in saved] == [m["title"] for m in plan["milestones"]]
+
+
+def test_an_app_people_sign_in_to_is_reviewed_even_before_its_records_are_planned(
+    client,
+):
+    sid = venture(client)
+    start_and_approve(client, sid)
+    view = client.get(soft(sid)).json()
+    assert view["document"]["entities"] == []
+    assert {"Security", "Backup and recovery"} <= {n["name"] for n in view["needs"]}

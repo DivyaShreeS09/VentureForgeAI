@@ -4,6 +4,7 @@ import * as api from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
 import type { Basis, BlueprintBlock, BlueprintDocument, BlueprintVersion, BlueprintView, Position, Statement } from "../../types/planning";
 import { Figure, Loading, Meter } from "../../primitives/Workspace";
+import { DesignPicture, Still, customersOf, designsOf, risksOf, useDeckRecords, type DeckRecords } from "./DeckVisuals";
 import { VentureCover } from "../brand/VentureCover";
 import { BlueprintPaper } from "./BlueprintPaper";
 import { PitchDeck } from "./PitchDeck";
@@ -28,6 +29,8 @@ export function toMarkdown(doc: BlueprintDocument, introduction: string, t: Tran
   if (doc.position) {
     const { direction, demand, next, unresolved, alternatives } = doc.position;
     lines.push(`## ${t("Summary")}`, "", `**${t(direction.title)}**`, "", ...direction.reasons.map((r) => `- ${t(r.text)}`), `- ${t("What would change this")}: ${t(direction.changes_if)}`, "");
+    const customers = customersOf(doc);
+    if (customers.length) lines.push(`**${t("Who it is for")}**`, "", ...customers.map((x) => `- ${t(x.text)} (${t(basisLabel(x.basis))})`), "");
     lines.push(`**${t("Do people want it?")}** ${t(demand.title)}. ${t(demand.does_not_show)}`, "", `**${t("Do this now")}** ${t(next.title)}. ${t("Done when")}: ${t(next.done_when)}`, "");
     if (unresolved.length) lines.push(`**${t("Still open")}**`, "", ...unresolved.map((x) => `- ${t(x.text)}${x.detail ? ` ${t(x.detail)}` : ""}`), "");
     if (alternatives.length) lines.push(`**${t("Other ways to go about it")}**`, "", ...alternatives.map((x) => `- ${t(x.text)}`), "");
@@ -155,15 +158,17 @@ function Milestones({ doc }: { doc: BlueprintDocument }) {
 const GROUPS: [string, Basis[]][] = [["Recorded or calculated", ["user", "calculation", "source"]], ["Assumed or suggested", ["assumption", "suggestion", "unverified"]], ["Still unknown", ["unknown"]]];
 
 /** The whole venture in a minute: its position, not the working behind it, which Overview shows. */
-function ExecutiveSummary({ position: p, basis, onOpen }: { position: Position; basis: BlueprintView["basis"]; onOpen?: (tab: string) => void }) {
+function ExecutiveSummary({ doc, position: p, basis, onOpen }: { doc: BlueprintDocument; position: Position; basis: BlueprintView["basis"]; onOpen?: (tab: string) => void }) {
   const { t } = useLanguage();
-  const first = p.unresolved.filter((x) => x.critical && !["demand", "money"].includes(x.key));
+  const first = risksOf(p).slice(0, 3);
+  const customers = customersOf(doc);
   const rows: [string, ReactNode][] = [
+    ...(customers.length ? [["Who it is for", <ul key="who" className="space-y-1">{customers.map((x) => <li key={x.text}>{t(x.text)} <BasisTag basis={x.basis} /></li>)}</ul>] as [string, ReactNode]] : []),
     ["Recommendation", <><strong className="text-forge-3 font-semibold">{t(p.direction.title)}</strong><br />{t("What would change this")}: {t(p.direction.changes_if)}</>],
     ["Demand", <>{t(p.demand.title)}. {t(p.demand.does_not_show)}</>],
     ["Money", t(p.money.text)],
     ["Next step", <>{t(p.next.title)}. {t("Done when")}: {t(p.next.done_when)}</>],
-    ...(first.length ? [["Settle first", <ul key="first" className="space-y-1">{first.map((x) => <li key={x.text}>{t(x.text)} {t(x.detail)}</li>)}</ul>] as [string, ReactNode]] : []),
+    ...(first.length ? [["Risks and open questions", <ul key="first" className="space-y-1">{first.map((x) => <li key={x.text}>{t(x.text)} {t(x.detail)}</li>)}</ul>] as [string, ReactNode]] : []),
     ["What this rests on", GROUPS.map(([label, bases]) => [t(label), bases.reduce((n, b) => n + (basis[b] ?? 0), 0)] as const).filter(([, n]) => n).map(([label, n]) => `${label}: ${n}`).join(" · ")],
   ];
   return (
@@ -179,6 +184,23 @@ function ExecutiveSummary({ position: p, basis, onOpen }: { position: Position; 
   );
 }
 
+/** What is proposed, as saved in the studios. */
+function Designs({ records, still, onOpen }: { records: DeckRecords; still: string; onOpen: (tab: string) => void }) {
+  const { t } = useLanguage();
+  const designs = designsOf(records);
+  if (!designs.length) return null;
+  return (
+    <section aria-label={t("The design")} className="rounded-forge-lg metal-panel p-5 sm:p-8">
+      <h3 className="text-forge-5 font-bold tracking-tight text-forge-text">{t("The design")}</h3>
+      <div className={`mt-4 grid gap-6 ${designs.length > 1 ? "lg:grid-cols-2" : ""}`}>
+        {designs.map((one, i) => <div key={i} className="h-[24rem] min-w-0"><DesignPicture records={one} still={still} /></div>)}
+      </div>
+      <p className="mt-3 text-forge-1 text-forge-text-secondary">{t("A concept drawing. It has not been checked by an engineer, architect or safety officer.")}</p>
+      <button type="button" className={LINK} onClick={() => onOpen("design")}>{t("Open the design")}</button>
+    </section>
+  );
+}
+
 /** The Venture Blueprint: the one document that brings the whole venture together. It is read from
  * the saved records each time, so it always agrees with them, and every statement says where it
  * comes from. People can write an introduction, and save versions to come back to. */
@@ -191,6 +213,8 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
   // The six parts fold, so the document can be scanned; print shows them all.
   const [unfolded, setUnfolded] = useState<string[]>([]);
   const [deck, setDeck] = useState(false);
+  const records = useDeckRecords(startupId);
+  const [still, setStill] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const attempt = useCallback(async (action: () => Promise<void>) => {
@@ -216,11 +240,11 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
   if (!view) return error ? <Notice tone="error">{error}</Notice> : <Loading />;
   const { document: doc, basis, introduction } = old ?? view;
 
-  const saveVersion = (words: string, summary: string) => attempt(async () => setView(await api.saveBlueprint(startupId, words, summary)));
+  const saveVersion = (words: string, summary: string) => attempt(async () => setView(await api.saveBlueprint(startupId, words, summary, view.versions[0]?.version ?? 0)));
   const saveEdit = () =>
     editing && attempt(async () => {
       if (editing.name.trim() !== doc.name || editing.description.trim() !== doc.description) await api.updateStartup(startupId, editing.name.trim(), editing.description.trim());
-      setView(await api.saveBlueprint(startupId, editing.introduction, t("Introduction or idea edited")));
+      setView(await api.saveBlueprint(startupId, editing.introduction, t("Introduction or idea edited"), view.versions[0]?.version ?? 0));
       setEditing(null);
     });
 
@@ -231,7 +255,8 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
 
   return (
     <>
-    <BlueprintPaper startupId={startupId} doc={doc} introduction={introduction} current={!old} on={old ? old.created_at : null} />
+    {!old && records.product && <Still product={records.product} onImage={setStill} />}
+    <BlueprintPaper doc={doc} introduction={introduction} records={old ? {} : records} still={still} on={old ? old.created_at : null} />
     <article className="space-y-5 print:hidden">
       {error && <Notice tone="error">{error}</Notice>}
       {old && (
@@ -274,7 +299,8 @@ export function Blueprint({ startupId, canWrite, onOpen }: { startupId: string; 
 
       {doc.position && (
         <section aria-label={t("Summary")} className="space-y-5">
-          <ExecutiveSummary position={doc.position} basis={basis} onOpen={old ? undefined : onOpen} />
+          <ExecutiveSummary doc={doc} position={doc.position} basis={basis} onOpen={old ? undefined : onOpen} />
+          {!old && <Designs records={records} still={still} onOpen={onOpen} />}
           {doc.figures && <Money figures={doc.figures} />}
         </section>
       )}
