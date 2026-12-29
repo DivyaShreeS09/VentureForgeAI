@@ -1299,6 +1299,8 @@ def _copies(product: Product, spec: AssemblyPart, made: dict, step: int) -> list
 def overall(product: Product, without: Container[str] = ()) -> list[float]:
     """The assembled product's extent along width, depth and height, mm."""
     boxes = [box for id_, box in bounds(product).items() if id_ not in without]
+    if not boxes:
+        return [0.0, 0.0, 0.0]
     span = [max(b[k][1] for b in boxes) - min(b[k][0] for b in boxes) for k in range(3)]
     return [span[0], span[2], span[1]]
 

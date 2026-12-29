@@ -7,10 +7,11 @@ from datetime import UTC, datetime
 
 from app.analysis import financial_model
 from app.analysis.financial_model import FinanceInputs, rupees_text
+from app.models.analysis import Analysis
 from app.models.assistant import VentureFact
 from app.models.startup import Startup
 from app.services import blueprint, documents, ideas
-from test_support import share, venture
+from test_support import at, share, venture
 from tests.test_planning_api import url
 
 
@@ -21,6 +22,12 @@ def block(view, title):
         for b in s["blocks"]
         if b["title"] == title
     )
+
+
+def put_latest(client, path, body):
+    """Saves from a page that shows the newest version."""
+    base = (client.get(path).json()["versions"] or [{"version": 0}])[0]["version"]
+    assert client.put(path, json=body, headers=at(base)).status_code == 200
 
 
 def save_finance(client, sid, **changes):
@@ -34,7 +41,7 @@ def save_finance(client, sid, **changes):
         **changes,
     }
     body = {"inputs": inputs, "include_procurement": True}
-    assert client.put(url(sid, "finance"), json=body).status_code == 200
+    put_latest(client, url(sid, "finance"), body)
 
 
 def test_an_empty_venture_invents_nothing(client):
@@ -272,6 +279,52 @@ def test_old_advice_is_dated_and_advice_about_the_records_is_left_out(
         client.put(url(sid, "procurement"), json=saved["document"]).status_code == 200
     )
     assert "before your latest changes" in shown()[0]["detail"]
+
+
+def test_an_assessment_from_before_the_design_changed_is_dated_and_not_pitched(
+    client, db_session
+):
+    """From an audit: a bench with a solar roof was still sold on its panel on a pole."""
+    sid = venture(client)
+    words = {
+        "venture_reasoning_source": "llm",
+        "why_this_could_work": [{"advantage": "The panel on a pole is cheap to mount"}],
+        "blueprint": {"where_to_find_customers": "Campus gates"},
+        "what_to_check": ["Whether the pole blocks the path"],
+    }
+    now = datetime.now(UTC)
+    db_session.add(
+        Analysis(
+            startup_id=uuid.UUID(sid),
+            status="COMPLETED",
+            business_plan=words,
+            created_at=now,
+            updated_at=now,
+        )
+    )
+    db_session.commit()
+    titles = ("Possible advantages", "Who it is for")
+
+    def read():
+        view = client.get(url(sid, "blueprint")).json()
+        said = [block(view, t)["statements"][-1]["detail"] for t in titles]
+        return said, "panel on a pole" in str(view["document"]["deck"])
+
+    assert read() == (["", ""], True)
+    body = {"document": {"name": "Solar bench", "parts": []}}
+    assert client.put(url(sid, "design/product"), json=body).status_code == 200
+    said, pitched = read()
+    assert all("before your latest changes" in x for x in said) and not pitched
+
+
+def test_a_product_with_every_part_removed_does_not_break_the_blueprint(client):
+    """From an audit: the whole document answered with a server error."""
+    sid = venture(client)
+    body = {"document": {"name": "Lamp", "parts": []}}
+    assert client.put(url(sid, "design/product"), json=body).status_code == 200
+    view = client.get(url(sid, "blueprint"))
+    assert view.status_code == 200
+    assert view.json()["document"]["studios"] == []
 
 
 def test_unknown_funds_are_not_reported_as_a_shortfall_but_confirmed_zero_is():

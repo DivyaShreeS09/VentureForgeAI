@@ -444,8 +444,12 @@ def _unresolved(r: dict, plan, finance, demand, money) -> list[dict]:
     if largest and guess > all_setup / 2:
         add(
             "estimates",
-            f"{rupees_text(guess)} of the {rupees_text(all_setup)} set-up cost is an "
-            "estimate, not a quote.",
+            (
+                f"The whole {rupees_text(all_setup)} set-up cost is an estimate, not a quote."
+                if guess == all_setup
+                else f"{rupees_text(guess)} of the {rupees_text(all_setup)} set-up cost is "
+                "an estimate, not a quote."
+            ),
             f"The largest is “{largest['name']}” at {rupees_text(largest['amount'])}.",
             "procurement" if largest["from_procurement"] else "finance",
         )
@@ -520,6 +524,11 @@ def _kept(names: list[str], needs: dict) -> str:
             "You learn about demand, but not whether the full version works. "
             f"Do not put off {listed}: until it is done, show the app with made-up "
             "records only."
+        )
+    if len(names) > 1:
+        return (
+            "You learn about demand, but not whether the full version works. "
+            f"Do not put off {listed}: they have to be done before you serve anyone."
         )
     return (
         "You learn about demand, but not whether the full version works. "

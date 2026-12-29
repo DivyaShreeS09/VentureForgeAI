@@ -401,7 +401,7 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
               <p className="px-1 text-forge-1 text-forge-text-tertiary">{t("This is concept geometry made of simple shapes, not manufacturing-ready CAD. Nothing here checks strength, safety or whether the product can be made.")}</p>
             </>
           }
-          footer={<IssueList issues={issues} />}
+          footer={<IssueList issues={issues} none="No geometric conflicts detected." />}
         >
           <div className="relative min-h-0 flex-1" data-testid="product-view">
             <Safe3D onFail={() => setHasWebgl(false)} fallback={<ProductDrawing product={product} explode={explode} upToStep={step} selectedId={selected} turnable />}>

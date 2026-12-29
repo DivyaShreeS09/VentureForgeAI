@@ -68,11 +68,18 @@ def _have(r: dict) -> float | None:
     return r["finance"]["capital"]["available"] if r["finance"] else None
 
 
-def _suggested(r: dict, rows: list[dict]) -> list[dict]:
-    """The model's ideas, dated when the records they were written from have changed."""
-    if rows and (written := r["ideas"].get("written")):
-        note = f"Suggested on {_day(written)}, before your latest changes."
-        rows[-1]["detail"] = f"{rows[-1]['detail'].rstrip('. ')}. {note}"
+def _suggested(written: str | None, rows: list[dict]) -> list[dict]:
+    """The model's words, each dated when the records they were written from have changed,
+    so advice about an earlier design is not read as advice about this one."""
+    if written:
+        day = _day(written)
+        for row in rows:
+            detail = row["detail"].rstrip(". ")
+            row["detail"] = (
+                f"{detail}. Suggested on {day}, before your latest changes."
+                if detail
+                else f"Suggested on {day}, before your latest changes."
+            )
     return rows
 
 
@@ -104,8 +111,14 @@ def _building(r: dict) -> dict:
     # Without the model these are sentences any venture of the kind would get.
     plan = (r["assessment"].get("blueprint") or {}) if _written_for_it(r) else {}
     if plan.get("where_to_find_customers"):
-        customers.append(
-            say(f"Where to reach them: {plan['where_to_find_customers']}", "suggestion")
+        customers += _suggested(
+            r.get("assessed"),
+            [
+                say(
+                    f"Where to reach them: {plan['where_to_find_customers']}",
+                    "suggestion",
+                )
+            ],
         )
     model = [
         say(text[:1].upper() + text[1:], "suggestion")
@@ -157,11 +170,14 @@ def _building(r: dict) -> dict:
 
 
 def _worth(r: dict) -> dict:
-    reasons = [
-        say(x["advantage"], "suggestion")
-        for x in r["assessment"].get("why_this_could_work") or []
-        if _written_for_it(r)
-    ]
+    reasons = _suggested(
+        r.get("assessed"),
+        [
+            say(x["advantage"], "suggestion")
+            for x in r["assessment"].get("why_this_could_work") or []
+            if _written_for_it(r)
+        ],
+    )
     money = []
     finance = r["finance"]
     if finance and not finance["missing_inputs"]:
@@ -232,7 +248,7 @@ def _worth(r: dict) -> dict:
             _block(
                 "Ways to improve it",
                 _suggested(
-                    r,
+                    r["ideas"].get("written"),
                     [
                         say(
                             x["idea"],
@@ -468,10 +484,13 @@ def _uncertain(r: dict) -> dict:
     # The first is written about this venture; the rest are the same for every venture of
     # its kind, and the position below reads the records instead.
     if _written_for_it(r):
-        untested += [
-            say(text, "suggestion")
-            for text in (r["assessment"].get("what_to_check") or [])[:1]
-        ]
+        untested += _suggested(
+            r.get("assessed"),
+            [
+                say(text, "suggestion")
+                for text in (r["assessment"].get("what_to_check") or [])[:1]
+            ],
+        )
     risks = [
         say(
             x["description"],
@@ -723,7 +742,7 @@ def _next(r: dict) -> dict:
             _block(
                 "What to learn",
                 _suggested(
-                    r,
+                    r["ideas"].get("written"),
                     [
                         say(
                             x["topic"],
@@ -827,7 +846,13 @@ def _deck(sections: list[dict], r: dict) -> list[dict]:
         written = (plan.pitch.get(key) or "").strip()
         lines = [say(written, "user")] if written else []
         lines += own.get(title, [])
-        lines += [x for name in sources for x in blocks.get(name, [])[:2]]
+        # A pitch is about the venture as it is now: older advice stays in the Blueprint.
+        lines += [
+            x
+            for name in sources
+            for x in blocks.get(name, [])[:2]
+            if "before your latest changes" not in x["detail"]
+        ]
         said = {x["text"].strip().lower(): x for x in reversed(lines)}
         lines = [x for x in lines if said[x["text"].strip().lower()] is x]
         slides.append({"title": title, "lines": lines, "written": bool(written)})

@@ -58,6 +58,26 @@ describe("Blueprint", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it("opens with the customers, the risks and the next step, and names the version it saves over", async () => {
+    const position = {
+      direction: { key: "test", title: "Test whether people will pay", reasons: [], changes_if: "A paid test." },
+      demand: { status: "untested", title: "Nothing recorded", does_not_show: "", found: [] },
+      money: { status: "short", text: "₹88,756 is still to find." },
+      next: { title: "Ask ten walkers to order", why: "", done_when: "Ten answers are recorded", tab: "launch" },
+      then: [], alternatives: [], unresolved: [{ key: "risk", text: "The lease is not signed.", detail: "", tab: "launch", critical: false }],
+    } as unknown as NonNullable<BlueprintView["document"]["position"]>;
+    const who = { id: "building", title: "What you are building", blocks: [{ title: "Who it is for", tab: "answers", empty: "", statements: [say("Office workers nearby", "user")] }] };
+    mocked.getBlueprint.mockResolvedValue({ ...VIEW, document: { ...VIEW.document, position, sections: [who, ...VIEW.document.sections] } });
+    mocked.saveBlueprint.mockResolvedValue(VIEW);
+    show();
+    const first = within(await screen.findByRole("region", { name: "Summary" }));
+    for (const said of ["Office workers nearby", "The lease is not signed.", "₹88,756 is still to find."]) expect(first.getByText(said, { exact: false })).toBeInTheDocument();
+    expect(first.getByText(/Ask ten walkers to order/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(mocked.saveBlueprint).toHaveBeenCalledWith("s1", "", expect.any(String), 2));
+  });
+
   it("opens an old version read-only and comes back", async () => {
     mocked.getBlueprintVersion.mockResolvedValue({ document: { ...VIEW.document, name: "Old name" }, basis: {}, introduction: "", version: 2, created_at: "2026-12-20T00:00:00Z" });
     show();

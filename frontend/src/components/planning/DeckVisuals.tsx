@@ -44,13 +44,19 @@ export function useDeckRecords(startupId: string): DeckRecords {
     const add = (more: DeckRecords) => current && setRecords((r) => ({ ...r, ...more }));
     const none = () => undefined; // A missing picture is not an error: the slide keeps its words.
     api.getDesign(startupId).then((v) => v.scene && add({ scene: v.scene }), none);
-    api.getSoftwareDesign(startupId).then((v) => v.document && add({ software: v.document, softwareNeeds: v.needs }), none);
-    api.getProductDesign(startupId).then((v) => v.document && add({ product: v.document, productNeeds: v.needs }), none);
+    api.getSoftwareDesign(startupId).then((v) => v.document?.screens.length && add({ software: v.document, softwareNeeds: v.needs }), none);
+    api.getProductDesign(startupId).then((v) => v.document?.parts.length && add({ product: v.document, productNeeds: v.needs }), none);
     api.getFinance(startupId).then((v) => v.saved && add({ finance: v.result, planned: v.document.inputs.units_per_month }), none);
     return () => { current = false; };
   }, [startupId]);
   return records;
 }
+
+/** Who would pay, as recorded: the first page of the Blueprint names them on screen and on paper. */
+export const customersOf = (doc: BlueprintDocument) => doc.sections.flatMap((s) => s.blocks).find((b) => b.title === "Who it is for")?.statements.slice(0, 2) ?? [];
+
+/** Each saved design by itself, to be pictured one after another. */
+export const designsOf = ({ scene, product, software }: DeckRecords): DeckRecords[] => [{ scene }, { product }, { software }].filter((one) => Object.values(one)[0]);
 
 const nothing = () => undefined;
 const NO_PROBLEMS = new Set<string>();
