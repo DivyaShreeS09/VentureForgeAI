@@ -1,3 +1,5 @@
+import type { SetAside } from "./planning";
+
 export interface HomeEntry { title: string; detail: string; to: string; state: string }
 export interface HomeSection { title: string; empty: string; entries: HomeEntry[] }
 /** One thing saved in a venture: a plan, a design, a search or an assessment. */
@@ -15,11 +17,12 @@ export interface EvidenceList { items: EvidenceItem[]; max_bytes: number; accept
 export interface PatentDocument {
   number: string; title: string; stage: "application" | "granted" | "utility_model" | "not_stated"; stage_note: string;
   kind_code: string; country: string; year: string; application_number: string; application_date: string;
-  applicant: string; inventors: string[]; abstract: string; url: string;
+  applicant: string; inventors: string[]; abstract: string; url: string; mentions?: string[];
 }
 export interface SearchPage { name: string; url: string }
 export interface PatentSearch {
   query: string; documents: PatentDocument[]; total_matches: number; retrieved_at: string; stale: boolean;
+  set_aside?: SetAside[];
   source: string; limitations: string; search_elsewhere: SearchPage[];
 }
 

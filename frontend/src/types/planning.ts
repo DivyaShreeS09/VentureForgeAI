@@ -260,10 +260,16 @@ export interface Publication {
   peer_review_note: string;
   cited_by: number;
   url: string;
+  /** Search words its title contains. */
+  mentions?: string[];
 }
+
+/** A result about another meaning of the words, with the reason it is not shown. */
+export interface SetAside { title: string; url: string; reason: string }
 
 export interface PublicationSearch {
   query: string;
+  set_aside?: SetAside[];
   publications: Publication[];
   total_matches: number;
   retrieved_at: string;
