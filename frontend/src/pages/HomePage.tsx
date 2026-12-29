@@ -57,12 +57,14 @@ export function HomePage() {
   const role = params.get("role") ?? user?.primary_role ?? "founder";
   const [home, setHome] = useState<RoleHome | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const known = Boolean(user);
   useEffect(() => {
+    if (!known) return; // until the account loads, the role above is only a guess
     let current = true;
     setError(null);
     api.getHome(role).then((h) => current && setHome(h), (e) => current && setError(describeError(e)));
     return () => { current = false; };
-  }, [role]);
+  }, [role, known]);
   const filled = home?.role === role ? home.sections.filter((s) => s.entries.length) : [];
   const empty = home?.role === role ? home.sections.filter((s) => !s.entries.length) : [];
   // A founder's ventures are the dashboard itself; the other roles lead with their first list.
