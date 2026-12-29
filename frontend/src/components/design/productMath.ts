@@ -108,11 +108,32 @@ export function positions(p: Product): Record<string, Vec> {
   return out;
 }
 
+/** How far a round part reaches below and above its centre along one axis: it is two discs, one at
+ * each end of its axis, so a turned one has no corners to count. The server does the same sum. */
+function roundSpan(p: Product, part: Part, k: number): [number, number] {
+  const [w, d, h] = sizeOf(p, part);
+  const lengthwise = part.axis === "left_right" ? 0 : part.axis === "front_back" ? 2 : 1;
+  const lean = turn([0, 1, 2].map((i) => Number(i === lengthwise)) as Vec, part.rotate)[k];
+  const across = Math.sqrt(Math.max(0, 1 - lean * lean));
+  if (part.shape === "ring") {
+    const reach = (Math.max(0, w - h) / 2) * across + h / 2;
+    return [-reach, reach];
+  }
+  const wide = Math.max(w, d);
+  const [top, bottom] = part.shape === "cone" ? [0.3 * w, w] : part.shape === "plant" ? [wide, wide] : [w, d];
+  const ends = [[(h / 2) * lean, (top / 2) * across], [(-h / 2) * lean, (bottom / 2) * across]];
+  return [Math.min(...ends.map(([c, r]) => c - r)), Math.max(...ends.map(([c, r]) => c + r))];
+}
+
 /** Each part's lowest and highest x, y and z, with rotation taken into account. */
 export function bounds(p: Product): Record<string, [Vec, Vec]> {
   return Object.fromEntries(Object.entries(positions(p)).map(([id, centre]) => {
     const part = p.parts.find((x) => x.id === id)!;
     const h = half(p, part);
+    if (ROUND.includes(part.shape) || part.shape === "sphere") {
+      const spans = [0, 1, 2].map((k) => (part.shape === "sphere" ? [-h[0], h[0]] : roundSpan(p, part, k)));
+      return [id, [centre.map((c, k) => c + spans[k][0]) as Vec, centre.map((c, k) => c + spans[k][1]) as Vec]];
+    }
     const edges = h.map((v, k) => turn([0, 1, 2].map((i) => (i === k ? v : 0)) as Vec, part.rotate));
     const reach = [0, 1, 2].map((k) => edges.reduce((sum, e) => sum + Math.abs(e[k]), 0));
     return [id, [centre.map((c, k) => c - reach[k]) as Vec, centre.map((c, k) => c + reach[k]) as Vec]];
@@ -129,9 +150,22 @@ export function holdsParts(p: Product): Set<string> {
 }
 
 /** The assembled product's overall width, depth and height, mm. */
-export function overallSize(p: Product): Vec {
-  const all = Object.values(bounds(p));
+export function overallSize(p: Product, without: ReadonlySet<string> = new Set()): Vec {
+  const all = Object.entries(bounds(p)).filter(([id]) => !without.has(id)).map(([, box]) => box);
   if (!all.length) return [0, 0, 0];
   const span = [0, 1, 2].map((k) => Math.max(...all.map(([, hi]) => hi[k])) - Math.min(...all.map(([lo]) => lo[k])));
   return [span[0], span[2], span[1]];
 }
+
+/** The size without what sticks out of the sides, such as a tap or a handle and what it carries.
+ * Null when nothing does, or when those parts are most of the product, as the arms on a post are. */
+export function bodySize(p: Product): Vec | null {
+  const out = new Set<string>();
+  p.parts.forEach(() => p.parts.forEach((x) => { if ((x.side && ["left", "right", "front", "back"].includes(x.side)) || (x.parent && out.has(x.parent))) out.add(x.id); }));
+  if (!out.size || out.size === p.parts.length) return null;
+  const whole = overallSize(p);
+  const body = overallSize(p, out);
+  return body.every((b, k) => b >= 0.6 * whole[k]) && body.some((b, k) => whole[k] - b >= 1) ? body : null;
+}
+
+export const sizeText = (size: number[]) => size.map((v) => Math.round(v)).join(" × ");

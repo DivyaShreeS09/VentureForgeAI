@@ -90,10 +90,12 @@ Found on 29 December by taking four ventures the application had never seen (a c
 | A water filter needed nothing “to work” | Draw a rainwater filter | Water and food were not known needs | High | Water quality, leaks, filter life and food-safe materials are listed | `test_a_water_filter_is_told…` |
 | Tools covered the top of the 3D model | Open the product studio on a laptop | They floated over the drawing | Medium | They stand above it on every screen size | Viewed on the preview |
 | App screens were cut off in the Blueprint | Print a software venture | A fixed height | Medium | Each screen keeps its own height | Viewed on the preview |
+| Every app was pictured on phones | Print a web tool | The picture always used the phone layout | High | A web app is shown on a computer, a phone app on phones, and an app for both on each. The platform the founder named wins over the model's guess | `platform.test.tsx`, `test_an_app_is_for_the_screens_the_person_named` |
+| A round filter came out 267 mm wide instead of 300 | State 300 × 300 × 600 for a round body with a tap | The whole was shrunk until the tap fitted | High | The body keeps the stated size, and the overall size and the size without the tap are both given | `test_a_tap_on_a_round_body_does_not_shrink_the_body` |
+| Tilted round parts were measured as boxes | Tilt a cylinder or a cone | The corners of a surrounding box were counted | Medium | Measured from the round shape itself, on the server and in the browser | `test_bounds_hold_a_turned_round_part_exactly` |
 
 Looked at and found right: refusal of negative, zero, blank and enormous amounts; break-even against hand-worked figures; wording when a map search finds nothing; publications that match by word but not by meaning are set aside and shown.
 
-Known and left: a product whose stated width includes a part that sticks out is drawn slightly narrower than stated.
 
 ## Demonstration ventures
 

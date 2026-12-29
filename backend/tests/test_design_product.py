@@ -1,4 +1,5 @@
 import json
+import math
 import pathlib
 
 import pytest
@@ -530,3 +531,73 @@ def test_a_water_filter_is_told_to_have_its_water_tested():
     assert {"Water quality", "Leaks", "Food-safe materials"} <= names
     lamp = {n["name"] for n in dp.needs(dp.Product(name="Desk lamp"))}
     assert not lamp & {"Water quality", "Food-safe materials"}
+
+
+def _filter(**stated):
+    return build(
+        spec("tank", "cylinder", (300, 300, 300)),
+        spec("upper", "cylinder", (300, 300, 300), "tank"),
+        spec("tap", size=(30, 60, 30), to="tank", side="front"),
+        **stated,
+    )
+
+
+def test_a_tap_on_a_round_body_does_not_shrink_the_body():
+    product = _filter(stated_width=300, stated_depth=300, stated_height=600)
+    out = dp.sticking_out(product)
+    assert {p.name for p in product.parts if p.id in out} == {"tap"}
+    assert dp.overall(product, out) == pytest.approx([300, 300, 600], abs=2)
+    tap = next(p for p in product.parts if p.name == "tap")
+    width, depth, height = dp.overall(product)
+    assert (width, height) == pytest.approx((300, 600), abs=2)
+    assert depth == pytest.approx(300 + dp.sizes(product, tap)[1], abs=2)
+
+
+def test_a_stated_depth_that_can_include_the_tap_does():
+    assert dp.overall(_filter(stated_depth=300))[1] == pytest.approx(300, abs=2)
+
+
+def test_arms_on_a_post_count_towards_the_stated_size():
+    product = build(
+        spec("post", "cylinder", (60, 60, 1500)),
+        spec("arm", size=(400, 40, 40), to="post", side="left"),
+        spec("other arm", size=(400, 40, 40), to="post", side="right"),
+        stated_width=900,
+        stated_height=1600,
+    )
+    assert dp.sticking_out(product) == set()
+    assert dp.overall(product) == pytest.approx([900, 63, 1600], abs=25)
+
+
+@pytest.mark.parametrize("shape", ["cylinder", "tray", "cone", "ring", "sphere"])
+@pytest.mark.parametrize("axis", ["upright", "left_right", "front_back"])
+def test_bounds_hold_a_turned_round_part_exactly(shape, axis):
+    """Measured against points on the surface the browser draws."""
+    w, d, h = (100, 80, 30) if shape != "sphere" else (100, 100, 100)
+    part = dp.Part(
+        id="a", name="a", shape=shape, size=[w, d, h], axis=axis, rotate=[20, 35, 50]
+    )
+    top, bottom = {"cone": (0.3 * w, w), "ring": (w, w)}.get(shape, (w, d))
+    points = []
+    for n in range(0, 360, 2):
+        c, s = math.cos(math.radians(n)), math.sin(math.radians(n))
+        if shape == "ring":
+            for m in range(0, 360, 5):
+                r = (w - h) / 2 + h / 2 * math.cos(math.radians(m))
+                points.append([r * c, h / 2 * math.sin(math.radians(m)), r * s])
+        elif shape == "sphere":
+            for m in range(-90, 91, 2):
+                r = w / 2 * math.cos(math.radians(m))
+                points.append([r * c, w / 2 * math.sin(math.radians(m)), r * s])
+        else:
+            points.append([top / 2 * c, h / 2, top / 2 * s])
+            points.append([bottom / 2 * c, -h / 2, bottom / 2 * s])
+    if shape != "sphere" and axis == "left_right":
+        points = [[y, -x, z] for x, y, z in points]
+    elif shape != "sphere" and axis == "front_back":
+        points = [[x, -z, y] for x, y, z in points]
+    turned = [dp._turn(p, part.rotate) for p in points]
+    box = dp.bounds(dp.Product(parts=[part]))["a"]
+    for k in range(3):
+        assert box[k][0] == pytest.approx(min(p[k] for p in turned), abs=0.2)
+        assert box[k][1] == pytest.approx(max(p[k] for p in turned), abs=0.2)

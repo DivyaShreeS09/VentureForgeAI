@@ -7,7 +7,7 @@ import { describeError, inputClass, inr, primaryButton, quietButton } from "../p
 import { begin, commit, redo, undo, type History } from "./history";
 import { addPart, billCsv, canReparent, duplicatePart, removePart, updatePart } from "./productEdit";
 import { LOOK } from "./productGeometry";
-import { ROUND, TAPERED, evaluate, overallSize, positions, sizeOf } from "./productMath";
+import { ROUND, TAPERED, bodySize, evaluate, overallSize, positions, sizeOf, sizeText } from "./productMath";
 import type { Tool } from "./ProductViewport";
 import { ProductVariants } from "./ProductVariants";
 import { EditorFrame } from "./EditorFrame";
@@ -256,7 +256,8 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
   };
 
   if (!view) return error ? <p role="alert" className="text-forge-risk">{error}</p> : <Loading />;
-  const overall = product ? overallSize(product).map((v) => Math.round(v)) : null;
+  const overall = product ? sizeText(overallSize(product)) : null;
+  const body = product && bodySize(product);
   const issues = previewing && proposal ? proposal.issues : variant ? variant.issues : view.issues;
   const bill = variant ? variant.bill : view.bill;
 
@@ -428,7 +429,7 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
             )}
           </div>
           <p className="metal-bar m-2 self-start rounded-forge-sm border border-forge-surface-border px-3 py-1 text-forge-1 text-forge-text-secondary">
-            {part ? `${part.name}: ${sizeOf(product, part).map((v) => Math.round(v)).join(" × ")} mm` : overall && `${t("Overall size")}: ${overall.join(" × ")} mm (${t("width × depth × height")})`}
+            {part ? `${part.name}: ${sizeText(sizeOf(product, part))} mm` : overall && `${t("Overall size")}: ${overall} mm (${t("width × depth × height")})${body ? `. ${t("Without the parts that stick out")}: ${sizeText(body)} mm` : ""}`}
           </p>
         </EditorFrame>
       )}

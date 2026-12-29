@@ -63,6 +63,7 @@ SOFTWARE = Mode(
     starter=software.starter,
     describe=software.describe,
     extra=_software_extra,
+    ground=software.keep_stated_platform,
     missing=software.bare_screens,
     operation_list=software.OperationList,
     brief_prompt=(
