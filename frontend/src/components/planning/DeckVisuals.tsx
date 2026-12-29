@@ -7,7 +7,10 @@ import type { BlueprintDocument, FinanceResult, Position } from "../../types/pla
 import type { Product } from "../../types/product";
 import type { SoftwareDoc } from "../../types/software";
 import { FloorPlan } from "../design/FloorPlan";
+import { ProductDrawing } from "../design/ProductDrawing";
 import ProductViewport from "../design/ProductViewport";
+import { Safe3D } from "../design/Safe3D";
+import { overallSize } from "../design/productMath";
 import { ScreenCanvas } from "../design/SoftwareCanvas";
 import Viewport3D from "../design/Viewport3D";
 import { DemandLadder } from "./Position";
@@ -62,9 +65,10 @@ export function Still({ scene, product, onImage }: Pick<DeckRecords, "scene" | "
   }, [scene, product, onImage]);
   return (
     <div ref={box} aria-hidden="true" className="fixed -left-[10000px] top-0 h-[540px] w-[720px] print:hidden">
-      {scene
+      {/* Without 3D there is no still, and the slides keep their floor plan or drawing. */}
+      <Safe3D fallback={null}>{scene
         ? <Viewport3D scene={scene} selectedId={null} problems={NO_PROBLEMS} mode="3d" measuring={false} readOnly still onSelect={nothing} onMove={nothing} onReshape={nothing} onHeight={nothing} onOpening={nothing} onMoveEnd={nothing} />
-        : product && <ProductViewport product={product} selectedId={null} onSelect={nothing} explode={0} upToStep={99} tool={null} onEdit={nothing} still />}
+        : product && <ProductViewport product={product} selectedId={null} onSelect={nothing} explode={0} upToStep={99} tool={null} onEdit={nothing} still />}</Safe3D>
     </div>
   );
 }
@@ -92,7 +96,13 @@ export function DesignPicture({ records, still }: { records: DeckRecords; still:
       </Picture>
     );
   }
-  if (product && still) return <Picture caption={`${t("Saved product model")}: ${product.name}`}><img src={still} alt={product.name} className="h-full w-full object-contain" /></Picture>;
+  if (product) {
+    return (
+      <Picture caption={`${t("Saved product model")}: ${product.name}, ${overallSize(product).map((v) => Math.round(v)).join(" × ")} mm`}>
+        {still ? <img src={still} alt={product.name} className="h-full w-full object-contain" /> : <ProductDrawing product={product} />}
+      </Picture>
+    );
+  }
   return null;
 }
 
