@@ -445,12 +445,12 @@ def test_a_roof_over_a_seat_stands_on_posts_with_headroom(posts):
     ("base", "held"), [("bench frame", "bottom"), ("bench base", "inside")]
 )
 def test_a_frame_stands_on_legs_with_the_battery_box_under_the_seat(base, held):
-    def part(name, size, to, side, placement="center"):
+    def part(name, size, to, side, placement="center", tilt=0):
         w, d, h = size
         return dp.AssemblyPart(
             name=name, shape="box", width=w, depth=d, height=h, bottom_diameter=None,
             axis="upright", material="steel", attached_to=to, side=side,
-            placement=placement, count=1, tilt_forward=0, tilt_sideways=0, joint="fixed",
+            placement=placement, count=1, tilt_forward=tilt, tilt_sideways=0, joint="fixed",
         )  # fmt: skip
 
     product = dp.starter(
@@ -462,7 +462,7 @@ def test_a_frame_stands_on_legs_with_the_battery_box_under_the_seat(base, held):
                 part("seat", (1800, 500, 40), base, "top"),
                 part("battery box", (400, 300, 200), base, held),
                 part("roof post", (60, 60, 2200), base, "back", "corners"),
-                part("solar roof", (1700, 300, 30), "roof post", "top"),
+                part("solar roof", (1700, 300, 30), "roof post", "top", tilt=10),
             ],
         )
     )  # fmt: skip
@@ -471,6 +471,7 @@ def test_a_frame_stands_on_legs_with_the_battery_box_under_the_seat(base, held):
     floor = min(b[1][0] for b in boxes.values())
     legs = [boxes[p.id] for p in product.parts if p.name == "Leg"]
     assert len([p for p in product.parts if p.name == "solar roof"]) == 1
+    assert [p.rotate for p in product.parts if p.name == "solar roof"] == [[0, 0, 0]]
     assert len(legs) == 4 and all(abs(b[1][0] - floor) < 1 for b in legs)
     assert at["battery box"][1][0] > floor + 100
     assert abs(at["roof post"][1][0] - floor) < 1
@@ -486,3 +487,15 @@ def test_a_rod_that_carries_something_is_not_a_wire():
     twin = rod.model_copy(deep=True, update={"id": "part-3"})
     dp._thicken_rods(dp.Product(name="Bench", parts=[rod, socket, twin]))
     assert rod.size == twin.size == [18, 18, 450]
+
+
+def test_a_price_on_the_purchase_list_prices_the_part_and_what_is_inside():
+    seat = dp.Part(id="part-1", name="Seat", shape="box", size=[400, 400, 40], quantity=2)
+    product = dp.Product(name="Stool", parts=[seat])
+    prices = {"seat": {"price": 900, "source": "quote"}}
+    inside = [{"name": "Battery", "quantity": 1, "price": 2600, "source": "estimate"}]
+    shown = dp.priced(product, prices)
+    assert "no_cost" in [i.code for i in dp.check(product)]
+    assert "no_cost" not in [i.code for i in dp.check(shown)]
+    assert dp.bill(shown, inside)["total"] == 2 * 900 + 2600
+    assert product.parts[0].unit_cost is None  # the saved design is not changed

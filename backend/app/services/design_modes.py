@@ -17,7 +17,7 @@ from app.analysis import execution
 from app.assistant.llm import ChatModel, ModelUnavailable
 from app.models.startup import Startup
 from app.models.user import User
-from app.services import documents
+from app.services import documents, planning
 from app.services.design import StaleProposal, known_facts_text
 
 
@@ -109,10 +109,37 @@ SOFTWARE = Mode(
 )
 
 
-def _bought(db: Session, startup_id: uuid.UUID) -> list[str]:
-    """Names on the purchase list, less anything the person chose not to buy."""
-    row = documents.current(db, startup_id, "procurement")
-    return [i["name"] for i in row.data.get("items", [])] if row else []
+def _prices(db: Session, startup_id: uuid.UUID) -> dict[str, dict]:
+    """The price each on the purchase list, by lower-case name, where one is bought."""
+    saved = planning.load_procurement(db, startup_id)
+    found = {}
+    for item in planning.procurement_result(saved)["items"] if saved else []:
+        chosen = item["chosen"]
+        if chosen and chosen["kind"] != "rent" and chosen["goods"]:
+            found[item["name"].strip().casefold()] = {
+                "name": item["name"],
+                "quantity": item["quantity"],
+                "price": chosen["goods"] / item["quantity"],
+                "source": "quote" if chosen["source"] == "quote" else "estimate",
+            }
+    return found
+
+
+def _product_extra(doc: product.Product, db: Session, startup_id: uuid.UUID) -> dict:
+    saved = planning.load_procurement(db, startup_id)
+    needs = product.needs(
+        doc,
+        [i.name for i in saved.items] if saved else [],
+        db.get(Startup, startup_id).description,
+    )
+    prices = _prices(db, startup_id)
+    shown = product.priced(doc, prices)
+    listed = {n["name"].casefold() for n in needs if n["state"] == "on_list"}
+    return {
+        "bill": product.bill(shown, [prices[n] for n in prices if n in listed]),
+        "needs": needs,
+        "issues": [i.model_dump() for i in product.check(shown)],
+    }
 
 
 PRODUCT = Mode(
@@ -125,14 +152,7 @@ PRODUCT = Mode(
     ground=product.keep_stated_sizes,
     describe=product.describe,
     operation_list=product.OperationList,
-    extra=lambda doc, db, startup_id: {
-        "bill": product.bill(doc),
-        "needs": product.needs(
-            doc,
-            _bought(db, startup_id),
-            db.get(Startup, startup_id).description,
-        ),
-    },
+    extra=_product_extra,
     brief_prompt=(
         "Design the requested physical product as a concept assembly of simple shapes: box, "
         "cylinder, sphere, cone, tray (an open-topped round pot, planter, bowl or bin), ring "

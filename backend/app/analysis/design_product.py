@@ -381,8 +381,21 @@ def _overlapping(product: Product) -> list[tuple[Part, Part]]:
     return found[:20]
 
 
-def bill(product: Product) -> dict:
-    """Parts grouped by name, material and unit cost, with totals that never guess a price."""
+def priced(product: Product, prices: dict[str, dict]) -> Product:
+    """A copy whose unpriced parts carry the price saved for them on the purchase list, so
+    the studio does not call a part unpriced that the list has a price for."""
+    copy = product.model_copy(deep=True)
+    for part in copy.parts:
+        found = prices.get(part.name.strip().casefold())
+        if part.unit_cost is None and found:
+            part.unit_cost, part.cost_source = found["price"], found["source"]
+            part.cost_note = "From the purchase list"
+    return copy
+
+
+def bill(product: Product, inside: Iterable[dict] = ()) -> dict:
+    """Parts grouped by name, material and unit cost, with totals that never guess a price.
+    `inside` is what is bought for it that no shape stands for, such as a battery."""
     rows: dict[tuple, dict] = {}
     for p in product.parts:
         key = (p.name.casefold(), p.material, p.unit_cost, p.cost_source)
@@ -393,7 +406,15 @@ def bill(product: Product) -> dict:
         )  # fmt: skip
         row["quantity"] += p.quantity
         row["ids"].append(p.id)
-    lines = list(rows.values())
+    lines = [
+        *rows.values(),
+        *(
+            {"name": x["name"], "material": "not drawn", "quantity": x["quantity"],
+             "unit_cost": x["price"], "source": x["source"],
+             "note": "From the purchase list", "ids": []}
+            for x in inside
+        ),
+    ]  # fmt: skip
     for row in lines:
         row["total"] = (
             None
@@ -1182,7 +1203,9 @@ def _copies(product: Product, spec: AssemblyPart, made: dict, step: int) -> list
                 step=step,
             )
             if parent is not None:
-                part.rotate = [spec.tilt_forward, 0, -spec.tilt_sideways]
+                # Resting on several equal posts, it lies flat; tilted, they pierce it.
+                if not middle:
+                    part.rotate = [spec.tilt_forward, 0, -spec.tilt_sideways]
                 part.parent, part.side = parent.id, spec.side
                 part.slide, part.joint = list(slide), spec.joint
                 part.explode = _outward(spec.side, step - 1)
