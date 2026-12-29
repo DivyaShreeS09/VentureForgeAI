@@ -84,7 +84,7 @@ export function Still({ scene, product, onImage }: Pick<DeckRecords, "scene" | "
 
 /** What each kind of app is made for, and the scale its screens are pictured at. */
 const PLATFORM: Record<SoftwareDoc["platform"], [string, number]> = {
-  web: ["Made for a computer", 0.55],
+  web: ["Made for a computer", 0.5],
   mobile: ["Made for a phone", 0.55],
   both: ["Made for a computer and a phone", 0.42],
 };
@@ -110,7 +110,7 @@ export function DesignPicture({ records, still, whole }: { records: DeckRecords;
       : (whole ? shown : shown.slice(0, 1)).map((s) => (software.platform === "web" ? [[s, "desktop"]] : [[s, "desktop"], [s, "mobile"]]));
     return (
       <Picture caption={`${t("Saved screens")}: ${software.screens.length}. ${t(made)}`}>
-        <div className="space-y-4" aria-hidden="true" style={{ pointerEvents: "none" }}>
+        <div className="flex h-full flex-col gap-4 [justify-content:safe_center]" aria-hidden="true" style={{ pointerEvents: "none" }}>
           {rows.map((row) => (
             <div key={row[0]?.[0].id} className="flex break-inside-avoid items-start justify-center gap-3">
               {row.map(([s, device]) => (
