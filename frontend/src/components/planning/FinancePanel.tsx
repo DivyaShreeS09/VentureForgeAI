@@ -121,8 +121,8 @@ function Results({ result }: { result: FinanceResult }) {
                   <dt className="text-forge-1 capitalize text-forge-text-tertiary">{t(s)}</dt>
                   <dd className={`text-forge-4 font-semibold tabular-nums ${end < 0 && c.available !== null ? "text-forge-risk" : "text-forge-text"}`}>{inr(end)}</dd>
                   <dd className="text-forge-1 text-forge-text-tertiary">{t("Month")} {cash.length}{c.available !== null && <> · {t("lowest")} {inr(Math.min(...cash))}</>}</dd>
-                  {c.available !== null && flow[s].cash_runs_out_in_month && (
-                    <dd className="text-forge-1 text-forge-risk">{t("cash runs out in month")} {flow[s].cash_runs_out_in_month}</dd>
+                  {c.available !== null && flow[s].cash_runs_out_in_month !== null && (
+                    <dd className="text-forge-1 text-forge-risk">{flow[s].cash_runs_out_in_month === 0 ? t("cash runs out while setting up") : `${t("cash runs out in month")} ${flow[s].cash_runs_out_in_month}`}</dd>
                   )}
                 </div>
               );
@@ -167,6 +167,7 @@ function Results({ result }: { result: FinanceResult }) {
         {result.procurement_included && (
           <p className="mt-3 text-forge-1 text-forge-text-secondary">
             {t("Includes your chosen procurement options")}: {inr(result.procurement_included.one_time)} {t("up front")}, {inr(result.procurement_included.monthly)} {t("a month")}.
+            {result.procurement_included.for_one_unit && ` ${t("Parts from the product design are for one product. Enter what each further one costs to make under its own cost.")}`}
             {result.procurement_included.needs_a_quote.length > 0 && ` ${t("Still needs a price")}: ${result.procurement_included.needs_a_quote.join(", ")}.`}
           </p>
         )}
@@ -292,7 +293,7 @@ export function FinancePanel({ startupId, canWrite: mayWrite }: { startupId: str
   }
   const save = () =>
     run(async () => {
-      const view = await api.saveFinance(startupId, doc);
+      const view = await api.saveFinance(startupId, doc, saved ?? 0);
       setResult(view.result);
       setVersions(view.versions);
       setSaved(view.saved?.version ?? null);
@@ -325,8 +326,8 @@ export function FinancePanel({ startupId, canWrite: mayWrite }: { startupId: str
       {error && <Notice tone="error">{error}</Notice>}
       {(result?.procurement_included?.counted_twice ?? []).map((d) => (
         <Notice key={d.cost + d.item} tone="warn">
-          {t("“{cost}” in your one-time costs looks the same as “{item}” in Procurement, so it may be counted twice.", d)}
-          {canWrite && <button type="button" className="ml-2 min-h-[44px] font-medium text-forge-text underline underline-offset-4" onClick={() => set({ one_time_costs: i.one_time_costs.filter((l) => l.name !== d.cost) })}>{t("Keep only the Procurement one")}</button>}
+          {t("“{cost}” in your costs looks the same as “{item}” in Procurement, so it may be counted twice.", d)}
+          {canWrite && <button type="button" className="ml-2 min-h-[44px] font-medium text-forge-text underline underline-offset-4" onClick={() => set({ one_time_costs: i.one_time_costs.filter((l) => l.name !== d.cost), monthly_fixed_costs: i.monthly_fixed_costs.filter((l) => l.name !== d.cost) })}>{t("Keep only the Procurement one")}</button>}
         </Notice>
       ))}
       {result && <KeyFigures result={result} />}

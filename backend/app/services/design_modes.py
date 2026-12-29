@@ -296,10 +296,13 @@ def view(mode: Mode, db: Session, startup_id: uuid.UUID) -> dict:
     }
 
 
-def save(mode: Mode, db, startup_id, user: User, doc, summary: str) -> dict:
+def save(
+    mode: Mode, db, startup_id, user: User, doc, summary: str, base: int | None = None
+) -> dict:
     documents.save(
-        db, startup_id, mode.doc_kind, doc.model_dump(mode="json"), summary, user.id
-    )
+        db, startup_id, mode.doc_kind, doc.model_dump(mode="json"), summary, user.id,
+        base=base,
+    )  # fmt: skip
     return view(mode, db, startup_id)
 
 

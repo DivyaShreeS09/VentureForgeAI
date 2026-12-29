@@ -12,16 +12,19 @@ const STANCE = { "": "Not decided", supports: "Supports the plan", against: "Cou
 /** The publications and patents kept for this venture. They are listed in its Blueprint. */
 export function useSources(startupId: string) {
   const [items, setItems] = useState<KeptSource[]>([]);
+  const [version, setVersion] = useState(0);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let current = true;
-    api.getSources(startupId).then((r) => current && setItems(r.items), (e) => current && setError(describeError(e)));
+    api.getSources(startupId).then((r) => { if (current) { setItems(r.items); setVersion(r.version); } }, (e) => current && setError(describeError(e)));
     return () => { current = false; };
   }, [startupId]);
   const save = async (next: KeptSource[]) => {
     setError(null);
     try {
-      setItems((await api.saveSources(startupId, next)).items);
+      const saved = await api.saveSources(startupId, next, version);
+      setItems(saved.items);
+      setVersion(saved.version);
     } catch (e) {
       setError(describeError(e));
     }

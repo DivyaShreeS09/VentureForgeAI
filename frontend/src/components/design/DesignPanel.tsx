@@ -52,7 +52,8 @@ export function DesignPanel({ startupId, canWrite, switcher }: { startupId: stri
   // `keepEdits` refreshes the server's side (versions, proposal, bill) without replacing what
   // the person is editing.
   const apply = useCallback((next: DesignView, keepEdits = false) => {
-    setView(next);
+    // Kept edits still belong to the version they were made from.
+    setView((old) => (keepEdits && old ? { ...next, saved: old.saved } : next));
     // With nothing saved yet, the suggestion is the only thing to look at.
     setPreviewing(!next.saved && next.proposal?.status === "pending");
     if (keepEdits) return;
@@ -148,7 +149,7 @@ export function DesignPanel({ startupId, canWrite, switcher }: { startupId: stri
   };
   const save = () =>
     run(async () => {
-      await api.saveDesign(startupId, history!.present, "Edited in the studio");
+      await api.saveDesign(startupId, history!.present, "Edited in the studio", view?.saved?.version ?? 0);
       await load();
       setNotice(t("Design saved."));
     });
@@ -161,7 +162,7 @@ export function DesignPanel({ startupId, canWrite, switcher }: { startupId: stri
         zones: [],
         min_aisle: 0.8,
         venue: "generic",
-      }, "Empty room");
+      }, "Empty room", 0);
       await load();
     });
   const suggest = (request: () => Promise<unknown>) =>

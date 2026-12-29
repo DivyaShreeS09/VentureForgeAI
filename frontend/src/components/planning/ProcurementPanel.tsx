@@ -86,7 +86,7 @@ export function ProcurementPanel({ startupId, canWrite: mayWrite }: { startupId:
     setBusy(true);
     setError(null);
     try {
-      const view = await api.saveProcurement(startupId, doc);
+      const view = await api.saveProcurement(startupId, doc, saved ?? 0);
       loaded.current = view.document;
       setDoc(view.document);
       setResult(view.result);

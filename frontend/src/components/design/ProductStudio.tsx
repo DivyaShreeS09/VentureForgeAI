@@ -154,7 +154,7 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
   const [busy, setBusy] = useState(false);
   // A variant is its own saved design; while one is open, edits and saves go to it, not the main design.
   const [variantKey, setVariantKey] = useState<string | null>(null);
-  const [variant, setVariant] = useState<{ baseline: Product; bill: ProductBill; issues: Issue[] } | null>(null);
+  const [variant, setVariant] = useState<{ version: number; baseline: Product; bill: ProductBill; issues: Issue[] } | null>(null);
   const [tick, setTick] = useState(0);
   const [hasWebgl, setHasWebgl] = useState(webglAvailable);
 
@@ -202,19 +202,19 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
     if (key === null) return void (await load());
     const v = await api.getProductVariant(startupId, key);
     setVariantKey(key);
-    setVariant({ baseline: v.document, bill: v.bill, issues: v.issues });
+    setVariant({ version: v.version, baseline: v.document, bill: v.bill, issues: v.issues });
     setHistory(begin(v.document));
     setPreviewing(false);
     setSelected(null);
   });
   const saveEdits = () => run(async () => {
     if (!variantKey) {
-      apply(await api.saveProductDesign(startupId, history!.present, "Edited in the studio"));
+      apply(await api.saveProductDesign(startupId, history!.present, "Edited in the studio", view?.saved?.version ?? 0));
       return setNotice(t("Design saved."));
     }
-    await api.saveProductVariant(startupId, variantKey, history!.present);
+    await api.saveProductVariant(startupId, variantKey, history!.present, variant!.version);
     const v = await api.getProductVariant(startupId, variantKey);
-    setVariant({ baseline: v.document, bill: v.bill, issues: v.issues });
+    setVariant({ version: v.version, baseline: v.document, bill: v.bill, issues: v.issues });
     setTick((n) => n + 1);
     setNotice(t("Variant saved."));
   });

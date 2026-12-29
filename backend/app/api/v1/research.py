@@ -7,7 +7,13 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.analysis import readiness
-from app.api.deps import Access, current_user, require_startup, source_failure
+from app.api.deps import (
+    Access,
+    base_version,
+    current_user,
+    require_startup,
+    source_failure,
+)
 from app.database.session import get_db
 from app.models.user import User
 from app.research import openalex, patents
@@ -83,6 +89,7 @@ def save_readiness(
     body: readiness.Readiness,
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
+    base: int | None = Depends(base_version),
 ) -> dict:
     require_startup(db, startup_id, user, Access.EDITOR)
     level = readiness.assess(body, evidence.count_by_level(db, startup_id))
@@ -93,5 +100,6 @@ def save_readiness(
         body.model_dump(mode="json"),
         f"Self-assessed readiness level supported by evidence: {level['supported_level']}.",
         user.id,
+        base=base,
     )
     return _readiness_view(db, startup_id)

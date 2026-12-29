@@ -45,6 +45,9 @@ def finance_result(
             "procurement_included": {
                 **plan["totals"],
                 "needs_a_quote": plan["needs_a_quote"],
+                "for_one_unit": any(
+                    procurement.for_one_unit(i.specification) for i in procured.items
+                ),
                 "counted_twice": procurement.counted_twice(
                     document.inputs, procured.items
                 ),
@@ -91,7 +94,11 @@ def finance_view(db: Session, startup_id: uuid.UUID) -> PlanView:
 
 
 def save_finance(
-    db: Session, startup_id: uuid.UUID, document: FinanceDocument, user_id: uuid.UUID
+    db: Session,
+    startup_id: uuid.UUID,
+    document: FinanceDocument,
+    user_id: uuid.UUID,
+    base: int | None = None,
 ) -> PlanView:
     result = finance_result(document, load_procurement(db, startup_id))
     documents.save(
@@ -101,6 +108,7 @@ def save_finance(
         document.model_dump(mode="json"),
         financial_model.summarize(result),
         user_id,
+        base=base,
     )
     audit(db, "finance.saved", user_id, "startup", startup_id)
     return finance_view(db, startup_id)

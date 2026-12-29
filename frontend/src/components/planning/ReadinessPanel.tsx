@@ -44,7 +44,7 @@ export function ReadinessPanel({ startupId, canWrite, isOwner }: { startupId: st
     setError(null);
     const levels = Object.fromEntries(Object.entries(doc.levels).map(([n, c]) => [n, { ...c, links: c.links.map((l) => l.trim()).filter(Boolean) }]));
     try {
-      const saved = await api.saveReadiness(startupId, { ...doc, levels });
+      const saved = await api.saveReadiness(startupId, { ...doc, levels }, view.saved?.version ?? 0);
       setView(saved);
       setDoc(saved.document);
       setDirty(false);

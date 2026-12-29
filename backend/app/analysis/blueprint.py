@@ -10,6 +10,7 @@ from typing import Literal
 
 from app.analysis import execution
 from app.analysis.financial_model import rupees_text
+from app.analysis.procurement import for_one_unit
 
 Basis = Literal[
     "calculation",  # worked out by fixed arithmetic from saved figures
@@ -75,6 +76,10 @@ def _suggested(r: dict, rows: list[dict]) -> list[dict]:
     return rows
 
 
+def _written_for_it(r: dict) -> bool:
+    return r["assessment"].get("venture_reasoning_source") == "llm"
+
+
 def _building(r: dict) -> dict:
     have = _have(r)
     direction = [
@@ -96,7 +101,8 @@ def _building(r: dict) -> dict:
         for a in r["answers"]
         if a["topic"] == "Customers" and a["value"]
     ]
-    plan = r["assessment"].get("blueprint") or {}
+    # Without the model these are sentences any venture of the kind would get.
+    plan = (r["assessment"].get("blueprint") or {}) if _written_for_it(r) else {}
     if plan.get("where_to_find_customers"):
         customers.append(
             say(f"Where to reach them: {plan['where_to_find_customers']}", "suggestion")
@@ -154,6 +160,7 @@ def _worth(r: dict) -> dict:
     reasons = [
         say(x["advantage"], "suggestion")
         for x in r["assessment"].get("why_this_could_work") or []
+        if _written_for_it(r)
     ]
     money = []
     finance = r["finance"]
@@ -178,7 +185,7 @@ def _worth(r: dict) -> dict:
             finance["break_even"].get("units_per_month"),
             r["units_per_month"],
         )
-        if even and planned:
+        if even and planned is not None:
             money.append(
                 say(
                     f"You plan {planned:,.0f} {words['volume']}; {even:,} cover the costs.",
@@ -198,8 +205,11 @@ def _worth(r: dict) -> dict:
             _block(
                 "Possible advantages",
                 reasons,
-                "Run the first assessment.",
-                "assessment",
+                "Write down why a customer would choose this over what they use today, "
+                "and test it."
+                if r["assessment"]
+                else "Run the first assessment.",
+                "launch" if r["assessment"] else "assessment",
             ),
             _block(
                 "What a sale leaves",
@@ -457,7 +467,7 @@ def _uncertain(r: dict) -> dict:
     ]
     # The first is written about this venture; the rest are the same for every venture of
     # its kind, and the position below reads the records instead.
-    if r["assessment"].get("venture_reasoning_source") == "llm":
+    if _written_for_it(r):
         untested += [
             say(text, "suggestion")
             for text in (r["assessment"].get("what_to_check") or [])[:1]
@@ -644,6 +654,9 @@ def _takes(r: dict) -> dict:
                         "Supplier quote" if quoted else "Your estimate",
                         chosen["supplier"],
                         "" if row["essential"] else "optional",
+                        "for one product, as designed"
+                        if for_one_unit(row["specification"])
+                        else "",
                     )
                     if x
                 ),
@@ -679,7 +692,7 @@ def _next(r: dict) -> dict:
     steps = [
         say(
             now["title"],
-            "calculation",
+            "suggestion",
             f"{now['why']} Done when: {now['done_when']}",
             now["tab"],
         )

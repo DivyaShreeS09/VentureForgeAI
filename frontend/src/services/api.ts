@@ -90,6 +90,25 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
   unauthorizedHandler = handler;
 }
 
+let keepMine: () => boolean = () => false;
+
+/** Asked when someone saved a newer version meanwhile: whether to save this one on top of it. */
+export function setConflictQuestion(ask: () => boolean): void {
+  keepMine = ask;
+}
+
+/** Saves a versioned record. `base` is the version on screen (0: none saved yet), so a change
+ * made elsewhere since is never covered up without asking. */
+async function save<T>(path: string, body: unknown, base: number): Promise<T> {
+  const put = (headers?: Record<string, string>) => request<T>(path, { method: "PUT", ...jsonBody(body), headers });
+  try {
+    return await put({ "X-Base-Version": String(base) });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409 && keepMine()) return put();
+    throw error;
+  }
+}
+
 /** Online, reading is tried again while the host itself (not this API) reports the server away. */
 async function request<T>(path: string, options?: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
   const retryUntil = Date.now() + (HOSTED && !options?.method ? RETRY_MS : 0);
@@ -485,8 +504,8 @@ export function getFinance(id: string): Promise<PlanView<FinanceDocument, Financ
 export function calculateFinance(id: string, doc: FinanceDocument): Promise<{ result: FinanceResult; summary: string }> {
   return request(`/startups/${id}/finance/calculate`, { method: "POST", ...jsonBody(doc) });
 }
-export function saveFinance(id: string, doc: FinanceDocument): Promise<PlanView<FinanceDocument, FinanceResult>> {
-  return request(`/startups/${id}/finance`, { method: "PUT", ...jsonBody(doc) });
+export function saveFinance(id: string, doc: FinanceDocument, base: number): Promise<PlanView<FinanceDocument, FinanceResult>> {
+  return save(`/startups/${id}/finance`, doc, base);
 }
 export function restoreFinance(id: string, version: number): Promise<PlanView<FinanceDocument, FinanceResult>> {
   return request(`/startups/${id}/finance/restore/${version}`, { method: "POST" });
@@ -500,16 +519,18 @@ export const saveBlueprint = (id: string, introduction: string, summary: string)
   request<BlueprintView>(`/startups/${id}/blueprint/versions`, { method: "POST", ...jsonBody({ introduction, summary }) });
 export const suggestIdeas = (id: string) => request<BlueprintView>(`/startups/${id}/blueprint/ideas`, { method: "POST" });
 export const getBlueprintVersion = (id: string, version: number) => request<BlueprintVersion>(`/startups/${id}/blueprint/versions/${version}`);
-export const getSources = (id: string) => request<{ items: KeptSource[] }>(`/startups/${id}/sources`);
-export const saveSources = (id: string, items: KeptSource[]) => request<{ items: KeptSource[] }>(`/startups/${id}/sources`, { method: "PUT", ...jsonBody({ items }) });
+type SavedSources = { items: KeptSource[]; version: number };
+export const getSources = (id: string) => request<SavedSources>(`/startups/${id}/sources`);
+export const saveSources = (id: string, items: KeptSource[], base: number) => save<SavedSources>(`/startups/${id}/sources`, { items }, base);
 export function calculateProcurement(id: string, doc: ProcurementDocument): Promise<{ result: ProcurementResult }> {
   return request(`/startups/${id}/procurement/calculate`, { method: "POST", ...jsonBody(doc) });
 }
 export function saveProcurement(
   id: string,
   doc: ProcurementDocument,
+  base: number,
 ): Promise<PlanView<ProcurementDocument, ProcurementResult>> {
-  return request(`/startups/${id}/procurement`, { method: "PUT", ...jsonBody(doc) });
+  return save(`/startups/${id}/procurement`, doc, base);
 }
 export function listPlaceCategories(id: string): Promise<{ categories: PlaceCategory[]; roles: string[]; offline_data?: { data_as_of: string | null } | null }> {
   return request(`/startups/${id}/location/categories`);
@@ -542,8 +563,8 @@ export function getCheckup(id: string): Promise<{ checks: CheckupItem[]; note: s
 export function getReadiness(id: string): Promise<ReadinessView> {
   return request(`/startups/${id}/research/readiness`);
 }
-export function saveReadiness(id: string, doc: ReadinessDoc): Promise<ReadinessView> {
-  return request(`/startups/${id}/research/readiness`, { method: "PUT", ...jsonBody(doc) });
+export function saveReadiness(id: string, doc: ReadinessDoc, base: number): Promise<ReadinessView> {
+  return save(`/startups/${id}/research/readiness`, doc, base);
 }
 /** Downloads go through the browser with the session cookie; the server sends them as attachments. */
 export const ventureExportUrl = (id: string) => `${BASE_URL}/startups/${id}/export`;
@@ -576,8 +597,8 @@ export function getDesign(id: string): Promise<DesignView> {
 export function getDesignCatalogue(id: string): Promise<Catalogue> {
   return request(`/startups/${id}/design/catalogue`);
 }
-export function saveDesign(id: string, scene: Scene, summary: string): Promise<unknown> {
-  return request(`/startups/${id}/design`, { method: "PUT", ...jsonBody({ scene, summary }) });
+export function saveDesign(id: string, scene: Scene, summary: string, base: number): Promise<unknown> {
+  return save(`/startups/${id}/design`, { scene, summary }, base);
 }
 export function restoreDesign(id: string, version: number): Promise<unknown> {
   return request(`/startups/${id}/design/restore/${version}`, { method: "POST" });
@@ -617,8 +638,8 @@ export function addPurchaseTasks(id: string): Promise<{ added: string[] }> {
 export function getSoftwareDesign(id: string): Promise<SoftwareView> {
   return request(`/startups/${id}/design/software`);
 }
-export function saveSoftwareDesign(id: string, document: SoftwareDoc, summary: string): Promise<SoftwareView> {
-  return request(`/startups/${id}/design/software`, { method: "PUT", ...jsonBody({ document, summary }) });
+export function saveSoftwareDesign(id: string, document: SoftwareDoc, summary: string, base: number): Promise<SoftwareView> {
+  return save(`/startups/${id}/design/software`, { document, summary }, base);
 }
 export function restoreSoftwareDesign(id: string, version: number): Promise<SoftwareView> {
   return request(`/startups/${id}/design/software/restore/${version}`, { method: "POST" });
@@ -657,8 +678,8 @@ export function proposeSoftwarePlanTasks(id: string, hourlyRate: number | null):
 export function getProductDesign(id: string): Promise<ProductView> {
   return request(`/startups/${id}/design/product`);
 }
-export function saveProductDesign(id: string, document: Product, summary: string): Promise<ProductView> {
-  return request(`/startups/${id}/design/product`, { method: "PUT", ...jsonBody({ document, summary }) });
+export function saveProductDesign(id: string, document: Product, summary: string, base: number): Promise<ProductView> {
+  return save(`/startups/${id}/design/product`, { document, summary }, base);
 }
 export function restoreProductDesign(id: string, version: number): Promise<ProductView> {
   return request(`/startups/${id}/design/product/restore/${version}`, { method: "POST" });
@@ -685,8 +706,8 @@ export function createProductVariant(id: string, name: string, copyOf?: string):
 export function getProductVariant(id: string, key: string): Promise<{ key: string; version: number; document: Product; bill: ProductBill; issues: Issue[] }> {
   return request(`/startups/${id}/design/product/variants/${key}`);
 }
-export function saveProductVariant(id: string, key: string, document: Product): Promise<{ key: string; version: number }> {
-  return request(`/startups/${id}/design/product/variants/${key}`, { method: "PUT", ...jsonBody({ document, summary: "Edited in the studio" }) });
+export function saveProductVariant(id: string, key: string, document: Product, base: number): Promise<{ key: string; version: number }> {
+  return save(`/startups/${id}/design/product/variants/${key}`, { document, summary: "Edited in the studio" }, base);
 }
 export function useProductVariant(id: string, key: string): Promise<ProductView> {
   return request(`/startups/${id}/design/product/variants/${key}/use`, { method: "POST" });
@@ -697,8 +718,8 @@ export function useProductVariant(id: string, key: string): Promise<ProductView>
 export function getExecution(id: string): Promise<ExecutionView> {
   return request(`/startups/${id}/execution`);
 }
-export function saveExecution(id: string, document: ExecutionDoc, summary: string): Promise<ExecutionView> {
-  return request(`/startups/${id}/execution`, { method: "PUT", ...jsonBody({ document, summary }) });
+export function saveExecution(id: string, document: ExecutionDoc, summary: string, base: number): Promise<ExecutionView> {
+  return save(`/startups/${id}/execution`, { document, summary }, base);
 }
 export function startExecution(id: string, text: string): Promise<unknown> {
   return request(`/startups/${id}/execution/start`, { method: "POST", ...jsonBody({ text }) }, MODEL_TIMEOUT_MS);

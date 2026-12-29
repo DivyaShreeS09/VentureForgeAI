@@ -206,8 +206,38 @@ def test_a_first_finance_plan_counts_what_such_a_venture_sells(client, kind, ear
     answers = {"discovery": {"venture_type": kind}} if kind else {}
     sid = client.post(
         "/api/v1/startups",
-        json={"name": "Trial", "description": "Something people need.",
-              "market_evidence": answers},  # fmt: skip
+        json={
+            "name": "Trial",
+            "description": "Something people need.",
+            "market_evidence": answers,
+        },  # fmt: skip
     ).json()["id"]
     view = client.get(url(sid, "finance")).json()
     assert view["document"]["inputs"]["revenue_model"] == earns
+
+
+def test_an_older_page_cannot_save_over_a_newer_version(client):
+    """From an audit: with two tabs open, the second save silently undid the first."""
+    startup_id = venture(client)
+    url = f"/api/v1/startups/{startup_id}"
+    since = {"X-Base-Version": "0"}
+    saves = {
+        "finance": lambda n: {"inputs": {"price_per_unit": n}},
+        "procurement": lambda n: {"items": [{"name": f"Item {n}"}]},
+        "sources": lambda n: {"items": []},
+        "research/readiness": lambda n: {},
+        "execution": lambda n: {"document": {}, "summary": str(n)},
+        "design/software": lambda n: {"document": {"name": f"App {n}"}},
+    }
+    for path, body in saves.items():
+        first = client.put(f"{url}/{path}", json=body(1), headers=since)
+        assert first.status_code == 200, (path, first.text)
+        late = client.put(f"{url}/{path}", json=body(2), headers=since)
+        assert late.status_code == 409, path
+        assert "newer version" in late.json()["detail"]
+        assert client.put(
+            f"{url}/{path}", json=body(3), headers={"X-Base-Version": "1"}
+        ).is_success
+    saved = client.get(f"{url}/finance").json()
+    assert saved["saved"]["version"] == 2
+    assert saved["document"]["inputs"]["price_per_unit"] == 3

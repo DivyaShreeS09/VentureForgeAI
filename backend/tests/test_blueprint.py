@@ -43,7 +43,10 @@ def test_an_empty_venture_invents_nothing(client):
     assert view["versions"] == [] and view["changed"] and view["assessment_id"] is None
     assert block(view, "What you have tested")["statements"] == []
     assert block(view, "What you have tested")["empty"]
-    assert set(view["basis"]) <= {"user", "unknown", "calculation"}
+    # The one suggestion is what to do next, which a planning rule wrote.
+    assert set(view["basis"]) <= {"user", "unknown", "calculation", "suggestion"}
+    assert view["basis"].get("suggestion", 0) == 1
+    assert block(view, "Do next")["statements"][0]["basis"] == "suggestion"
 
 
 def test_the_figures_are_the_ones_finance_shows(client):
@@ -207,13 +210,16 @@ def test_setbacks_and_cheaper_routes_come_from_the_founders_own_figures(client):
     assert "still missing" in block(view, "If money is short")["statements"][-1]["text"]
 
 
-
 def test_ideas_with_figures_nobody_gave_are_dropped(client, db_session):
     class Model:
         async def complete_json(self, messages, schema):
             item = {"idea": "Sell filter coffee early", "why": "Commuters pass by"}
             made_up = {"idea": "Raise the price", "why": "It adds 40,000 rupees"}
-            lesson = {"topic": "Food licence", "why": "Needed to sell", "how": "Ask the food office"}
+            lesson = {
+                "topic": "Food licence",
+                "why": "Needed to sell",
+                "how": "Ask the food office",
+            }
             return json.dumps(
                 {
                     "improvements": [
@@ -262,7 +268,9 @@ def test_old_advice_is_dated_and_advice_about_the_records_is_left_out(
     assert [s["text"] for s in shown()] == ["Campus buying"]
     assert "before your latest changes" not in shown()[0]["detail"]
     saved = {"document": {"items": []}}
-    assert client.put(url(sid, "procurement"), json=saved["document"]).status_code == 200
+    assert (
+        client.put(url(sid, "procurement"), json=saved["document"]).status_code == 200
+    )
     assert "before your latest changes" in shown()[0]["detail"]
 
 

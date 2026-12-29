@@ -127,7 +127,7 @@ def _finance_checks(inputs: dict, result: dict) -> list[dict]:
         )
     needed = result["break_even"].get("units_per_month")
     planned = inputs.get("units_per_month")
-    if needed and planned:
+    if needed and planned is not None:
         ratio = planned / needed
         status = (
             "gap" if ratio < 1 else "watch" if ratio < THIN_MARGIN_OF_SAFETY else "ok"
@@ -142,33 +142,41 @@ def _finance_checks(inputs: dict, result: dict) -> list[dict]:
                 "finance",
             )
         )
-    low = next(
-        (
-            m
-            for m in result["cash_flow"]["conservative"]["months"]
-            if m["cash_at_end"] < 0
-        ),
-        None,
-    )
-    checks.append(
-        _check(
-            "Cash in the cautious case",
-            "gap" if low else "ok",
-            f"Cash falls below zero in month {low['month']}."
-            if low
-            else "Cash stays above zero in the conservative scenario.",
-            "Cut or delay costs, or add funding before that month."
-            if low
-            else "Recheck after any new cost.",
-            "finance",
+    cautious = result["cash_flow"]["conservative"]
+    out = cautious["cash_runs_out_in_month"]
+    if capital["available"] is None:
+        # Nothing is known about the money, so a month when it runs out cannot be.
+        cash = (
+            "watch",
+            f"At least {rupees_text(-cautious['lowest_cash'])} is needed to stay above "
+            "zero in this case.",
+            "Enter the money you have in Finance, even if it is nothing yet.",
         )
-    )
+    elif out == 0:
+        cash = (
+            "gap",
+            "The money you have does not cover the set-up costs.",
+            "Cut or delay costs, or add funding before you commit to any.",
+        )
+    elif out:
+        cash = (
+            "gap",
+            f"Cash falls below zero in month {out}.",
+            "Cut or delay costs, or add funding before that month.",
+        )
+    else:
+        cash = (
+            "ok",
+            "Cash stays above zero in the conservative scenario.",
+            "Recheck after any new cost.",
+        )
+    checks.append(_check("Cash in the cautious case", *cash, "finance"))
     margin = result["unit_economics"]["contribution_margin"]
     if margin < LOW_CONTRIBUTION_MARGIN:
         checks.append(
             _check(
                 "Margin per sale",
-                "watch",
+                "watch" if margin > 0 else "gap",
                 f"Each sale leaves {margin:.0%} after variable costs.",
                 "Look at price and per-unit cost.",
                 "finance",
@@ -290,7 +298,11 @@ def run(
                 else "A concept is saved. That does not show it can be built or approved."
                 if has
                 else f"No {area.lower()} record is saved.",
-                "Check its costs against quotes." if has else f"Start it in {area}.",
+                f"Start it in {area}."
+                if not has
+                else "Check its costs against quotes."
+                if area == "Procurement"
+                else "Show it to someone who would use it or build it.",
                 tab,
             )
         )

@@ -11,6 +11,10 @@ from app.models.workspace import VentureDocument
 from app.services.auth_service import utcnow
 
 
+class NewerVersion(Exception):
+    """Someone saved after this change was started, so saving it would hide their work."""
+
+
 def current(
     db: Session, startup_id: uuid.UUID, kind: str, key: str = "main"
 ) -> VentureDocument | None:
@@ -83,9 +87,11 @@ def save(
     summary: str,
     user_id: uuid.UUID | None,
     key: str = "main",
+    base: int | None = None,
 ) -> VentureDocument:
     """Add the next version. Two saves at the same moment can pick the same number; the
-    unique constraint refuses the second, which then simply takes the following one."""
+    unique constraint refuses the second, which then simply takes the following one.
+    With `base`, the version the change was made from, anything newer raises instead."""
     for attempt in range(3):
         latest = db.scalar(
             select(func.max(VentureDocument.version)).where(
@@ -94,6 +100,8 @@ def save(
                 VentureDocument.key == key,
             )
         )
+        if base is not None and base != (latest or 0):
+            raise NewerVersion
         document = VentureDocument(
             startup_id=startup_id,
             kind=kind,

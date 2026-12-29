@@ -243,17 +243,25 @@ def _words(name: str) -> set[str]:
     return {w.rstrip("s") for w in re.findall(r"[^\W\d_]+", name.casefold())} - _FILLER
 
 
+def for_one_unit(specification: str) -> bool:
+    """A part the product design listed: its quantity is what one product is made of."""
+    return specification.endswith(", from the design") and " mm" in specification
+
+
 def counted_twice(inputs: FinanceInputs, items: list[Item]) -> list[dict]:
     """Costs typed into Finance that look like an item Procurement already adds: every word of
     one name is in the other. A possible match for the person to judge; nothing is removed."""
     return [
         {"cost": line.name, "item": item.name}
-        for line in inputs.one_time_costs
+        for line, rents in (
+            *((x, False) for x in inputs.one_time_costs),
+            *((x, True) for x in inputs.monthly_fixed_costs),
+        )
         for item in items
         if (a := _words(line.name))
         and (b := _words(item.name))
         and (a <= b or b <= a)
-        and any(_priced(o) for o in item.options)
+        and any(_priced(o) and (o.kind == "rent" or not rents) for o in item.options)
     ]
 
 
