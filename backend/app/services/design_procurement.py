@@ -7,6 +7,7 @@ changed. Nothing is written until a person applies it, and applying adds a new v
 prices and options already in the document are never replaced."""
 
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -57,7 +58,13 @@ def scene_lines(scene: Scene) -> list[Line]:
     return _sorted(found)
 
 
-def product_lines(product: design_product.Product, purpose: str = "") -> list[Line]:
+def product_lines(
+    product: design_product.Product,
+    purpose: str = "",
+    bought: Mapping[str, float] | None = None,
+) -> list[Line]:
+    """What the product needs bought. `bought` is what the purchase list has: name, quantity."""
+    bought = bought or {}
     found: dict[str, Line] = {}
     for part in product.parts:
         name = part.name.strip()
@@ -69,10 +76,16 @@ def product_lines(product: design_product.Product, purpose: str = "") -> list[Li
             source = "quote" if part.cost_source == "quote" else "estimate"
             line.prices.add((part.unit_cost, source))
     # What makes it work is bought too, though no shape stands for it.
-    for need in design_product.needs(product, purpose=purpose):
+    for need in design_product.needs(product, bought, purpose):
         if need["state"] == "missing":
             name = need["name"]
             found[name.casefold()] = Line(name, f"Choose the size, {_WORKS}", 1)
+        elif need["state"] == "on_list":
+            # Still needed: without its line it would look left over and be removed.
+            for name, count in bought.items():
+                if design_product.covers(name, need["name"]):
+                    line = Line(name.strip(), f"Choose the size, {_WORKS}", count)
+                    found.setdefault(name.strip().casefold(), line)
     return _sorted(found)
 
 
@@ -164,9 +177,11 @@ def _lines(db: Session, startup_id: uuid.UUID, source: Source) -> list[Line]:
     else:
         saved = documents.current(db, startup_id, "design_product")
         if saved is not None:
+            listed = planning.load_procurement(db, startup_id)
             return product_lines(
                 design_product.Product.model_validate(saved.data),
                 db.get(Startup, startup_id).description,
+                {i.name: i.quantity for i in listed.items} if listed else {},
             )
     raise ValueError("There is no saved design yet.")
 
