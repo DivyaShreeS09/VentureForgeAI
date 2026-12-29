@@ -366,3 +366,16 @@ def test_deleting_an_account_removes_its_network_data(people, db_session):
     for model in (NetworkProfile, NetworkListing, NetworkRequest, NetworkMessage):
         assert db_session.scalar(select(func.count()).select_from(model)) == 0
     assert f.get(f"{N}/requests").json() == []
+
+
+def test_nobody_can_send_a_request_to_themselves(people):
+    """From an audit: a founder was offered to collaborate on their own listing."""
+    f = people["founder"]
+    made = f.post(
+        f"{N}/listings", json={"kind": "collaboration", "title": "A designer needed"}
+    )
+    assert made.status_code == 201, made.text
+    ask = {"kind": "collaboration", "subject": "Work with me"}
+    for to in ({"listing_id": made.json()["id"]}, {"recipient_id": uid(f)}):
+        got = f.post(f"{N}/requests", json={**ask, **to})
+        assert got.status_code == 422 and "your own" in got.json()["detail"]
