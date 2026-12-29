@@ -87,6 +87,14 @@ def _track(kind: str, needs: dict, customers_visit: bool) -> str:
     return "service" if question_track_for(kind) == "service" else "general"
 
 
+_READ = "read from the founder's description"
+
+
+def was_read(found: dict) -> bool:
+    """Whether `describe` had a reading of the idea, not just its keywords."""
+    return found.get("key_evidence") == [_READ]
+
+
 def describe(
     description: str,
     evidence: dict | None = None,
@@ -113,7 +121,7 @@ def describe(
         "archetype": kind,
         "label": reading.label,
         "confidence": 0.6 if kind == GENERIC_FALLBACK else 0.8,
-        "key_evidence": ["read from the founder's description"],
+        "key_evidence": [_READ],
         "alternative_interpretations": [],
         "physical_operations": needs["procurement"],
         "location_dependent": needs["location"],

@@ -245,6 +245,8 @@ def guide(db: Session, startup: Startup, ask: bool = False) -> dict:
     saved = {k for k in _LEAVES.values() if documents.current(db, startup.id, k)}
     return {
         "label": found["label"] if found.get("needs") else None,
+        # Without a reading the label is only a broad trade, too wide to search with.
+        "topic": found["label"] if nature.was_read(found) else None,
         "workspaces": nature.workspaces(found),
         "next_steps": next_steps(startup.id, d, found["needs"], saved),
         "answers": discovery.answers(d) if d else [],
