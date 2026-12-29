@@ -132,7 +132,7 @@ export function BlueprintPaper({ doc, introduction, records, still, on }: { doc:
               {doc.figures?.break_even_units && <p className="mt-2 text-[9pt]">{t("Break-even")}: {doc.figures.break_even_units.toLocaleString("en-IN")} {t(doc.figures.volume ?? "sales a month")}</p>}
             </section>
           </div>
-          {drawings.length > 0 && <div className="mt-4 grid h-[50mm] grid-flow-col gap-6 break-inside-avoid [grid-auto-columns:minmax(0,1fr)]">{drawings.slice(0, 2).map((one, i) => <DesignPicture key={i} records={one} still={still} small />)}</div>}
+          {drawings.length > 0 && <div className="mt-4 grid h-[53mm] grid-flow-col gap-6 break-inside-avoid [grid-auto-columns:minmax(0,1fr)]">{drawings.slice(0, 2).map((one, i) => <DesignPicture key={i} records={one} still={still} small />)}</div>}
           <div className="mt-4 grid grid-cols-2 gap-6">
             {risks.length > 0 && <section><Head>{t("Risks and open questions")}</Head><ul className="list-disc space-y-1 pl-4 text-[9.5pt] leading-snug">{risks.slice(0, drawings.length ? 3 : 5).map((x) => <li key={x.text}>{t(x.text)}</li>)}</ul></section>}
             <section><Head>{t("Do this now")}</Head><p className="font-semibold">{t(p.next.title)}</p><p className="text-[9pt]">{t("Done when")}: {t(p.next.done_when)}</p>
