@@ -5,7 +5,7 @@ import { Canvas } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, OrbitControls, TransformControls } from "@react-three/drei";
 import { useStageColour } from "../../theme/ThemeProvider";
 import type { Part, Product } from "../../types/product";
-import { LEAF_GREEN, LOOK, radians, shapeOf } from "./productGeometry";
+import { isSolar, LEAF_GREEN, LOOK, radians, shapeOf, solarCells } from "./productGeometry";
 import { bounds, holdsParts, overallSize, positions, sizeOf } from "./productMath";
 
 function PartMesh({ part, size, at, selected, seeThrough, onSelect, onMesh }: { onMesh?: (mesh: Mesh | null) => void; part: Part; size: [number, number, number]; at: [number, number, number]; selected: boolean; seeThrough: boolean; onSelect: () => void }) {
@@ -14,10 +14,11 @@ function PartMesh({ part, size, at, selected, seeThrough, onSelect, onMesh }: { 
   useEffect(() => () => geometry.dispose(), [geometry]);
   const plant = part.shape === "plant";
   const look = plant ? { ...LOOK.fabric, color: LEAF_GREEN, roughness: 0.7 } : LOOK[part.material];
-  const opacity = seeThrough ? 0.35 : look.opacity ?? 1;
+  const solar = isSolar(part);
+  const opacity = seeThrough ? 0.35 : solar ? 1 : look.opacity ?? 1;
   return (
     <mesh ref={onMesh} castShadow={!seeThrough} receiveShadow geometry={geometry} position={at} rotation={radians(part)} onClick={(e) => { e.stopPropagation(); onSelect(); }}>
-      <meshStandardMaterial color={part.color ?? look.color} metalness={look.metalness} roughness={look.roughness} side={plant || part.shape === "tray" ? DoubleSide : undefined} transparent={opacity < 1} depthWrite={opacity === 1} opacity={opacity} emissive={selected ? "#e0a31e" : look.glow ? part.color ?? look.color : "#000000"} emissiveIntensity={selected ? 0.35 : look.glow ? 0.9 : 0} />
+      <meshStandardMaterial key={solar ? "cells" : "plain"} map={solar ? solarCells() : null} color={solar ? "#ffffff" : part.color ?? look.color} metalness={look.metalness} roughness={solar ? 0.25 : look.roughness} side={plant || part.shape === "tray" ? DoubleSide : undefined} transparent={opacity < 1} depthWrite={opacity === 1} opacity={opacity} emissive={selected ? "#e0a31e" : look.glow ? part.color ?? look.color : "#000000"} emissiveIntensity={selected ? 0.35 : look.glow ? 0.9 : 0} />
     </mesh>
   );
 }

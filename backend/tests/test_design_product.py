@@ -398,3 +398,35 @@ def test_what_the_product_is_for_adds_needs_nobody_drew():
     plain = {n["name"] for n in dp.needs(bench)}
     full = {n["name"] for n in dp.needs(bench, purpose=said)}
     assert "Charging sockets" in full - plain
+
+
+def test_a_frame_stands_on_legs_with_the_battery_box_under_the_seat():
+    def part(name, size, to, side, placement="center"):
+        w, d, h = size
+        return dp.AssemblyPart(
+            name=name, shape="box", width=w, depth=d, height=h, bottom_diameter=None,
+            axis="upright", material="steel", attached_to=to, side=side,
+            placement=placement, count=1, tilt_forward=0, tilt_sideways=0, joint="fixed",
+        )  # fmt: skip
+
+    product = dp.starter(
+        dp.Brief(
+            names_a_physical_object=True, name="Bench", question="",
+            stated_width=None, stated_depth=None, stated_height=None,
+            parts=[
+                part("bench frame", (1800, 500, 450), None, "top"),
+                part("seat", (1800, 500, 40), "bench frame", "top"),
+                part("battery box", (400, 300, 200), "bench frame", "bottom"),
+                part("roof post", (60, 60, 2200), "bench frame", "back", "corners"),
+            ],
+        )
+    )  # fmt: skip
+    boxes = dp.bounds(product)
+    at = {p.name: boxes[p.id] for p in product.parts}
+    floor = min(b[1][0] for b in boxes.values())
+    legs = [boxes[p.id] for p in product.parts if p.name == "Leg"]
+    assert len(legs) == 4 and all(abs(b[1][0] - floor) < 1 for b in legs)
+    assert at["battery box"][1][0] > floor + 100
+    assert abs(at["roof post"][1][0] - floor) < 1
+    assert abs(at["seat"][1][1] - floor - 490) < 1
+    assert not [i for i in dp.check(product) if i.code in ("overlap", "loose")]

@@ -853,6 +853,7 @@ def starter(brief: Brief) -> Product:
             for copy in copies:
                 copy.placement_assumed = spec.name.casefold() in assumed
             made.setdefault(spec.name.casefold(), copies)
+    _open_frames(product)
     _spread(product)
     standing = _stand_beside_posts(product)
     _fit_stated_sizes(product, brief)
@@ -937,6 +938,47 @@ def _spread(product: Product) -> None:
         for n, part in enumerate(group):
             if any(part.slide == other.slide for other in group[:n]) and free:
                 part.slide = free.pop(0)
+
+
+_BESIDE = ("left", "right", "front", "back")
+_RAIL = 60.0  # mm, a common square tube
+
+
+def _open_frames(product: Product) -> None:
+    """A frame is a rail on four legs. Drawn as the box around it, a bench becomes a solid
+    block and whatever hangs under the seat ends up below the floor."""
+    for frame in list(product.parts):
+        width, depth, height = sizes(product, frame)
+        if (
+            frame.parent
+            or frame.shape != "box"
+            or not re.search(r"\bframe$", frame.name, re.I)
+            or min(width, depth) < 5 * _RAIL
+            or not 3 * _RAIL < height < 1200
+            or not any(p.parent == frame.id and p.side == "top" for p in product.parts)
+        ):
+            continue
+        frame.size[2] = _RAIL
+        for part in product.parts:  # what is on its sides stays where it was
+            if part.parent == frame.id and part.side in _BESIDE:
+                part.at[1] = round(part.at[1] - (height - _RAIL) / 2, 1)
+        for slide in ([-1.0, -1.0], [1.0, -1.0], [-1.0, 1.0], [1.0, 1.0]):
+            product.parts.append(
+                Part(
+                    id=_new_id(product),
+                    name="Leg",
+                    shape="box",
+                    size=[_RAIL, _RAIL, round(height - _RAIL, 1)],
+                    material=frame.material,
+                    color=frame.color,
+                    step=frame.step,
+                    parent=frame.id,
+                    side="bottom",
+                    slide=slide,
+                    joint="welded",
+                    explode=_outward("bottom", frame.step),
+                )
+            )
 
 
 def _stand_beside_posts(product: Product) -> list[Part]:

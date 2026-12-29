@@ -231,13 +231,14 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
   const exportGlb = async () => {
     const THREE = await import("three");
     const { GLTFExporter } = await import("three/examples/jsm/exporters/GLTFExporter.js");
-    const { LOOK, radians, shapeOf } = await import("./productGeometry");
+    const { LOOK, isSolar, radians, shapeOf, solarCells } = await import("./productGeometry");
     const metres = (v: number) => v / 1000;
     const pos = positions(product!);
     const root = new THREE.Group();
     for (const p of product!.parts) {
       const look = LOOK[p.material];
-      const material = new THREE.MeshStandardMaterial({ ...look, transparent: look.opacity !== undefined });
+      const material = isSolar(p) ? new THREE.MeshStandardMaterial({ map: solarCells(), roughness: 0.25 })
+        : new THREE.MeshStandardMaterial({ ...look, color: p.color ?? look.color, transparent: look.opacity !== undefined });
       const mesh = new THREE.Mesh(shapeOf(p, sizeOf(product!, p).map(metres) as [number, number, number]), material);
       mesh.name = p.name;
       mesh.position.set(...(pos[p.id].map(metres) as [number, number, number]));

@@ -1,4 +1,4 @@
-import { CylinderGeometry, LatheGeometry, SphereGeometry, TorusGeometry, Vector2, type BufferGeometry } from "three";
+import { CanvasTexture, CylinderGeometry, LatheGeometry, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector2, type BufferGeometry } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { Material, Part } from "../../types/product";
 import { leaves } from "./leafGeometry";
@@ -14,6 +14,32 @@ export const LOOK: Record<Material, { color: string; metalness: number; roughnes
   ceramic: { color: "#ece7df", metalness: 0, roughness: 0.2 },
   light: { color: "#fff4d6", metalness: 0, roughness: 0.6, glow: true },
 };
+
+/** A flat solar panel is drawn with its cells, so it does not read as plain glass. */
+export const isSolar = (part: Part) => part.shape === "box" && /solar|photovolt/i.test(part.name) && !/box|frame|mount|bracket/i.test(part.name);
+
+let cells: CanvasTexture | undefined;
+export function solarCells(): CanvasTexture {
+  if (cells) return cells;
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  const draw = canvas.getContext("2d");
+  if (draw) {
+    draw.fillStyle = "#c3ccd8";
+    draw.fillRect(0, 0, 512, 256);
+    for (let x = 0; x < 10; x++) for (let y = 0; y < 5; y++) {
+      const shade = draw.createLinearGradient(x * 50 + 8, y * 49 + 6, x * 50 + 54, y * 49 + 52);
+      shade.addColorStop(0, "#23417a");
+      shade.addColorStop(1, "#152a55");
+      draw.fillStyle = shade;
+      draw.fillRect(x * 50 + 8, y * 49 + 7, 46, 45);
+    }
+  }
+  cells = new CanvasTexture(canvas);
+  cells.colorSpace = SRGBColorSpace;
+  return cells;
+}
 
 export const LEAF_GREEN = "#4c8a54";
 
