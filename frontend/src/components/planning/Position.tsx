@@ -19,7 +19,7 @@ export function Stages({ position, onOpen }: { position: Position; onOpen: (tab:
   const { t } = useLanguage();
   const now = position.stages.find((s) => s.state !== "done")?.key;
   return (
-    <ol aria-label={t("Your path")} className="grid gap-2 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
+    <ol aria-label={t("Your path")} className="grid grid-cols-1 gap-2 break-words sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
       {position.stages.map((s, i) => (
         <li key={s.key}>
           <button type="button" aria-current={s.key === now ? "step" : undefined} onClick={() => onOpen(s.tab)}
