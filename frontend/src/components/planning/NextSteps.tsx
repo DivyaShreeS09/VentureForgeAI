@@ -1,13 +1,24 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
 import { Icon } from "../../primitives/Icon";
+import { getCheckup } from "../../services/api";
 import type { VentureGuide } from "../../types/api";
 
-/** Where to go next, in the order of the founder's own priorities. */
+/** Where to go next: what the saved records call for, as Overview says it, then the founder's
+ * own priorities. */
 export function NextSteps({ startupId, guide, narrow }: { startupId: string; guide: VentureGuide | null; narrow?: boolean }) {
   const { t } = useLanguage();
+  const [now, setNow] = useState<VentureGuide["next_steps"][number] | null>(null);
+  useEffect(() => {
+    let current = true;
+    setNow(null);
+    if (!narrow) getCheckup(startupId).then(({ position }) => current && position && setNow({ title: position.next.title, why: position.next.why, to: `/ventures/${startupId}/plan?tab=${position.next.tab}` }), () => undefined);
+    return () => { current = false; };
+  }, [startupId, narrow]);
   // Leave out a step that opens the page it is shown on.
-  const steps = guide?.next_steps.filter((s) => !narrow || !s.to.endsWith("tab=overview")) ?? [];
+  const listed = guide?.next_steps.filter((s) => !narrow || !s.to.endsWith("tab=overview")) ?? [];
+  const steps = now ? [now, ...listed].slice(0, 4) : listed;
   if (!guide || !steps.length) return null;
   return (
     <section aria-label={t("Suggested for you")}>

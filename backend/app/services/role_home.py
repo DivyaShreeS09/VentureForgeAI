@@ -29,7 +29,7 @@ PLANS = {
     "design_scene": "space design",
     "design_product": "product design",
     "design_software": "software design",
-    "execution": "execution",
+    "execution": "launch plan",
 }
 
 
@@ -179,7 +179,8 @@ def _founder(p: _Person) -> list[dict]:
     summaries = [
         _entry(
             x["title"],
-            f"{sum(r['listing_id'] == x['id'] for r in interest)} expressions of interest",
+            "Investors interested: "
+            f"{sum(r['listing_id'] == x['id'] for r in interest)}",
             "/network?tab=listings",
             x["status"],
         )
