@@ -9,7 +9,7 @@ from app.analysis import financial_model
 from app.analysis.financial_model import FinanceInputs, rupees_text
 from app.models.assistant import VentureFact
 from app.models.startup import Startup
-from app.services import blueprint, ideas
+from app.services import blueprint, documents, ideas
 from test_support import share, venture
 from tests.test_planning_api import url
 
@@ -235,6 +235,35 @@ def test_ideas_with_figures_nobody_gave_are_dropped(client, db_session):
     assert [s["text"] for s in shown] == ["Sell filter coffee early"]
     assert shown[0]["basis"] == "suggestion"
     assert [s["title"] for s in view["document"]["deck"]]
+
+
+def test_old_advice_is_dated_and_advice_about_the_records_is_left_out(
+    client, db_session
+):
+    """From an audit: a corrected purchase list was still called out as mismatched."""
+    sid = venture(client)
+    startup = db_session.get(Startup, uuid.UUID(sid))
+    lesson = {"topic": "Campus buying", "why": "They buy yearly", "how": "Ask one"}
+    stale = {**lesson, "why": "The design and procurement lists do not match"}
+    documents.save(
+        db_session,
+        startup.id,
+        ideas.KIND,
+        {"improvements": [], "to_learn": [lesson, stale]},
+        "",
+        startup.owner_id,
+    )
+    db_session.commit()
+
+    def shown():
+        view = client.get(url(sid, "blueprint")).json()
+        return block(view, "What to learn")["statements"]
+
+    assert [s["text"] for s in shown()] == ["Campus buying"]
+    assert "before your latest changes" not in shown()[0]["detail"]
+    saved = {"document": {"items": []}}
+    assert client.put(url(sid, "procurement"), json=saved["document"]).status_code == 200
+    assert "before your latest changes" in shown()[0]["detail"]
 
 
 def test_unknown_funds_are_not_reported_as_a_shortfall_but_confirmed_zero_is():
