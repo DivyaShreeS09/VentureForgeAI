@@ -16,6 +16,8 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.research import relevance
+from app.research.relevance import SetAside
 from app.services import source_cache
 from app.services.source_cache import SourceError
 
@@ -50,11 +52,13 @@ class PatentDocument(BaseModel):
     inventors: list[str] = []
     abstract: str = ""
     url: str
+    mentions: list[str] = []
 
 
 class PatentSearch(BaseModel):
     query: str
     documents: list[PatentDocument]
+    set_aside: list[SetAside] = []
     total_matches: int
     retrieved_at: datetime
     from_cache: bool = False
@@ -152,7 +156,7 @@ def _fetch(params: dict) -> dict:
         ) from exc
 
 
-def search(db: Session, query: str, limit: int = 10) -> PatentSearch:
+def search(db: Session, query: str, limit: int = 10, about: str = "") -> PatentSearch:
     # Letters and digits only: the service has its own query language.
     words = " ".join(re.findall(r"[^\W_]+", query.casefold()))[:200]
     if len(words) < 3:
@@ -160,15 +164,17 @@ def search(db: Session, query: str, limit: int = 10) -> PatentSearch:
     params = {
         "query": f"({words}) AND (SRC:PAT)",
         "format": "json",
-        "pageSize": str(max(1, min(limit, 25))),
+        "pageSize": str(relevance.POOL),
         "resultType": "core",
     }
     key = source_cache.cache_key("europepmc", params)
 
     def result(data: dict, when: datetime, **flags) -> PatentSearch:
+        shown, aside = relevance.sift(words, about, _parse(data["rows"]), limit)
         return PatentSearch(
             query=words,
-            documents=_parse(data["rows"]),
+            documents=shown,
+            set_aside=aside,
             total_matches=int(data["total"]),
             retrieved_at=when,
             search_elsewhere=search_pages(words),

@@ -9,6 +9,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.research import relevance
 from app.research.records import Publication, PublicationSearch
 from app.services import source_cache
 from app.services.source_cache import SourceError
@@ -93,11 +94,11 @@ def _fetch(params: dict) -> dict:
 
 
 def search(
-    db: Session, words: str, from_year: int | None, limit: int
+    db: Session, words: str, from_year: int | None, limit: int, about: str = ""
 ) -> PublicationSearch:
     params = {
         "query.bibliographic": words,
-        "rows": str(limit),
+        "rows": str(relevance.POOL),
         "select": "DOI,title,author,issued,container-title,type,is-referenced-by-count",
     }
     if from_year:
@@ -106,9 +107,11 @@ def search(
     entry, fresh = source_cache.load(db, key)
 
     def result(data: dict, when: datetime, **flags) -> PublicationSearch:
+        shown, aside = relevance.sift(words, about, _parse(data["items"]), limit)
         return PublicationSearch(
             query=words,
-            publications=_parse(data["items"]),
+            publications=shown,
+            set_aside=aside,
             total_matches=int(data.get("total") or 0),
             retrieved_at=when,
             source="Crossref",
