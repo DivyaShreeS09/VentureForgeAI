@@ -944,13 +944,14 @@ def _spread(product: Product) -> None:
 _BESIDE = ("left", "right", "front", "back")
 _ROOF = re.compile(r"\b(roof|canopy|awning)\b", re.I)
 _SEAT = re.compile(r"\b(seat|bench)\b", re.I)
+_HEADROOM = 2200.0  # mm from the floor to a roof people stand up under
 _RAIL = 60.0  # mm, a common square tube
 _FRAME = re.compile(r"\b(frame|(bench|chair|desk|seat|stool|table) base)$", re.I)
 
 
 def _hold_up_roof(parts: list[AssemblyPart]) -> list[AssemblyPart]:
     """A roof over a seat needs posts and room for a head under it. The model sometimes
-    fixes it straight to the seat; four posts are added at the corners of the base."""
+    fixes it straight to the seat, or to posts no taller than the back of a chair."""
     by_name = {p.name.casefold(): p for p in parts}
     at = next((n for n, p in enumerate(parts) if _ROOF.search(p.name)), None)
     base = next((p for p in parts if not p.attached_to), None)
@@ -959,6 +960,10 @@ def _hold_up_roof(parts: list[AssemblyPart]) -> list[AssemblyPart]:
     under, seen = parts[at], set()
     while under and under.name not in seen:
         if _POST.search(under.name):
+            room = _HEADROOM - (base.height if under.side == "top" else 0)
+            if under.axis == "upright" and under.height < room:
+                tall = under.model_copy(update={"height": room})
+                return [tall if p is under else p for p in parts]
             return parts
         seen.add(under.name)
         under = by_name.get((under.attached_to or "").casefold())
@@ -967,7 +972,7 @@ def _hold_up_roof(parts: list[AssemblyPart]) -> list[AssemblyPart]:
     post = base.model_copy(
         update={
             "name": "Roof support", "shape": "cylinder", "width": _RAIL, "depth": _RAIL,
-            "height": max(1200.0, 2200.0 - base.height), "attached_to": base.name,
+            "height": max(1200.0, _HEADROOM - base.height), "attached_to": base.name,
             "side": "top", "placement": "corners", "count": 1, "bottom_diameter": None,
             "axis": "upright", "tilt_forward": 0, "tilt_sideways": 0, "joint": "bolted",
         }

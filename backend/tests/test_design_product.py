@@ -400,13 +400,14 @@ def test_what_the_product_is_for_adds_needs_nobody_drew():
     assert "Charging sockets" in full - plain
 
 
-def test_a_roof_fixed_straight_to_a_seat_gets_posts_and_headroom():
-    def part(name, size, to, side):
+@pytest.mark.parametrize("posts", [False, True])
+def test_a_roof_over_a_seat_stands_on_posts_with_headroom(posts):
+    def part(name, size, to, side, placement="center"):
         w, d, h = size
         return dp.AssemblyPart(
             name=name, shape="box", width=w, depth=d, height=h, bottom_diameter=None,
             axis="upright", material="steel", attached_to=to, side=side,
-            placement="center", count=1, tilt_forward=0, tilt_sideways=0, joint="fixed",
+            placement=placement, count=1, tilt_forward=0, tilt_sideways=0, joint="fixed",
         )  # fmt: skip
 
     product = dp.starter(
@@ -416,14 +417,17 @@ def test_a_roof_fixed_straight_to_a_seat_gets_posts_and_headroom():
             parts=[
                 part("bench base", (1800, 600, 450), None, "top"),
                 part("seat", (1700, 500, 50), "bench base", "top"),
-                part("roof frame", (1800, 800, 20), "bench base", "back"),
+                *([part("roof support", (40, 40, 750), "bench base", "top", "corners")]
+                  if posts else []),
+                part("roof frame", (1800, 800, 20),
+                     "roof support" if posts else "bench base", "top" if posts else "back"),
                 part("solar panel", (1700, 800, 10), "roof frame", "top"),
             ],
         )
     )  # fmt: skip
     boxes = dp.bounds(product)
     named = {p.name: boxes[p.id] for p in product.parts}
-    assert sum(p.name == "Roof support" for p in product.parts) == 4
+    assert sum(p.name.lower() == "roof support" for p in product.parts) == 4
     assert named["roof frame"][1][0] - named["seat"][1][1] > 1400
     assert named["solar panel"][1][0] >= named["roof frame"][1][1] - 1
     assert not [i for i in dp.check(product) if i.code in ("overlap", "loose")]
