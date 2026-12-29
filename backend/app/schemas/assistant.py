@@ -92,6 +92,8 @@ class CapabilityResponse(BaseModel):
 class ConversationDetail(ConversationResponse):
     summary: str
     messages: list[MessageResponse]
+    # When a plan, budget or design was last saved: answers from before may be out of date.
+    records_changed_at: datetime | None = None
 
 
 class SendMessage(BaseModel):
@@ -111,3 +113,6 @@ class AssistantStatus(BaseModel):
     available: bool
     model: str
     hosted: bool = False  # messages leave this server for a hosted model
+    # Why it cannot answer: switched off by whoever runs the site, its free allowance is
+    # spent, or it cannot be reached. None while it can answer.
+    reason: Literal["off", "used_up", "unreachable"] | None = None

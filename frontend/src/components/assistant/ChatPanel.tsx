@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../services/api";
 import { Orb } from "../brand/Orb";
 import * as api from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
 import { Button } from "../../primitives/Button";
-import type { Capability, ChatMessage, RunStep, StreamEvent, ToolRecord } from "../../types/assistant";
+import type { AssistantStatus, Capability, ChatMessage, RunStep, StreamEvent, ToolRecord } from "../../types/assistant";
 import { CapabilityList, RunDetails, RunNotes, progressLabel, } from "./RunDetails";
 import { AnswerExtras } from "./AnswerExtras";
 import { useGuide } from "../../hooks/useGuide";
 import { RichText } from "./richText";
 import { SpeakControls, VoiceInput } from "./Voice";
+import { shortDate } from "../planning/ui";
 
 const MAX_CHARS = 4000;
 
@@ -62,6 +63,15 @@ function Bubble({ author, busy, children }: { author: "user" | "assistant"; busy
   );
 }
 
+/** Says what is actually wrong, and what still works without the model. */
+function offMessage(reason: AssistantStatus["reason"]): string {
+  if (reason === "off") return "The AI model is switched off on this site, so I cannot reply. Your plans, budgets, designs, checks and Blueprint do not need it and work as usual.";
+  if (reason === "used_up") return "The free daily allowance of the AI model is used up. It starts again at 00:00 UTC. Everything except new answers works as usual.";
+  return api.HOSTED
+    ? "The AI model cannot be reached right now. Try again in a few minutes. Everything except new answers works as usual."
+    : "The local model is not running, so I cannot reply right now. Your saved memory and conversations are still available.";
+}
+
 function errorText(err: unknown): string {
   if (err instanceof ApiError && typeof err.detail === "string") return err.detail;
   return "Something went wrong. Please try again.";
@@ -73,6 +83,7 @@ interface ChatPanelProps {
   conversationId: string;
   canWrite: boolean;
   assistantOnline: boolean | null;
+  offReason?: AssistantStatus["reason"];
   onMemoryChanged: () => void;
   onConversationChanged: () => void;
 }
@@ -82,12 +93,14 @@ export function ChatPanel({
   conversationId,
   canWrite,
   assistantOnline,
+  offReason,
   onMemoryChanged,
   onConversationChanged,
 }: ChatPanelProps) {
   const { t } = useLanguage();
   const guide = useGuide(startupId);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [changedAt, setChangedAt] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [pendingUser, setPendingUser] = useState<string | null>(null);
   const [live, setLive] = useState<Live | null>(null);
@@ -104,6 +117,7 @@ export function ChatPanel({
     try {
       const detail = await api.getConversation(conversationId);
       setMessages(detail.messages);
+      setChangedAt(detail.records_changed_at ?? null);
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -204,6 +218,8 @@ export function ChatPanel({
 
   const last = messages[messages.length - 1];
   const asked = last?.role === "assistant" && last.content.trimEnd().endsWith("?");
+  // The last answer given before a plan, budget or design was saved again.
+  const outdated = changedAt ? messages.filter((m) => m.role === "assistant" && new Date(m.created_at) < new Date(changedAt)).pop()?.id : undefined;
   const empty = loaded && messages.length === 0 && !pendingUser;
 
   return (
@@ -217,7 +233,8 @@ export function ChatPanel({
         )}
         {empty && <CapabilityList capabilities={capabilities} guide={guide} onPick={canWrite && !sending ? (prompt) => void send(prompt) : undefined} />}
         {messages.map((m) => (
-          <Bubble key={m.id} author={m.role}>
+          <Fragment key={m.id}>
+          <Bubble author={m.role}>
             {m.role === "assistant" ? <RichText text={m.content} /> : <p className="whitespace-pre-wrap">{m.content}</p>}
             {m.role === "assistant" && <AnswerExtras tools={m.tool_calls} startupId={startupId} />}
             {m.status === "cancelled" && (
@@ -247,6 +264,12 @@ export function ChatPanel({
               </div>
             )}
           </Bubble>
+          {m.id === outdated && (
+            <p role="note" className="mx-auto max-w-3xl rounded-forge-md border border-forge-notsure/50 px-4 py-2 text-forge-1 text-forge-text-secondary">
+              {t("Your plan, budget or design was saved again after the answers above, on")} {shortDate(changedAt!)}. {t("Their figures and advice may be out of date. Ask again, or open the Blueprint for the current position.")}
+            </p>
+          )}
+          </Fragment>
         ))}
         {pendingUser && (
           <Bubble author="user">
@@ -279,11 +302,7 @@ export function ChatPanel({
       )}
       {assistantOnline === false && (
         <p role="status" className="mb-2 text-forge-1 text-forge-text-secondary">
-          {t(
-            api.HOSTED
-              ? "The AI model cannot answer right now. Its free daily allowance may be used up; it starts again at 00:00 UTC. Your saved memory and conversations are still available."
-              : "The local model is not running, so I cannot reply right now. Your saved memory and conversations are still available.",
-          )}
+          {t(offMessage(offReason))}
         </p>
       )}
 
