@@ -223,6 +223,8 @@ def describe(result: dict) -> str:
         bits = []
         for role, info in roles.items():
             bit = f"{info['count']} {evidence.ROLE_TITLES[role]}"
+            if role == "competitors" and info["to_check"]:
+                bit += f" ({info['to_check']} of them may no longer exist)"
             bits.append(bit)
         where = area["resolved"].get("matched") or area["label"]
         lines.append(f"{where} (within {result['radius_m']} m): {'; '.join(bits)}.")

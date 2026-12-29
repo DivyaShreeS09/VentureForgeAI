@@ -6,6 +6,8 @@ the idea either, nothing is assumed and every workspace is offered equally."""
 
 from __future__ import annotations
 
+import re
+
 from app.ai.factory import get_llm_provider
 from app.ai.optional_call import ask_optional
 from app.ai.schemas import IdeaText, VentureReading
@@ -32,11 +34,27 @@ def read(description: str) -> VentureReading | None:
     )
 
 
+# What is cooked, brewed or baked is made, but nobody draws it as a product.
+_EATEN = re.compile(
+    r"\b(food|meals?|snacks?|coffee|tea|juices?|drinks?|bak(?:ed|ery)|breads?|cakes?|"
+    r"cookies|sweets|pickles|dish(?:es)?|lunch(?:es)?|tiffins?|spices?|catering)\b",
+    re.IGNORECASE,
+)
+
+
+def _designed(reading: VentureReading) -> bool:
+    return (
+        reading.physical_goods == "makes"
+        and reading.kind != "physical_local_business"
+        and not _EATEN.search(f"{reading.label} {reading.sells}")
+    )
+
+
 def _needs(reading: VentureReading) -> dict:
     return {
         "location": reading.place_matters or reading.premises,
         "space": reading.premises,
-        "product": reading.physical_goods == "makes",
+        "product": _designed(reading),
         "software": reading.software,
         "procurement": reading.buys_goods,
     }

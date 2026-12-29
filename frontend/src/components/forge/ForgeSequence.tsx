@@ -1,3 +1,4 @@
+import { useLanguage } from "../../context/LanguageContext";
 import { AnimatePresence, motion } from "framer-motion";
 import { useMotionTier } from "../../motion/transitions";
 import { GlassCard } from "../../primitives";
@@ -29,6 +30,7 @@ const STEP_MESSAGE: Record<string, string> = {
  * percentage-of-completion narrative, never a step marked done before the backend itself reports
  * reaching it, never raw analysis content surfaced before the reveal. */
 export function ForgeSequence({ analysis, failed = false }: Props) {
+  const { t } = useLanguage();
   const sceneTransition = useMotionTier("scene");
   const isTerminal = analysis?.status === "COMPLETED" || analysis?.status === "FAILED";
   const coreState = failed || analysis?.status === "FAILED" ? "error" : analysis?.status === "COMPLETED" ? "done" : "running";
@@ -56,7 +58,7 @@ export function ForgeSequence({ analysis, failed = false }: Props) {
             confirmed missing in a real browser (jest-axe's static analysis doesn't catch this).
             The roles below are not actually redundant despite the lint rule's assumption. */}
         {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
-        <ol aria-label="Forging progress" role="list" className="space-y-4">
+        <ol aria-label={t("Forging progress")} role="list" className="space-y-4">
           {steps.map((step) => (
             // eslint-disable-next-line jsx-a11y/no-redundant-roles
             <li key={step.label} role="listitem" className="flex items-center gap-3">
@@ -81,7 +83,7 @@ export function ForgeSequence({ analysis, failed = false }: Props) {
                       : "text-forge-text"
                 }`}
               >
-                {step.label}
+                {t(step.label)}
               </span>
             </li>
           ))}
@@ -98,7 +100,7 @@ export function ForgeSequence({ analysis, failed = false }: Props) {
             aria-live="polite"
             className="mt-6 min-h-[1.5em] text-forge-2 text-forge-text-secondary"
           >
-            {displayText}
+            {t(displayText)}
           </motion.p>
         </AnimatePresence>
       </GlassCard>

@@ -1,5 +1,7 @@
 export interface HomeEntry { title: string; detail: string; to: string; state: string }
 export interface HomeSection { title: string; empty: string; entries: HomeEntry[] }
+/** One thing saved in a venture: a plan, a design, a search or an assessment. */
+export interface HistoryRow { startup_id: string; venture: string; what: string; version: number | null; detail: string; at: string; to: string }
 export interface RoleHome { role: string; sections: HomeSection[] }
 
 export type EvidenceRecord = "venture" | "finance" | "procurement" | "location" | "research" | "readiness" | "design" | "execution";
@@ -46,7 +48,7 @@ export interface ReviewPack {
   note: string;
 }
 
-export type CheckupStatus = "ok" | "watch" | "gap" | "not_started";
+export type CheckupStatus = "ok" | "recorded" | "watch" | "gap" | "not_started";
 export interface CheckupItem {
   area: string;
   status: CheckupStatus;

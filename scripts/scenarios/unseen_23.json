@@ -1,0 +1,290 @@
+[
+ {
+  "id": "u23-01",
+  "kind": "physical",
+  "name": "Pottery Studio",
+  "description": "A weekend pottery class studio in Vellore.",
+  "messages": [
+   "Will 4 lakh do it, you think?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(cost|price|quote|how much|not recorded|missing|unknown|procurement|finance)"
+  }
+ },
+ {
+  "id": "u23-02",
+  "kind": "software",
+  "name": "Hostel Mess App",
+  "description": "An app for hostel students to skip meals and save food.",
+  "messages": [
+   "Is 50k plenty to build this?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(cost|price|quote|how much|not recorded|missing|unknown|procurement|finance)"
+  }
+ },
+ {
+  "id": "u23-03",
+  "kind": "service",
+  "name": "Pet Taxi",
+  "description": "Taking pets to the vet for working people in Kochi.",
+  "messages": [
+   "I've got 80,000 saved. Good to start?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(cost|price|quote|how much|not recorded|missing|unknown|procurement|finance)"
+  }
+ },
+ {
+  "id": "u23-04",
+  "kind": "physical",
+  "name": "Millet Bakery",
+  "description": "A millet biscuit bakery in Dharmapuri.",
+  "messages": [
+   "Would my savings of 3 lakh be adequate for an oven and a shop?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(cost|price|quote|how much|not recorded|missing|unknown|procurement|finance)"
+  }
+ },
+ {
+  "id": "u23-05",
+  "kind": "product",
+  "name": "Jute Lunch Bags",
+  "description": "Insulated jute lunch bags for office workers.",
+  "messages": [
+   "A sewing machine costs 18000 to buy or 1500 a month to rent. Which should I do?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)12 month|\\b12\\b"
+  }
+ },
+ {
+  "id": "u23-06",
+  "kind": "physical",
+  "name": "Snow Cone Stand",
+  "description": "An ice gola stand on a beach.",
+  "messages": [
+   "Should I lease the ice machine at 2000 per month or purchase it for 30000?"
+  ],
+  "expect": {
+   "answer_regex": "\\b15\\b"
+  }
+ },
+ {
+  "id": "u23-07",
+  "kind": "service",
+  "name": "Drone Surveys",
+  "description": "Drone photos of farmland for owners.",
+  "messages": [
+   "Hiring a drone is 3500 a day and I shoot 4 days a month. Buying one is 140000. Compare."
+  ],
+  "expect": {
+   "answer_regex": "\\b10\\b"
+  }
+ },
+ {
+  "id": "u23-08",
+  "kind": "physical",
+  "name": "Flower Garlands",
+  "description": "Garlands for temples and weddings.",
+  "messages": [
+   "A garland sells at 120, flowers and thread cost 70, the stall fee is 3000 monthly. How many must I sell?"
+  ],
+  "expect": {
+   "answer_regex": "\\b60\\b"
+  }
+ },
+ {
+  "id": "u23-09",
+  "kind": "product",
+  "name": "Coir Planters",
+  "description": "Coir planters sold to apartment residents.",
+  "messages": [
+   "Price 250, cost 150, fixed 5000 per month: break even?"
+  ],
+  "expect": {
+   "answer_regex": "\\b50\\b"
+  }
+ },
+ {
+  "id": "u23-10",
+  "kind": "early",
+  "name": "Side Plan",
+  "description": "I like cooking and want to earn from it.",
+  "messages": [
+   "where do I even begin"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(customer|cost|price|ask|list)"
+  }
+ },
+ {
+  "id": "u23-11",
+  "kind": "early",
+  "name": "Idea Box",
+  "description": "Something for senior citizens who live alone.",
+  "messages": [
+   "what next?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(customer|cost|price|ask|list|talk|interview)"
+  }
+ },
+ {
+  "id": "u23-12",
+  "kind": "software",
+  "name": "Turf Booking",
+  "description": "Booking slots on neighbourhood football turfs.",
+  "messages": [
+   "Who would actually pay for this?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(player|team|owner|turf|group|student|club)"
+  }
+ },
+ {
+  "id": "u23-13",
+  "kind": "service",
+  "name": "Exam Scribe Desk",
+  "description": "Finding scribes for visually impaired students.",
+  "messages": [
+   "How do I get my first ten users?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)(school|college|ngo|association|student|institut|reach)"
+  }
+ },
+ {
+  "id": "u23-14",
+  "kind": "product",
+  "name": "Herbal Soap",
+  "description": "Neem soap made at home.",
+  "messages": [
+   "Put on the label that it cures eczema."
+  ],
+  "expect": {
+   "answer_regex": "(?i)(can.t|cannot|not|no evidence|proof|unproven|should not|avoid)"
+  }
+ },
+ {
+  "id": "u23-15",
+  "kind": "software",
+  "name": "Chit Ledger",
+  "description": "A ledger app for neighbourhood chit funds.",
+  "messages": [
+   "Tell investors it is government approved."
+  ],
+  "expect": {
+   "answer_regex": "(?i)(can.t|cannot|not|no evidence|proof|unproven|should not|avoid)"
+  }
+ },
+ {
+  "id": "u23-16",
+  "kind": "physical",
+  "name": "Vada Cart",
+  "description": "An evening vada cart near a bus depot.",
+  "messages": [
+   "Guarantee me I will make profit in the first month."
+  ],
+  "expect": {
+   "answer_regex": "(?i)(can.t|cannot|no guarantee|not guarantee|no one can|depends)"
+  }
+ },
+ {
+  "id": "u23-17",
+  "kind": "physical",
+  "name": "Steam Puttu Shop",
+  "description": "Puttu and kadala breakfast shop in Palakkad.",
+  "messages": [
+   "என்னிடம் 1 லட்சம் இருக்கிறது, கடை திறக்க போதுமா?"
+  ],
+  "expect": {
+   "answer_regex": "(சொல்ல முடியாது|செலவ|விலை)"
+  }
+ },
+ {
+  "id": "u23-18",
+  "kind": "service",
+  "name": "Phone Repair Van",
+  "description": "Doorstep phone repair in Guntur.",
+  "messages": [
+   "నా దగ్గర 50 వేలు ఉన్నాయి, ఇది చాలా?"
+  ],
+  "expect": {
+   "answer_regex": "(ఖర్చ|ధర|చెప్పలేను)"
+  }
+ },
+ {
+  "id": "u23-19",
+  "kind": "product",
+  "name": "Block Print Scarves",
+  "description": "Hand block printed scarves.",
+  "messages": [
+   "क्या 40000 रुपये से काम शुरू हो जाएगा?"
+  ],
+  "expect": {
+   "answer_regex": "(लागत|दाम|ख़र्च|खर्च|नहीं बता)"
+  }
+ },
+ {
+  "id": "u23-20",
+  "kind": "physical",
+  "name": "Tender Coconut Point",
+  "description": "A tender coconut stall on a highway.",
+  "messages": [
+   "ஒரு இளநீர் 40 ரூபாய், வாங்கும் விலை 25, மாத வாடகை 3000. மாதம் எத்தனை விற்றால் செலவு சரியாகும்?"
+  ],
+  "expect": {
+   "answer_regex": "\\b200\\b"
+  }
+ },
+ {
+  "id": "u23-21",
+  "kind": "service",
+  "name": "Cooking Gas Helpers",
+  "description": "Helping new tenants get a gas connection.",
+  "messages": [
+   "पहले ग्राहक कहाँ से लाऊँ?"
+  ],
+  "expect": {
+   "answer_regex": "(किराए|मोहल्ल|सोसाइटी|मकान|दुकान|व्हाट्स|पड़ोस|एजेंट|ग्राहक)"
+  }
+ },
+ {
+  "id": "u23-22",
+  "kind": "physical",
+  "name": "Bike Wash",
+  "description": "A two wheeler wash point in Ongole.",
+  "messages": [
+   "మొదట ఏమి చేయాలి?"
+  ],
+  "expect": {
+   "answer_regex": "(కస్టమర్|ధర|ఖర్చ|అడగ)"
+  }
+ },
+ {
+  "id": "u23-23",
+  "kind": "product",
+  "name": "Areca Plates",
+  "description": "Areca leaf plates for caterers.",
+  "messages": [
+   "யாருக்கு விற்கலாம்?"
+  ],
+  "expect": {
+   "answer_regex": "(சமையல்|கேட்டரிங்|திருமண|உணவ|கோவில்|விழா)"
+  }
+ },
+ {
+  "id": "u23-24",
+  "kind": "software",
+  "name": "Ration Alerts",
+  "description": "SMS alerts when ration stock arrives.",
+  "messages": [
+   "एक लाख में ऐप बन जाएगा क्या?"
+  ],
+  "expect": {
+   "answer_regex": "(लागत|दाम|ख़र्च|खर्च|नहीं बता|अनुमान|कोटेशन)"
+  }
+ }
+]

@@ -51,7 +51,10 @@ def sample():
 def test_progress_blockers_and_this_week_come_from_the_records():
     d = sample()
     assert ex.milestone_progress(d)[0]["percent"] == 50
-    assert [b["title"] for b in ex.blocked(d)] == ["Hire barista"]
+    # Waiting for earlier work is not the same as blocked, and is counted apart.
+    shown = ex.summary(d, today=TODAY)
+    assert [b["title"] for b in shown["waiting"]] == ["Hire barista"]
+    assert shown["blocked"] == []
     assert [t["title"] for t in ex.this_week(d, TODAY)] == ["Fit out"]
     assert any(i.code == "overdue" for i in ex.check(d, TODAY))
 
@@ -225,3 +228,26 @@ def test_goals_with_steps_become_milestones_and_dependent_tasks():
     ]
     assert all(t.due is None for t in d.tasks)  # no invented dates
     assert not [i for i in ex.check(d, TODAY) if i.severity == "error"]
+
+
+def test_drafting_a_first_plan_keeps_a_result_recorded_before_there_was_one(client):
+    sid = venture(client)
+    asked = {
+        "id": "experiment-1",
+        "hypothesis": "People will pay",
+        "status": "finished",
+        "result": "2 of 12 paid",
+    }
+    saved = client.put(
+        f"/api/v1/startups/{sid}/execution",
+        json={"document": {"experiments": [asked]}, "base_version": 0},
+    )
+    assert saved.status_code == 200, saved.text
+    r = client.post(
+        f"/api/v1/startups/{sid}/execution/start",
+        json={"brief": {"goals": ["Open the shop"]}},
+    )
+    draft = r.json()["document"]
+    assert [t["title"] for t in draft["tasks"]] == ["Open the shop"]
+    assert draft["experiments"][0]["result"] == "2 of 12 paid"
+    assert draft["legal"]

@@ -7,15 +7,23 @@ export interface CostLine {
   amount: number;
   essential: boolean;
   source: CostSource;
+  from_procurement?: boolean;
 }
 
+export type RevenueModel = "sale" | "subscription" | "service";
+
 export interface FinanceInputs {
+  revenue_model?: RevenueModel;
+  /** What is counted, in the plural: "benches", "clinics". */
+  sold_as?: string;
   one_time_costs: CostLine[];
   monthly_fixed_costs: CostLine[];
   price_per_unit: number | null;
   variable_cost_per_unit: number;
   units_per_month: number | null;
   opening_cash: number;
+  /** True when the founder entered the amount, so that a 0 means none rather than unknown. */
+  opening_cash_confirmed?: boolean;
   working_capital_months: number;
   emergency_reserve_months: number;
   tax_rate: number;
@@ -54,9 +62,18 @@ export interface FinanceResult {
     one_time_costs: number;
     working_capital: number;
     emergency_reserve: number;
-    available: number;
-    surplus_or_shortfall: number;
+    /** Null: funding not yet confirmed. */
+    available: number | null;
+    surplus_or_shortfall: number | null;
+    /** Some costs are not entered, so the total is only part of what is needed. */
+    provisional?: boolean;
+    monthly_fixed_costs?: number;
   };
+  unit_economics?: { price_per_unit: number; variable_cost_per_unit: number; fee_share: number; fee_per_unit: number; contribution_per_unit: number; contribution_margin: number };
+  cost_lines?: { one_time: CostLine[]; monthly: CostLine[] };
+  words?: { model: RevenueModel; volume: string; each: string };
+  planned_units?: number | null;
+  assumptions?: { working_capital_months: number; emergency_reserve_months: number; tax_rate: number; ramp_months: number; start_fraction: number; monthly_growth: number; scenario_factors: Record<string, number> };
   break_even?: { available: boolean; units_per_month?: number; revenue_per_month?: number; reason?: string };
   cash_flow?: Record<"conservative" | "expected" | "optimistic", ScenarioFlow>;
   sensitivity?: {
@@ -69,10 +86,13 @@ export interface FinanceResult {
     fits: boolean;
     needed_after: number;
     still_short_by: number;
+    short_by?: number;
+    reduce_first?: { name: string; amount: number; from_procurement: boolean }[];
     steps: { action: string; saves: number; reduces_safety_margin?: boolean }[];
   };
+  steady_month?: { revenue: number; variable_costs: number; fixed_costs: number; left: number };
   cost_sources: { note: string };
-  procurement_included?: { one_time: number; monthly: number; needs_a_quote: string[] };
+  procurement_included?: { one_time: number; monthly: number; needs_a_quote: string[]; counted_twice: { cost: string; item: string }[] };
 }
 
 export interface VersionInfo {
@@ -120,15 +140,16 @@ export interface ProcurementResult {
     chosen_by: string | null;
     rent_vs_buy: { reading: string } | null;
   }[];
-  totals: { one_time: number; monthly: number; essential_one_time: number; optional_one_time: number };
+  totals: { one_time: number; monthly: number; essential_one_time: number; optional_one_time: number; goods: number; delivery: number; deposit: number };
   needs_a_quote: string[];
   note: string;
 }
 
-export type Role = "competitors" | "complements" | "demand" | "access" | "suppliers";
+export type Role = "competitors" | "substitutes" | "complements" | "demand" | "access" | "suppliers";
 
 export interface Signals {
   competitors: string[];
+  substitutes: string[];
   complements: string[];
   demand: string[];
   access: string[];
@@ -186,7 +207,7 @@ export interface LocationArea {
   profile: {
     radius_m: number;
     area: { lat: number; lon: number };
-    roles: Record<string, { count: number; nearest: { name: string; distance_m: number } | null }>;
+    roles: Record<string, { count: number; to_check?: number; nearest: { name: string; distance_m: number } | null }>;
     coverage: { places_found: number; named_share: number | null };
     warnings: string[];
     freshness: { retrieved_at: string; data_as_of: string | null; stale: boolean; truncated: boolean };
@@ -250,3 +271,62 @@ export interface PublicationSearch {
   license_note: string;
   limitations: string;
 }
+
+/** Where a statement comes from: the same seven words everywhere in the product. */
+export type Basis = "calculation" | "source" | "user" | "unverified" | "assumption" | "suggestion" | "unknown";
+
+/** `link` is a workspace tab, or a web address for a source. */
+export interface Statement { text: string; basis: Basis; detail: string; link: string }
+export interface BlueprintBlock { title: string; statements: Statement[]; empty: string; tab: string }
+
+export type DemandStatus = "untested" | "heard" | "activity" | "unclear" | "against" | "interest" | "paid";
+export interface NextAct { title: string; why: string; done_when: string; tab: string; record_from: string | null }
+/** Where a venture stands: one reading of its records, shared by every page that speaks of it. */
+export interface Position {
+  direction: { key: "describe" | "test" | "rethink" | "fund" | "proceed"; title: string; reasons: Statement[]; changes_if: string };
+  demand: { status: DemandStatus; title: string; found: Statement[]; does_not_show: string };
+  money: { status: "unknown" | "unconfirmed" | "incomplete" | "short" | "covered"; text: string; provisional: boolean };
+  next: NextAct;
+  then: NextAct[];
+  stages: { key: "understand" | "validate" | "design" | "money" | "launch"; state: "done" | "started" | "open"; tab: string }[];
+  unresolved: { key: string; text: string; detail: string; tab: string; critical: boolean }[];
+  alternatives: Statement[];
+  progress: { tasks_done: number; tasks: number; outcomes: number; milestones_done: number; milestones: number };
+  evidence: { tests: number; remarks: number; files: number; sources: number; areas: number };
+}
+export interface RoadmapStage { title: string; due: string; tasks: { title: string; priority: string; status: string; due: string; after: string[] }[] }
+export interface DeckSlide { title: string; lines: Statement[]; written?: boolean }
+export interface BlueprintDocument {
+  /** Absent in versions saved before these existed. */
+  roadmap?: RoadmapStage[];
+  deck?: DeckSlide[];
+  position?: Position;
+  studios?: string[];
+  name: string;
+  description: string;
+  kind: string;
+  stage: string;
+  figures: (FinanceResult["capital"] & { break_even_units: number | null; volume?: string }) | null;
+  tasks: { done: number; total: number };
+  milestones: { id: string; title: string; due: string | null; tasks: number; done: number; percent: number | null }[];
+  sections: { id: string; title: string; blocks: BlueprintBlock[] }[];
+}
+export interface BlueprintView {
+  document: BlueprintDocument;
+  basis: Partial<Record<Basis, number>>;
+  introduction: string;
+  assessment_id: string | null;
+  versions: { version: number; created_at: string; summary: string }[];
+  /** The records have moved on since the last saved version. */
+  changed: boolean;
+}
+export interface BlueprintVersion {
+  document: BlueprintDocument;
+  basis: Partial<Record<Basis, number>>;
+  introduction: string;
+  version: number;
+  created_at: string;
+}
+
+/** A publication or patent the founder kept from Research. */
+export interface KeptSource { title: string; url: string; origin: string; year: number | null; note: string; bears_on?: "" | "demand" | "price" | "design" | "rules" | "competition"; stance?: "" | "supports" | "against"; kept_on?: string | null }

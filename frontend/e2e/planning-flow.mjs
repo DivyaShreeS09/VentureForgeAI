@@ -145,12 +145,11 @@ await step("the Finance workspace calculates break-even and cash flow on the ser
   const oneTime = A.page.getByRole("group", { name: "One-time costs" });
   await oneTime.getByRole("button", { name: "Add a line" }).click();
   await oneTime.getByLabel("Item", { exact: true }).fill("Equipment and interiors");
-  await oneTime.getByLabel("Amount (₹)", { exact: true }).fill("150000");
+  await oneTime.getByLabel(/^Amount/).fill("150000");
   const monthly = A.page.getByRole("group", { name: "Fixed monthly costs" });
   await monthly.getByRole("button", { name: "Add a line" }).click();
   await monthly.getByLabel("Item", { exact: true }).fill("Rent and staff");
-  await monthly.getByLabel("Amount (₹)", { exact: true }).fill("60000");
-  await A.page.getByRole("button", { name: "Recalculate" }).click();
+  await monthly.getByLabel(/^Amount/).fill("60000");
   // 60,000 / (120 - 45) = 800 sales a month; the figure is the server's, not typed by the model.
   await breakEven(A.page, "800").waitFor({ timeout: 10_000 });
   const text = await A.page.locator("main").innerText();
@@ -179,12 +178,12 @@ await step("the saved plan survives a reload (continuity), and an edit makes ver
 
 await step("Blueprint: assembled from the saved records; rewording the concept is saved and shown on the venture", async () => {
   await openPlace(A.page, "Blueprint");
-  await A.page.getByRole("heading", { name: "Money" }).waitFor();
+  await A.page.getByRole("heading", { name: /What it takes/ }).waitFor();
   await A.page.getByText("break-even", { exact: false }).first().waitFor();
-  await A.page.getByRole("heading", { name: "Concept" }).locator("xpath=ancestor::section[1]").getByRole("button", { name: "Edit" }).click();
+  await A.page.getByRole("button", { name: "Edit", exact: true }).click();
   await A.page.getByLabel("What is it?").fill("A student cafe near a Chennai college with cheap filter coffee and study seating.");
   await A.page.getByRole("button", { name: "Save", exact: true }).first().click();
-  await A.page.getByText("cheap filter coffee").waitFor();
+  await A.page.getByText("cheap filter coffee").first().waitFor();
   const saved = (await api(A.page, "GET", `/startups/${ventureId}`)).json;
   check(saved.description.includes("cheap filter coffee"), "the reworded concept was not saved");
 });
@@ -263,7 +262,7 @@ await step("Research: a publication search returns real records labelled by kind
   if (outcome === "results") {
     check(/journal publication|preprint or repository copy|conference paper|other or unclassified|book|report|dissertation/.test(text), "no publication kind is shown");
     // Each source states itself: OpenAlex, or Crossref when OpenAlex cannot answer.
-    check(/not a systematic review/.test(text) && /CC0|from Crossref/.test(text), "limits or source note missing");
+    check(/does not show that your own idea works/.test(text) && /CC0|from Crossref/.test(text), "limits or source note missing");
     check(/DOI/.test(text), "no DOI link");
     notes.push(`publication search: real results from ${/from Crossref/.test(text) ? "Crossref" : "OpenAlex"}`);
   } else {
@@ -282,7 +281,6 @@ await step("a viewer can read the plan and try numbers but cannot save, search o
   check((await B.page.getByLabel("Price per sale (₹)").inputValue()) === "120", "the viewer cannot see the saved plan");
   check((await B.page.getByRole("button", { name: "Save this version" }).count()) === 0, "a viewer sees a save button");
   check(await B.page.getByLabel("Price per sale (₹)").isDisabled(), "a viewer can edit the price");
-  await B.page.getByRole("button", { name: "Recalculate" }).click(); // what-if is allowed
   await tab(B.page, "Market & location").click();
   await B.page.getByText(/Viewers can open saved searches/).waitFor();
   check((await B.page.getByRole("button", { name: "Search the map" }).count()) === 0, "a viewer can run map searches");

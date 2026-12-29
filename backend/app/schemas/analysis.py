@@ -2,10 +2,9 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator
 
 from app.ml.positioning_taxonomy import POSITIONING_TAXONOMY
-from app.services.advanced_insight_scoring import build_advanced_insights
 
 
 class AnalysisResponse(BaseModel):
@@ -45,14 +44,6 @@ class AnalysisResponse(BaseModel):
     # treatment as positioning_correction_history above, for the same reason (older stored rows).
     revenue_assumptions_history: list[dict[str, Any]] = Field(default_factory=list)
 
-    # See app.services.advanced_insight_scoring. Computed at
-    # response-serialization time from fields already on this row (never a new DB column, never a
-    # pipeline/orchestrator change): a calibrated Funding Readiness / Historical Pattern Signal /
-    # Industry Signal, each combining the relevant model/rubric output with venture-specific
-    # business factors, for the collapsed "Advanced Insights" section only. `None` only when the
-    # run hasn't progressed far enough to have any of the four source fields yet.
-    advanced_insights: dict[str, Any] | None = None
-
     @field_validator(
         "positioning_correction_history", "revenue_assumptions_history", mode="before"
     )
@@ -61,16 +52,6 @@ class AnalysisResponse(BaseModel):
         # Older stored rows (and the column's own nullable=True) may hold a real
         # NULL, not an empty list — normalize to [] rather than fail validation.
         return value if value is not None else []
-
-    @model_validator(mode="after")
-    def _compute_advanced_insights(self) -> "AnalysisResponse":
-        self.advanced_insights = build_advanced_insights(
-            self.industry_prediction,
-            self.success_prediction,
-            self.funding_assessment,
-            self.business_plan,
-        )
-        return self
 
     created_at: datetime
     updated_at: datetime

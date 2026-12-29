@@ -104,6 +104,15 @@ def funding_readiness_node(state: OrchestratorState) -> dict:
 
 def success_prediction_node(state: OrchestratorState) -> dict:
     metrics = state.get("company_metrics") or {}
+    # The model reads a company's funding history. A new venture has none, and a figure made
+    # from empty inputs would describe the training data, not this idea.
+    if not any(metrics.get(k) for k in ("total_funding_usd", "funding_rounds")):
+        return {
+            "success_prediction": None,
+            "trace": [
+                _trace("success_prediction", "skipped", "no funding history was given")
+            ],
+        }
     industry_prediction = state.get("industry_prediction")
     try:
         result = predict_success(

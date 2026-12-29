@@ -30,7 +30,7 @@ An AI-assisted workspace for researching, designing, costing and launching a ven
 
 | Capability | Scope |
 | --- | --- |
-| **Discovery and assistant** | Guided intake, editable blueprint, venture memory and approval-based changes |
+| **Discovery and assistant** | Guided intake, one Venture Blueprint, memory and approval-based changes |
 | **Market and research** | Mapped competitors, area comparison, publications and patent documents |
 | **Financial planning** | Capital, break-even and three cash-flow scenarios |
 | **Design studios** | Editable 3D spaces, product concepts and software prototypes |
@@ -39,29 +39,30 @@ An AI-assisted workspace for researching, designing, costing and launching a ven
 
 | Engineering metric | Value |
 | --- | --- |
-| Automated tests passed | 1,968 backend, ML and integration; 412 frontend <sup>1</sup> |
+| Automated tests passed | 2,012 backend, ML and integration; 327 frontend <sup>1</sup> |
 | Local geographic records | 1,208,939 from OpenStreetMap and Overture Maps <sup>2</sup> |
 | Interface languages | English, Tamil, Hindi and Telugu <sup>3</sup> |
 
-<sub><sup>1</sup> Recorded December 25, 2026; 1 test skipped. <sup>2</sup> Imported southern Indian area. <sup>3</sup> No native-language review.</sub>
+<sub><sup>1</sup> Recorded December 27, 2026; 1 test skipped. <sup>2</sup> Imported southern Indian area. <sup>3</sup> No native-language review.</sub>
 
 ## Product Walkthrough
 
-Screenshots show the running application with sample ventures and illustrative figures. Mapped businesses are real records. **[View all 63 screenshots →](docs/SHOWCASE.md)**
+Screenshots show the running application with fictional demonstration ventures. Mapped businesses and publications are real records. **[View the full showcase →](docs/SHOWCASE.md)**
 
 ### Founder Dashboard
 
 A single view of the current venture, built entirely from saved records.
 
-<img src="docs/screenshots/home-founder.jpg" alt="Founder dashboard with the current venture, progress, workspaces, finance snapshot and assistant" width="100%" />
+<img src="docs/screenshots/home-founder.jpg" alt="Founder dashboard with the current venture, progress, suggested steps and upcoming tasks" width="100%" />
 
-**Founder dashboard.** Venture progress, workspaces, financial snapshot, upcoming tasks and assistant.
+**Founder dashboard.** The current venture, its progress, suggested next steps and upcoming tasks.
 
 ### AI Discovery & Assistant
 
 Seven guided questions turn a short description into an editable venture blueprint. The assistant then works from the venture's saved records.
 
 - Separates confirmed answers, preferences and AI estimates
+- Brings saved records together in one Venture Blueprint, which prints to PDF, labels what each statement rests on and points out records that disagree
 - Reports funding gaps, missing evidence and execution risks through a rule-based checkup
 - Stores confirmed facts with their source wording; memory can be corrected or deleted
 - Requires approval before applying proposed plan or design changes
@@ -69,7 +70,7 @@ Seven guided questions turn a short description into an editable venture bluepri
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/screenshots/idea-summary.jpg" alt="Discovery summary separating confirmed answers from preferences and estimates" width="100%" /><br/><b>Discovery summary</b><br/>Answers and AI estimates, reviewed before a venture is created.</td>
-<td width="50%" valign="top"><img src="docs/screenshots/assistant.jpg" alt="Assistant listing mapped clothing shops with distance and source" width="100%" /><br/><b>Venture assistant</b><br/>Local competitor results with distance and data source.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/assistant.jpg" alt="Assistant answering from the saved records of a fictional café" width="100%" /><br/><b>Venture assistant</b><br/>Answers from the saved plan, and asks before changing it.</td>
 </tr>
 </table>
 
@@ -90,7 +91,7 @@ Publication and patent search sits alongside a private library of supporting evi
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/location-map.jpg" alt="Map of competitors and nearby places around Pondy Bazaar, Chennai" width="100%" /><br/><b>Location intelligence</b><br/>Mapped places within 1.5 km of Pondy Bazaar, Chennai.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/location-map.jpg" alt="Map comparing nearby places around two areas of Coimbatore" width="100%" /><br/><b>Location intelligence</b><br/>Two areas of Coimbatore compared on mapped places. Map © OpenStreetMap contributors.</td>
 <td width="50%" valign="top"><img src="docs/screenshots/publications.jpg" alt="Publication search results with authors, year and DOI" width="100%" /><br/><b>Publication search</b><br/>Scholarly records with publication status and citation counts.</td>
 </tr>
 </table>
@@ -127,13 +128,13 @@ Designs generate equipment lines, which are compared across quotations and added
 
 Three editors support AI-drafted and manual design, with undo and saved versions.
 
-<img src="docs/screenshots/design-studio.jpg" alt="Physical space studio showing a shared workspace in 3D" width="100%" />
+<img src="docs/screenshots/design-studio.jpg" alt="Physical space studio showing a garden café in 3D" width="100%" />
 
-**Physical space studio.** A shared workspace modelled in metres, with an object library, room properties and layout checks.
+**Physical space studio.** A garden café modelled in metres, with an object library, room properties and layout checks.
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/screenshots/product-design.jpg" alt="Product studio showing a desk lamp made of connected parts" width="100%" /><br/><b>Product studio</b><br/>A desk lamp built from connected, parametric parts.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/product-design.jpg" alt="Product studio showing a solar charging bench made of connected parts" width="100%" /><br/><b>Product studio</b><br/>A solar bench built from connected parts, with what it still needs to work.</td>
 <td width="50%" valign="top"><img src="docs/screenshots/software-design.jpg" alt="Software studio showing an editable mobile screen" width="100%" /><br/><b>Software studio</b><br/>An editable mobile screen with components and user journeys.</td>
 </tr>
 </table>
@@ -213,34 +214,18 @@ External lookups use a PostgreSQL cache with request merging and failure back-of
 
 ## Testing & Validation
 
-Results were recorded on December 25, 2026, before the final location, voice and security fixes, which were checked with focused tests. GitHub Actions runs the full suites on Linux for every push.
+Recorded on December 27, 2026 on one Windows laptop, unless a row says otherwise. GitHub Actions runs the full suites on Linux for every push.
 
 | Suite | Result |
 | --- | --- |
-| Backend, ML and integration | 1,968 passed, 1 skipped |
-| Frontend tests, lint, types and build | 412 passed; clean |
-| Public site, complete venture journey | 13/13 steps |
-| Local assistant (Qwen3 8B, December 24), regression | 40/40 |
-| Local assistant (Qwen3 8B, December 24), newest unseen scenarios | 25/30 overall; 13/16 critical |
+| Backend, ML and integration | 2,012 passed, 1 skipped (its reference dataset is not included) |
+| Frontend tests, lint, types and build | 327 passed; clean |
+| Browser journeys (accounts, planning, network, roles, discovery, studios, assistant) | 114/114 steps |
+| Local assistant (Qwen3 8B), 30 new unseen scenarios | 21/30 graded by hand (27/30 by the automatic checks) |
+| Local assistant, earlier unseen set (December 24) | 25/30; 13/16 critical |
+| Public site, complete venture journey (December 25, earlier version) | 13/13 steps |
 
-Unseen-scenario results do not meet the targets of 90% overall and 100% critical; reliability on new requests is the main area for improvement. All results are developer-reported, not independently certified.
-
-<details>
-<summary><b>Detailed results</b></summary>
-
-| Check | Result |
-| --- | --- |
-| Backend, ML and integration tests | 1,968 passed, 1 skipped (its reference dataset is not included) |
-| Frontend tests, lint, type check and production build | 412 passed; clean |
-| Public site: one venture from sign-up and discovery to launch plan and return on a phone-sized screen | 13/13 steps |
-| Public site: accounts, planning, product and software studios | 22/22, 14/14 and 13/13 steps |
-| Public site: eight cross-workspace scenarios | 8/8, two of them after a fix |
-| Public site: physical design studio | 28/29 steps; drafting a restaurant layout exceeded its 20 s limit and takes 11 s since the fix |
-| Hosted assistant, 12 new scenarios in five languages or scripts | 12/12, two of them on a second attempt |
-| Local assistant (Qwen3 8B), December 24: 40 regression scenarios | 40/40 |
-| Local assistant, December 24: newest unseen set / its critical scenarios | 25/30 / 13/16, below the 90% and 100% targets |
-
-</details>
+The assistant does not meet its targets of 90% overall and 100% on critical scenarios. Reliability on new requests is the main area for improvement. All results are developer-reported, not independently certified.
 
 <details>
 <summary><b>Run the test suites</b></summary>

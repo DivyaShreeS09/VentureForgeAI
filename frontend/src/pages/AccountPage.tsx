@@ -204,7 +204,7 @@ export function AccountPage() {
               {t("This permanently deletes your account and every venture you own, including its analyses. It cannot be undone.")}
             </p>
             <PasswordInput label="Confirm with your password" value={deletePw} onChange={setDeletePw} autoComplete="current-password" />
-            <Button type="submit" variant="ghost" className="text-forge-risk hover:text-forge-risk">
+            <Button type="submit" variant="secondary" className="!text-forge-risk">
               {t("Delete my account")}
             </Button>
             {deleteMsg && (

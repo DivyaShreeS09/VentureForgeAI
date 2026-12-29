@@ -15,10 +15,11 @@ from typing import Literal
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
-from app.analysis import design_layouts, design_scene, financial_model
+from app.analysis import design_layouts, design_scene, design_zones, financial_model
 from app.analysis.design_scene import Scene
 from app.assistant import memory
 from app.assistant.llm import ChatModel
+from app.models.startup import Startup
 from app.models.user import User
 from app.schemas.venture_plans import VersionInfo
 from app.services import documents, planning
@@ -29,6 +30,9 @@ ASPECT = 4 / 3
 
 class StaleProposal(ValueError):
     pass
+
+
+Area = Literal["lounge", "window_bar", "shared_table", "greenery"]
 
 
 class Brief(BaseModel):
@@ -57,6 +61,14 @@ class Brief(BaseModel):
     )
     kitchen: bool = True
     min_aisle_m: float = Field(default=0.8, ge=0.5, le=1.5)
+    # Areas for guests in a cafe, bakery or restaurant.
+    include: list[Area] = Field(default_factory=list, max_length=4)
+    # What this venue in particular is made of, for places no recipe covers.
+    areas: list[design_zones.Area] = Field(default_factory=list, max_length=5)
+
+    model_config = {
+        "json_schema_extra": lambda schema: schema.update(required=["venue", "areas"])
+    }
 
 
 def dimensions(brief: Brief) -> tuple[float, float] | None:
@@ -203,6 +215,72 @@ def propose_operations(
     )
 
 
+def _without_unasked(objects: list, venue: str, text: str, named: dict) -> list:
+    """A recipe's fittings that belong to another trade go when the person listed their own:
+    a shop's shelving in any room, a carpenter's benches in a bicycle repair workshop."""
+    listed = len(named) + len(unknown_objects(text))
+    if venue == "generic" and listed:
+        others = {"shelf_wall", "counter"}
+    elif venue == "workshop" and listed >= 3:
+        others = {"workbench", "drill_press", "tool_cart", "storage_rack", "counter"}
+    else:
+        return objects
+    return [o for o in objects if o.asset not in others or o.asset in named]
+
+
+def _include(db: Session, startup_id: uuid.UUID, brief: Brief) -> list[str]:
+    """The areas asked for, plus planting when the venture's own description calls for it."""
+    startup = db.get(Startup, startup_id)
+    said = stated_areas(startup.description or "") if startup else []
+    extra = ["greenery"] if "greenery" in said else []
+    return list(dict.fromkeys([*brief.include, *extra]))
+
+
+# Recipes for these are too general to be any one trade's room.
+_OWN_AREAS = {"generic", "workshop", "clinic", "retail"}
+
+
+def _propose_areas(db, startup_id, user, brief: Brief, sides, instruction: str) -> dict:
+    """A room drawn from what the venue itself needs, with what was asked for and is missing."""
+    about = f"{instruction} {db.get(Startup, startup_id).description}"
+    scene, info = design_zones.generate(
+        design_zones.with_bike_stands(brief.areas, about),
+        *sides,
+        brief.venue,
+        brief.min_aisle_m,
+    )
+    current = current_scene(db, startup_id)
+    kept = design_layouts.keep_edited(scene, current[0]) if current else []
+    placed = [
+        design_zones.names(f"{o.label} {o.asset.replace('_', ' ')}")
+        for o in scene.objects
+    ]
+    asked = [
+        design_layouts.CATALOGUE[a].label.lower() for a in named_objects(instruction)
+    ]
+    asked += [name for _, name in unknown_objects(instruction)]
+    absent = [
+        a for a in asked if not any(design_zones.names(a) & words for words in placed)
+    ]
+    notes = [
+        info["note"],
+        f"Not in the layout, so add them yourself: {', '.join(absent)}."
+        if absent
+        else "",
+        f"Kept your own changes: {', '.join(kept)}." if kept else "",
+        "There are no prices yet; add costs from quotes or estimates.",
+    ]
+    what = "" if brief.venue == "generic" else f"{brief.venue} "
+    return store_proposal(
+        db, startup_id, user, scene, kind="layout", instruction=instruction,
+        applied=[
+            f"Laid out a {what}room of {sides[0]:g} x {sides[1]:g} m: "
+            + ", ".join(a.name for a in brief.areas)
+        ],
+        refused=[], notes=" ".join(n for n in notes if n),
+    )  # fmt: skip
+
+
 def propose_layout(
     db: Session, startup_id: uuid.UUID, user: User, brief: Brief, instruction: str
 ) -> dict:
@@ -211,16 +289,21 @@ def propose_layout(
         raise ValueError(
             "I need the size of the space: either its width and depth, or its area."
         )
+    if brief.venue in _OWN_AREAS and design_zones.describes_a_venue(brief.areas):
+        return _propose_areas(db, startup_id, user, brief, sides, instruction)
     scene, info = design_layouts.generate(
         brief.venue,
         sides[0],
         sides[1],
         brief.seats,
         brief.kitchen,
-        None,
+        _include(db, startup_id, brief),
         brief.min_aisle_m,
     )
+    named = named_objects(instruction)
+    scene.objects = _without_unasked(scene.objects, info["venue"], instruction, named)
     scene, no_room = _with_named_objects(scene, instruction)
+    scene, stand_ins = _with_stand_ins(scene, instruction)
     current = current_scene(db, startup_id)
     kept: list[str] = []
     if current is not None:
@@ -230,6 +313,7 @@ def propose_layout(
         for n in (
             info["note"],
             no_room,
+            stand_ins,
             f"Kept your own changes: {', '.join(kept)}." if kept else None,
             "Objects have default sizes and no prices; add costs from quotes or estimates.",
         )
@@ -245,6 +329,27 @@ def propose_layout(
         applied=[f"Laid out a {info['venue']} of {sides[0]:g} x {sides[1]:g} m"],
         refused=[],
         notes=notes,
+    )
+
+
+def propose_arrangement(db: Session, startup_id: uuid.UUID, user: User) -> dict:
+    """The saved room, tidied, waiting for approval like any other suggestion."""
+    current = current_scene(db, startup_id)
+    if current is None:
+        raise ValueError("Save a design first; there is nothing to arrange.")
+    scene, moved = design_layouts.arrange(current[0])
+    if not moved:
+        raise ValueError("Nothing needs moving: everything is already in place.")
+    return store_proposal(
+        db,
+        startup_id,
+        user,
+        scene,
+        kind="operations",
+        instruction="Arrange the room",
+        applied=[f"Moved {', '.join(moved)}"],
+        refused=[],
+        notes="Storage and appliances go to the walls; overlaps are cleared.",
     )
 
 
@@ -310,9 +415,9 @@ _VENUE_MEANS = {
     "cafe": "drinks and light food at tables",
     "restaurant": "cooked meals at tables",
     "retail": "goods on display for sale",
-    "office": "people work at desks, also a shared workspace, studio or agency",
+    "office": "people work at desks with computers, also a shared workspace or an agency",
     "clinic": "people are examined or treated",
-    "workshop": "things are built, machined or repaired by hand",
+    "workshop": "things are made, machined or repaired by hand, also a craft or art studio",
     "classroom": "a group is taught",
     "generic": "anything else, such as a gym, gallery, lab, farm or storage",
 }
@@ -328,7 +433,27 @@ async def brief_from_text(model: ChatModel, text: str, known: str) -> Brief | No
                 "Do not invent dimensions or seat counts. venue says what people do "
                 "there: "
                 + "; ".join(f"{k} = {v}" for k, v in _VENUE_MEANS.items())
-                + ". A kitchen is true when food is prepared on site."
+                + ". A kitchen is true when food is prepared on site.\n"
+                "areas are the 2 to 5 parts this venue needs to do its work, in this trade "
+                "and no other, each at the entrance, in the middle or at the back. fittings "
+                "are the things standing there: first everything the person named, with "
+                "their count and under their words, then what the trade cannot work "
+                "without. Give real sizes in metres. against_wall is true for storage, "
+                "sinks, ovens and tall machines; seat_at_it for a station someone sits at. "
+                "looks_like is the nearest shape. Choose so that all of it fits with room "
+                "to walk: the things together cover at most a third of the floor. Never "
+                "leave out the equipment the venue is named after.\n"
+                "Example, a bicycle repair shop: areas [{name: Reception, where: entrance, "
+                "fittings: [{name: Drop-off counter, count: 1, looks_like: counter, "
+                "width_m: 1.6, depth_m: 0.6, height_m: 1.0, against_wall: false, "
+                "seat_at_it: false}]}, {name: Repair bays, where: middle, fittings: [{name: "
+                "Repair stand, count: 3, looks_like: machine, width_m: 0.7, depth_m: 1.8, "
+                "height_m: 1.3, against_wall: false, seat_at_it: false}]}, {name: Parts and "
+                "tools, where: back, fittings: [{name: Parts shelf, count: 3, looks_like: "
+                "shelf, width_m: 1.2, depth_m: 0.45, height_m: 2.0, against_wall: true, "
+                "seat_at_it: false}, {name: Tool bench, count: 1, looks_like: table, "
+                "width_m: 1.8, depth_m: 0.7, height_m: 0.9, against_wall: true, seat_at_it: "
+                "false}]}]."
             ),
         },
         {
@@ -344,7 +469,9 @@ async def brief_from_text(model: ChatModel, text: str, known: str) -> Brief | No
             continue
         # A size the person typed is read by code; a small model can drop or alter it.
         seats = brief.seats or stated_seats(text, brief.venue)
-        return brief.model_copy(update={**stated_size(text), "seats": seats})
+        return brief.model_copy(
+            update={**stated_size(text), "seats": seats, "include": stated_areas(text)}
+        )
     return None
 
 
@@ -389,6 +516,24 @@ def stated_size(text: str) -> dict:
                 "depth_m": None,
             }
     return {}
+
+
+_AREAS: dict[Area, str] = {
+    "lounge": r"lounge|sofa (?:corner|area|seating)|soft seating",
+    "window_bar": r"window (?:bar|seats?|seating|counter)|bar stools?|laptop (?:bar|counter)",
+    "shared_table": r"(?:shared|communal|long|large) table",
+    "greenery": r"plants?|plant-filled|greenery|garden|hanging plants",
+}
+
+
+def stated_areas(text: str) -> list[Area]:
+    """The guest areas a request names, unless it says it does not want them."""
+    said = text.lower()
+    return [
+        area
+        for area, words in _AREAS.items()
+        if re.search(rf"(?<!no )(?<!without )(?<!without a )\b(?:{words})\b", said)
+    ]
 
 
 _SMALL = "one two three four five six seven eight nine ten eleven twelve".split()
@@ -443,6 +588,64 @@ def named_objects(text: str) -> dict[str, int]:
             number = int(count) if count.isdigit() else _SMALL.index(count) + 1
         found[asset] = max(found.get(asset, 0), min(number, 20))
     return found
+
+
+# The nearest catalogue shape for something the library has no model of, by its last word.
+_STAND_INS = {
+    "table": "workbench", "stand": "workbench", "station": "workbench",
+    "bath": "sink", "bathing area": "sink", "basin": "sink", "tub": "sink",
+    "wall": "shelf_wall", "shelf": "shelf_wall", "shelves": "shelf_wall",
+}  # fmt: skip
+
+
+def unknown_objects(text: str) -> list[tuple[int, str]]:
+    """Things asked for after "with" that the catalogue has no model of, with how many:
+    "with two grooming tables and a drying corner"."""
+    listed = text.lower().partition(" with ")[2]
+    found = []
+    for part in re.split(r",|;|\.|\band\b", listed):
+        m = re.fullmatch(rf"\s*({_COUNT}|an?)\s+([a-z][a-z -]{{2,40}}?)\s*", part)
+        if not m or named_objects(part) or stated_areas(part):
+            continue
+        count, name = m.group(1), m.group(m.lastindex)
+        if re.search(r"\b(kitchen|seat|chair|stool|window|door|metre|meter)", name):
+            continue
+        number = int(count) if count.isdigit() else 1
+        if count in _SMALL:
+            number = _SMALL.index(count) + 1
+        found.append((max(1, min(number, 10)), name))
+    return found
+
+
+def _with_stand_ins(scene: Scene, text: str) -> tuple[Scene, str | None]:
+    """Labelled stand-ins for what the library cannot draw, and words that say so."""
+    shown, left_out = [], []
+    for number, name in unknown_objects(text):
+        last = name.split()[-1]
+        asset = _STAND_INS.get(name) or _STAND_INS.get(last.removesuffix("s"))
+        label = name.removesuffix("s") if number > 1 else name
+        placed = 0
+        if asset:
+            add = {"op": "add_object", "asset": asset, "label": label.capitalize()}
+            operations, _ = design_scene.parse_operations([add] * number)
+            outcome = design_scene.apply_operations(
+                scene, operations, design_layouts.CATALOGUE
+            )
+            scene, placed = outcome.scene, number - len(outcome.refused)
+        if placed:
+            model = design_layouts.CATALOGUE[asset].label.lower()
+            shown.append(f"{name} (drawn as a {model})")
+        if placed < number:
+            left_out.append(name)
+    notes = []
+    if shown:
+        notes.append(
+            f"The library has no exact model for these, so they are stand-ins: "
+            f"{', '.join(shown)}."
+        )
+    if left_out:
+        notes.append(f"Not in the layout, so add them yourself: {', '.join(left_out)}.")
+    return scene, " ".join(notes) or None
 
 
 def _with_named_objects(scene: Scene, text: str) -> tuple[Scene, str | None]:
@@ -585,8 +788,10 @@ def bill(db: Session, startup_id: uuid.UUID, scene: Scene) -> dict:
     available = None
     finance_row = documents.current(db, startup_id, "finance")
     if finance_row:
-        cash = finance_row.data["inputs"].get("opening_cash", 0)
-        available = financial_model.rupees(cash) if cash else None
+        inputs = finance_row.data["inputs"]
+        cash = inputs.get("opening_cash", 0)
+        if cash or inputs.get("opening_cash_confirmed"):
+            available = financial_model.rupees(cash)
     return {
         "lines": sorted(lines, key=lambda g: (g["unit_cost"] is None, g["label"])),
         "priced_total": round(priced, 2),

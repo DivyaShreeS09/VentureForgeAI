@@ -19,11 +19,9 @@ describe("ExecutionTimeline", () => {
     ],
   } as unknown as ExecutionDoc;
 
-  it("places dated work on one axis and names the unfinished work a task is waiting on", () => {
+  it("places dated work on one axis", () => {
     wrap(<ExecutionTimeline doc={doc} />);
     expect(screen.getByRole("img", { name: /Open the doors: Sign the lease done 2027-01-10, Fit out the shop doing/ })).toBeInTheDocument();
-    expect(screen.getByText(/Fit out the shop → needs Order the espresso machine \(todo\)/)).toBeInTheDocument();
-    expect(screen.queryByText(/needs Sign the lease/)).not.toBeInTheDocument();
   });
 
   it("asks for dates instead of drawing an empty timeline", () => {

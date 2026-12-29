@@ -382,10 +382,9 @@ def test_operating_juice_shop_never_gets_idea_stage_build_language():
 # ---------------------------------------------------------------------------
 
 
-def test_success_predictor_flags_low_reliability_for_sparse_idea_stage_input():
+def test_success_predictor_is_not_run_without_a_funding_history():
     for key in ("A_juice_idea", "B_studymate", "D_clothing"):
-        prediction = _get(key)["success_prediction"]
-        assert prediction["pattern_signal_label"] == "insufficient_input_reliability"
+        assert _get(key)["success_prediction"] is None
 
 
 # ---------------------------------------------------------------------------

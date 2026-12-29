@@ -1,17 +1,15 @@
+import { shortDate } from "../planning/ui";
 import { useState } from "react";
 import * as api from "../../services/api";
 import { ApiError } from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
 import { Button } from "../../primitives/Button";
+import type { Basis } from "../../types/planning";
+import { BasisTag, basisLabel } from "../planning/BasisTag";
 import type { Fact, MemoryChange, Provenance } from "../../types/assistant";
 
-const PROVENANCE_LABEL: Record<Provenance, string> = {
-  confirmed: "Confirmed by you",
-  user_provided: "You said",
-  retrieved: "Retrieved evidence",
-  calculated: "Calculated",
-  ai_suggestion: "AI suggestion, not verified",
-  assumption: "Assumption, not verified",
+const BASIS: Record<Provenance, Basis> = {
+  confirmed: "user", user_provided: "user", retrieved: "source", calculated: "calculation", ai_suggestion: "suggestion", assumption: "assumption",
 };
 
 const GROUPS: { title: string; hint: string; provenances: Provenance[] }[] = [
@@ -74,7 +72,7 @@ function FactRow({
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="text-forge-2 font-medium capitalize text-forge-text">{humanizeKey(fact.key)}</h3>
         <span className="shrink-0 text-forge-1 text-forge-text-tertiary">
-          {t(PROVENANCE_LABEL[fact.provenance])}
+          <BasisTag basis={BASIS[fact.provenance]} />
           {fact.version > 1 ? ` · v${fact.version}` : ""}
         </span>
       </div>
@@ -172,7 +170,7 @@ function FactRow({
         <ol className="mt-2 space-y-1 border-l border-forge-text/[.12] pl-3 text-forge-1 text-forge-text-tertiary">
           {history.map((h) => (
             <li key={h.id}>
-              v{h.version}: {h.value} ({t(PROVENANCE_LABEL[h.provenance])}, {new Date(h.created_at).toLocaleDateString()})
+              v{h.version}: {h.value} ({t(basisLabel(BASIS[h.provenance]))}, {shortDate(h.created_at)})
               {canWrite && !h.is_current && (
                 <button
                   className="ml-2 underline underline-offset-4 text-forge-text-secondary hover:text-forge-text"

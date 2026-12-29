@@ -427,3 +427,91 @@ def test_two_real_incomes_are_still_added_up(text):
         line("second", "income", 20000, "month"),
     )
     assert money.check(incomes, money.Sources(text))["monthly_income"] == 25000
+
+
+def test_how_many_members_cover_the_costs_reads_the_fee_as_the_price_of_one():
+    text = "Rent is 18000, a coordinator 22000, membership is 400 a month."
+    read = book(
+        line("Rent", "cost", 18000, "month"),
+        line("Coordinator", "cost", 22000, "month"),
+        line("Membership", "income", 400, "month"),
+    )
+    asked = money.Sources(f"{text} How many members to break even?")
+    result = ledger.statement(money._without_guesses(read, asked))
+    assert result["break_even"]["units_per_month"] == 100
+    plain = money._without_guesses(read, money.Sources(f"{text} What is left?"))
+    assert [e.per for e in plain.entries] == ["month"] * 3
+
+
+def test_a_follow_up_keeps_the_figures_of_the_message_before():
+    src = money.Sources(
+        "And if rent goes up to 24000?",
+        ["Rent is 18000, a helper 22000, a pass 400 a month. How many to break even?"],
+    )
+    read = book(
+        line("Rent", "cost", 24000, "month"), line("Pass", "income", 400, "month")
+    )
+    assert any("22,000" in d for d in money._doubts(read, src))
+    assert money._without_guesses(read, src).entries[1].per == "sale"
+    alone = money.Sources("Rent is 24000 and a pass is 400 a month.", src.earlier)
+    assert not any("message before" in d for d in money._doubts(read, alone))
+
+
+def test_what_one_sale_leaves_needs_no_sales_figure():
+    read = book(
+        line("lining", "cost", 85, "sale", 3),
+        line("tailoring", "cost", 450, "sale"),
+        line("dress", "income", 1400, "sale"),
+    )
+    text, headline = ledger.render(ledger.statement(read))
+    assert headline == 695 and "lining ₹255, tailoring ₹450" in text
+    with_rent = book(
+        *(e.model_dump() for e in read.entries), line("rent", "cost", 6950, "month")
+    )
+    assert ledger.statement(with_rent)["break_even"]["units_per_month"] == 10
+
+
+def test_a_cost_given_beside_the_price_of_a_visit_is_paid_for_each_visit():
+    src = money.Sources(
+        "I charge 600 a visit and travel costs me 120. My monthly costs are 24,000. "
+        "How many visits to break even?"
+    )
+    read = book(
+        line("visit", "income", 600, "sale"),
+        line("travel", "cost", 120, "once"),
+        line("running costs", "cost", 24000, "month"),
+        asked="break_even",
+    )
+    result = money.check(money._without_guesses(read, src), src)
+    assert result["break_even"]["units_per_month"] == 50
+    assert any("travel" in n and "each sale" in n for n in result["notes"])
+
+
+def test_two_ways_to_charge_are_compared_and_never_added_together():
+    src = money.Sources(
+        "Compare charging parents 60 a month with charging the school 6,000 a month for "
+        "150 children."
+    )
+    read = book(
+        line("parents", "income", 60, "month", 150),
+        line("school", "income", 6000, "month"),
+        asked="revenue",
+    )
+    text, _ = ledger.render(money.check(read, src))
+    assert "₹3,000 more a month" in text and "₹9,000" in text and "₹6,000" in text
+    assert "15,000" not in text
+
+
+def test_a_fixed_offer_is_better_for_few_jobs_and_a_rate_for_many():
+    src = money.Sources(
+        "A society offers 15,000 a month for unlimited calls, or 450 a call. Which is "
+        "better for me?"
+    )
+    read = book(
+        line("society", "income", 15000, "month"),
+        line("call", "income", 450, "sale"),
+        asked="advice",
+    )
+    text, _ = ledger.render(money.check(read, src))
+    assert "Up to 33 a month, ₹15,000 fixed" in text and "from 34, ₹450" in text
+    assert "limit" in text

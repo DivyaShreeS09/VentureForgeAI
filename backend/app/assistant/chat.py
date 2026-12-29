@@ -10,6 +10,7 @@ run record, summary). Each step is written to the run record as it happens.
 import asyncio
 import json
 import logging
+import re
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import aclosing
@@ -27,6 +28,7 @@ from app.assistant import (
     money,
     orchestrator,
     tools,
+    verdicts,
     whatif,
 )
 from app.assistant.llm import (
@@ -40,7 +42,7 @@ from app.core.config import settings
 from app.models.assistant import MODEL_PROVENANCES, Conversation, Message, Run
 from app.models.startup import Startup
 from app.models.user import User
-from app.services import documents, guidance
+from app.services import blueprint, documents, guidance, planning
 from app.services.auth_service import utcnow
 
 logger = logging.getLogger(__name__)
@@ -156,6 +158,10 @@ def _tokens(text: str) -> int:
     return max(1, len(text) // 4)
 
 
+# "<|channel>thought", "<tool_call|>": control tokens, never part of an answer.
+_MARKERS = re.compile(r"<\|?channel\|?>(?:thought)?|<\|\w+\|?>|<\w+\|>")
+
+
 def system_prompt(preferences: dict) -> str:
     experience = preferences.get("experience", "unspecified")
     length = preferences.get("length", "concise")
@@ -167,13 +173,18 @@ def system_prompt(preferences: dict) -> str:
         "it. A greeting or thanks gets one short friendly sentence. Do not analyse the "
         "venture, give advice or ask a question nobody asked for.\n"
         "- When asked what is saved (budget, location, customers), state it from memory; if "
-        "it is not saved, say in one sentence that they have not told you yet.\n"
+        "it is not saved, say in one sentence that they have not told you yet. Unless asked, "
+        "never list what they have not told you.\n"
         "- Asked what you can do, answer in two sentences: you answer from the saved plan, "
         "calculate costs and break-even, research an area, and draft designs and tasks for "
-        "approval.\n"
+        "approval. Never say this unless asked.\n"
         "- To explain a term or an idea, explain it in plain words; ask for the venture's "
         "numbers only when asked to calculate.\n"
         "- Be honest. Never promise profit, funding or success. Say when you are unsure.\n"
+        "- Never write a claim as proven when nothing proves it, such as a medical, safety "
+        "or certification claim. Offer honest wording instead.\n"
+        "- Asked who the customers are or how to get them, give two or three concrete "
+        "guesses for this venture to test; never answer only that no analysis has run.\n"
         "- Facts the user told you are marked 'you said' or 'confirmed'. Anything marked "
         "assumption or AI suggestion is unverified: say so when you rely on it.\n"
         "- What a tool drafts waits for the user's approval: call it a draft, never say it "
@@ -181,6 +192,8 @@ def system_prompt(preferences: dict) -> str:
         "- Do not invent market prices, rents, competitor names, statistics, web addresses or "
         "organisations. If you do "
         "not have a number, say what the user could check.\n"
+        "- Do not say money is enough, or that something is affordable or possible with it, "
+        "unless its cost is known. Otherwise say the cost is missing and ask for it.\n"
         "- Use the tools for any calculation; do not do arithmetic yourself. Only call a "
         "calculation tool when you have every number it needs from the user or the memory. "
         "Do not work out totals, products or examples with numbers yourself, even "
@@ -276,6 +289,22 @@ def _history(db: Session, conversation: Conversation, budget: int) -> list[dict]
     ]
 
 
+_SCRIPTS = {
+    "Tamil": "\u0b80-\u0bff",
+    "Telugu": "\u0c00-\u0c7f",
+    "Hindi": "\u0900-\u097f",
+}
+
+
+def _script_of(text: str) -> str | None:
+    """The Indian language a message is mostly written in, or None for Latin script."""
+    letters = sum(c.isalpha() for c in text)
+    for language, span in _SCRIPTS.items():
+        if len(re.findall(f"[{span}]", text)) > letters / 2:
+            return language
+    return None
+
+
 def build_messages(
     db: Session,
     conversation: Conversation,
@@ -320,6 +349,13 @@ def build_messages(
         parts.append(
             f"On record in the workspaces (these win over anything said earlier): {records}"
         )
+    if startup and not conversational:
+        parts.append(
+            "Where the saved records stand (worked out by code). When asked what is in the "
+            "way, about gaps, contradictions, locations or what customers said, answer from "
+            "this, with its figures, before anything general:\n"
+            + blueprint.standing(db, conversation.startup_id)
+        )
     if missing:
         # Only the first: offering all of them makes the model ask them all at once.
         key, why = missing[0]
@@ -336,6 +372,12 @@ def build_messages(
     if conversation.summary:
         parts.append("Summary of the earlier conversation:\n" + conversation.summary)
     parts.extend(n for n in notes if n)
+    if language := _script_of(query):
+        parts.append(
+            f"The message is in {language}. Write the whole reply in {language}, in "
+            "short everyday sentences. Answer the question itself with the figure, "
+            "record or next step it asks about; do not only say that a plan exists."
+        )
     messages = [{"role": "system", "content": "\n\n".join(parts)}]
     messages += _history(db, conversation, settings.assistant_history_tokens)
     return messages
@@ -437,13 +479,10 @@ def _numbers_in(value) -> list[str]:
 
 
 def _user_texts(db: Session, conversation: Conversation) -> list[str]:
-    return list(
-        db.scalars(
-            select(Message.content).where(
-                Message.conversation_id == conversation.id, Message.role == "user"
-            )
-        )
+    said = select(Message.content).where(
+        Message.conversation_id == conversation.id, Message.role == "user"
     )
+    return [intent.plain_amounts(text) for text in db.scalars(said)]
 
 
 def _supplied_texts(
@@ -459,6 +498,7 @@ def _supplied_texts(
         if f.provenance not in MODEL_PROVENANCES
     ]
     texts.append(tools.records_line(db, conversation.startup_id))
+    texts.append(blueprint.standing(db, conversation.startup_id))
     earlier = db.scalars(
         select(Message.tool_calls).where(
             Message.conversation_id == conversation.id, Message.role == "assistant"
@@ -613,6 +653,7 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                     turn.text.strip().replace("\n", " ")[:60] or "Conversation"
                 )
                 db.commit()
+        turn = replace(turn, text=intent.plain_amounts(turn.text))
         memory.set_turn_text(db, turn.text)
         recorder = orchestrator.RunRecorder(
             db,
@@ -730,6 +771,7 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                         turn.text,
                         tools.saved_design_names(db, conversation.startup_id),
                     )
+                    plan = orchestrator.answer_only(plan, turn.text)
                 recorder.set_plan(plan)
                 notes_for_model.append(orchestrator.plan_note(plan))
                 yield recorder.step("plan", "done", plan.describe())
@@ -855,8 +897,15 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                 # The figures are labelled, worked out by code and checked for anything left
                 # out, before the model writes a word about them.
                 worked_by, arguments = money.TOOL, {}
-                if whatif.applies(plan.capabilities, turn.text, saved is not None):
-                    worked_by = whatif.TOOL
+                update = saved is not None and whatif.updates_plan(turn.text)
+                if update or whatif.applies(
+                    plan.capabilities, turn.text, saved is not None
+                ):
+                    if update:
+                        worked_by = whatif.UPDATE
+                        plan = replace(plan, tools=[*plan.tools, whatif.UPDATE])
+                    else:
+                        worked_by = whatif.TOOL
                     arguments = await whatif.read(
                         model, turn.text, saved.data["inputs"]
                     )
@@ -874,7 +923,12 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                         [ToolCall(worked_by, arguments)], "", read=True
                     ):
                         yield event
-                    if worked_by == money.TOOL or records[-1]["status"] == "ok":
+                    if awaiting:
+                        edited = records[-1]["summary"]
+                        reply_parts.append(edited)
+                        yield {"type": "token", "text": edited}
+                        final_status = "awaiting_approval"
+                    elif worked_by == money.TOOL or records[-1]["status"] == "ok":
                         statement = records[-1]
                         plan = replace(
                             plan,
@@ -892,6 +946,57 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                     plan = replace(
                         plan, tools=[t for t in plan.tools if t != money.TOOL]
                     )
+                # Whether money is enough, buy or rent, and where to start are decided
+                # by code, so the model cannot guess them.
+                decided = False
+                if refusal := verdicts.claim(turn.text, _script_of(turn.text)):
+                    edited, statement, decided = refusal, None, True
+                    reply_parts[:] = [refusal]
+                    yield {"type": "replace", "text": refusal}
+                elif not edited and not awaiting:
+                    language = _script_of(turn.text)
+                    if saved:
+                        result = planning.finance_view(db, conversation.startup_id)
+                    decision = (
+                        verdicts.rent_or_buy(turn.text, language)
+                        or verdicts.rent_or_buy_saved(
+                            turn.text,
+                            planning.procurement_view(
+                                db, conversation.startup_id
+                            ).result,
+                            language,
+                        )
+                        or verdicts.affordability(
+                            turn.text, result.result if saved else None, language
+                        )
+                    )
+                    edited = (
+                        verdicts.whole(
+                            turn.text,
+                            decision,
+                            "".join(reply_parts),
+                            blueprint.position(
+                                db, db.get(Startup, conversation.startup_id)
+                            )
+                            if decision
+                            else None,
+                            language,
+                        )
+                        # With a saved plan, the next step comes from its records.
+                        or (
+                            None
+                            if saved
+                            or documents.current(
+                                db, conversation.startup_id, "execution"
+                            )
+                            else verdicts.first_step(turn.text, language)
+                        )
+                        or verdicts.break_even((statement or {}).get("data"), language)
+                    )
+                    if edited:
+                        statement, decided = None, True
+                        reply_parts[:] = [edited]
+                        yield {"type": "replace", "text": edited}
                 if plan.capabilities == ["finance"] and orchestrator.only_counts(
                     turn.text
                 ):
@@ -920,6 +1025,12 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                             yield {"type": "token", "text": event.text}
                         elif event.kind == "tool_calls":
                             pending_calls.extend(event.tool_calls)
+                    # Some hosted models leak their own markers into the text; a reply that is
+                    # nothing else is asked for again below.
+                    said = "".join(reply_parts[round_start:])
+                    if (clean := _MARKERS.sub("", said)) != said:
+                        reply_parts[round_start:] = [clean]
+                        yield {"type": "replace", "text": "".join(reply_parts)}
                     if not pending_calls and use_tools:
                         # The small model sometimes writes the call as JSON in its reply.
                         written = orchestrator.text_tool_call(
@@ -1016,7 +1127,7 @@ async def _turn(db: Session, model: ChatModel, turn: TurnInput) -> AsyncIterator
                         "message": "The model gave no answer this time. Please ask again.",
                     }
                 # Validate: money figures in the reply must trace to the user or a tool.
-                if reply:
+                if reply and not decided:
                     texts = _supplied_texts(db, conversation, records)
                     supplied = orchestrator.supplied_numbers(texts)
                     check = partial(orchestrator.untraced_figures, supplied=supplied)

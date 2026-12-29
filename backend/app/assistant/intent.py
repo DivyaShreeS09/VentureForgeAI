@@ -295,3 +295,26 @@ def is_scenario(text: str) -> bool:
         or bool(FRAME.search(text))
         or any(c.is_hypothetical for c in clauses(text))
     )
+
+
+# Amounts as written in Indian scripts: "3 லட்சம்", "५० हज़ार". Endings vary ("లక్షల్లో"), so
+# the whole word after the stem goes with it.
+_UNITS = (
+    (r"(?:இலட்ச|லட்ச|लाख|లక్ష)", "lakh"),
+    (r"(?:கோடி|करोड़|करोड़|కోటి|కోట్ల)", "crore"),
+    (r"(?:ஆயிர|हज़ार|हज़ार|हजार|వేల|వెయ్యి)", "thousand"),
+)
+_SCRIPT_UNITS = [
+    (re.compile(rf"(\d)\s*{stem}[\u0900-\u097f\u0b80-\u0bff\u0c00-\u0c7f]*"), name)
+    for stem, name in _UNITS
+]
+_RUPEE_WORD = re.compile(r"(?:ரூபாய்|ரூ\.?|रुपये|रुपए|रु\.?|రూపాయలు|రూ\.?)\s*(?=\d)")
+_DIGITS = str.maketrans("०१२३४५६७८९௦௧௨௩௪௫௬௭௮௯౦౧౨౩౪౫౬౭౮౯", "0123456789" * 3)
+
+
+def plain_amounts(text: str) -> str:
+    """The text with its amounts written the way the readers of figures know them."""
+    text = _RUPEE_WORD.sub("₹", text.translate(_DIGITS))
+    for pattern, name in _SCRIPT_UNITS:
+        text = pattern.sub(rf"\1 {name}", text)
+    return text

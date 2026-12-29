@@ -48,7 +48,7 @@ describe("RootLayout", () => {
     renderRoot();
     await waitFor(() => screen.getByText("page content"));
     fireEvent.click(screen.getByRole("button", { name: /about the model/i }));
-    expect(await screen.findByText(/model/i, { selector: "h2, h1, p" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: /industry classification model/i })).toBeInTheDocument();
   });
 
   it("has no accessibility violations", async () => {

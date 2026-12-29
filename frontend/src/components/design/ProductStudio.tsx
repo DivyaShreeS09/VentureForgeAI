@@ -6,7 +6,8 @@ import type { Axis, CostSource, Joint, Material, Part, PartShape, Product, Produ
 import { describeError, inputClass, inr, primaryButton, quietButton } from "../planning/ui";
 import { begin, commit, redo, undo, type History } from "./history";
 import { addPart, billCsv, canReparent, duplicatePart, removePart, updatePart } from "./productEdit";
-import { evaluate, overallSize, positions, sizeOf } from "./productMath";
+import { LOOK } from "./productGeometry";
+import { ROUND, TAPERED, evaluate, overallSize, positions, sizeOf } from "./productMath";
 import type { Tool } from "./ProductViewport";
 import { ProductVariants } from "./ProductVariants";
 import { EditorFrame } from "./EditorFrame";
@@ -18,11 +19,12 @@ import { Examples, StudioStart } from "./StudioStart";
 
 const ProductViewport = lazy(() => import("./ProductViewport"));
 
-const SHAPES: PartShape[] = ["box", "cylinder", "sphere", "cone"];
-const MATERIALS: Material[] = ["plastic", "aluminium", "steel", "wood", "rubber", "glass", "fabric", "ceramic"];
+const SHAPES: PartShape[] = ["box", "cylinder", "sphere", "cone", "tray", "ring", "plant"];
+const MATERIALS: Material[] = ["plastic", "aluminium", "steel", "wood", "rubber", "glass", "fabric", "ceramic", "light"];
 const AXES = ["x", "y", "z"];
 const SIDES: Record<Side, string> = { top: "Top", bottom: "Bottom", left: "Left side", right: "Right side", front: "Front", back: "Back", inside: "Inside" };
 const JOINTS: Record<Joint, string> = { unspecified: "not stated", fixed: "fixed", screwed: "screwed", glued: "glued", welded: "welded", hinged: "hinged", sliding: "sliding", press_fit: "press fit" };
+const NEED_STATE = { modelled: "In the model", on_list: "On the purchase list", missing: "Not in the plan yet", to_test: "To be tested" };
 const DIRECTIONS: Record<Axis, string> = { upright: "Upright", left_right: "Lying left to right", front_back: "Lying front to back" };
 const options = (names: Record<string, string>, t: (key: string) => string) => Object.entries(names).map(([id, name]) => <option key={id} value={id}>{t(name)}</option>);
 
@@ -34,6 +36,9 @@ function save(name: string, text: string, type: string) {
   a.click();
   URL.revokeObjectURL(url);
 }
+
+/* These three size the largest single part, which can be smaller than the whole product. */
+const PARAMETER: Record<string, string> = { width: "Widest part", depth: "Deepest part", height: "Tallest part" };
 
 function PartInspector({ part, product, readOnly, onChange }: { part: Part; product: Product; readOnly: boolean; onChange: (c: Partial<Part>) => void }) {
   const { t } = useLanguage();
@@ -50,17 +55,20 @@ function PartInspector({ part, product, readOnly, onChange }: { part: Part; prod
         <label className="text-forge-1 text-forge-text-secondary">{t("Material")}
           <select className={inputClass} value={part.material} disabled={readOnly} onChange={(e) => onChange({ material: e.target.value as Material })}>{MATERIALS.map((m) => <option key={m} value={m}>{t(m)}</option>)}</select>
         </label>
+        <label className="text-forge-1 text-forge-text-secondary">{t("Colour")}
+          <input type="color" className={`${inputClass} p-1`} value={part.color ?? LOOK[part.material].color} disabled={readOnly} onChange={(e) => onChange({ color: e.target.value })} />
+        </label>
       </div>
       <fieldset className="grid grid-cols-3 gap-2">
         <legend className="text-forge-1 text-forge-text-secondary">{t("Size in mm (a number or a formula such as width - 2 * wall)")}</legend>
-        {(part.shape === "cylinder" ? ["top diameter", "bottom diameter", "length"] : ["width", "depth", "height"]).map((label, i) => (
+        {(TAPERED.includes(part.shape) ? ["top diameter", "bottom diameter", "length"] : ["width", "depth", "height"]).map((label, i) => (
           <label key={label} className="text-forge-1 text-forge-text-secondary">{t(label)}
             <input className={`${inputClass} ${bad[i] ? "border-forge-risk" : ""}`} aria-invalid={bad[i]} value={String(part.size[i])} disabled={readOnly}
               onChange={(e) => { const raw = e.target.value.trim(); const size = [...part.size]; size[i] = raw !== "" && /^-?\d+\.?\d*$/.test(raw) ? Number(raw) : e.target.value; onChange({ size }); }} />
           </label>
         ))}
       </fieldset>
-      {(part.shape === "cylinder" || part.shape === "cone") && (
+      {ROUND.includes(part.shape) && (
         <label className="block text-forge-1 text-forge-text-secondary">{t("Direction")}
           <select className={inputClass} value={part.axis} disabled={readOnly} onChange={(e) => onChange({ axis: e.target.value as Axis })}>{options(DIRECTIONS, t)}</select>
         </label>
@@ -153,7 +161,8 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
   const apply = useCallback((next: ProductView) => {
     setView(next);
     setHistory(next.document ? begin(next.document) : null);
-    setPreviewing(false);
+    // With nothing saved yet, the suggestion is the only thing to look at.
+    setPreviewing(!next.saved && next.proposal?.status === "pending");
     setSelected(null);
     setVariantKey(null);
     setVariant(null);
@@ -222,13 +231,14 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
   const exportGlb = async () => {
     const THREE = await import("three");
     const { GLTFExporter } = await import("three/examples/jsm/exporters/GLTFExporter.js");
-    const { LOOK, radians, shapeOf } = await import("./productGeometry");
+    const { LOOK, isSolar, radians, shapeOf, solarCells } = await import("./productGeometry");
     const metres = (v: number) => v / 1000;
     const pos = positions(product!);
     const root = new THREE.Group();
     for (const p of product!.parts) {
       const look = LOOK[p.material];
-      const material = new THREE.MeshStandardMaterial({ ...look, transparent: look.opacity !== undefined });
+      const material = isSolar(p) ? new THREE.MeshStandardMaterial({ map: solarCells(), roughness: 0.25 })
+        : new THREE.MeshStandardMaterial({ ...look, color: p.color ?? look.color, transparent: look.opacity !== undefined });
       const mesh = new THREE.Mesh(shapeOf(p, sizeOf(product!, p).map(metres) as [number, number, number]), material);
       mesh.name = p.name;
       mesh.position.set(...(pos[p.id].map(metres) as [number, number, number]));
@@ -344,9 +354,9 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
                     </>
                   ) : (
                     <>
-                      <p className="text-forge-1 text-forge-text-tertiary">{t("Use these names in size formulas. Changing one resizes every part that uses it.")}</p>
+                      <p className="text-forge-1 text-forge-text-tertiary">{t("These size single parts; changing one resizes every part that shares it. The size of the whole product is shown under the model.")}</p>
                       {Object.entries(product.parameters).map(([name, value]) => (
-                        <label key={name} className="flex items-center justify-between gap-2 text-forge-2">{name} (mm)
+                        <label key={name} className="flex items-center justify-between gap-2 text-forge-2">{PARAMETER[name] ? t(PARAMETER[name]) : name} (mm)
                           <input type="number" min={0.1} className={`${inputClass} max-w-[8rem]`} value={value} disabled={readOnly} onChange={(e) => { const v = Number(e.target.value); if (v > 0) change((p) => ({ ...p, parameters: { ...p.parameters, [name]: v } })); }} />
                         </label>
                       ))}
@@ -355,6 +365,22 @@ export function ProductStudio({ startupId, canWrite, switcher }: { startupId: st
                   )}
                 </div>
               </Fold>
+              {!!view.needs?.length && !variantKey && (
+                <Fold open title={t("What it needs to work")}>
+                  <p className="text-forge-1 text-forge-text-tertiary">{t("The model shows shape and size only. These make it work.")}</p>
+                  <ul className="space-y-3 text-forge-2">
+                    {view.needs.map((n) => (
+                      <li key={n.name}>
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="font-medium">{t(n.name)}</span>
+                          <span className={`shrink-0 text-forge-1 ${n.state === "missing" ? "text-forge-notsure" : "text-forge-text-secondary"}`}>{t(NEED_STATE[n.state])}</span>
+                        </div>
+                        {n.why && <p className="text-forge-1 text-forge-text-tertiary">{t(n.why)}</p>}
+                      </li>
+                    ))}
+                  </ul>
+                </Fold>
+              )}
               <Fold title={t("Bill of materials")}>
                 {bill && (
                   <>

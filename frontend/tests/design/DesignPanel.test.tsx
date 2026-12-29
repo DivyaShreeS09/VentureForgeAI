@@ -8,7 +8,7 @@ import type { DesignView, Scene } from "../../src/types/design";
 
 vi.mock("../../src/services/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/services/api")>()),
-  getDesign: vi.fn(),
+  getDesign: vi.fn(), arrangeDesign: vi.fn(),
   getDesignCatalogue: vi.fn(),
   saveDesign: vi.fn(),
   checkDesign: vi.fn(),
@@ -127,6 +127,17 @@ describe("Design studio", () => {
     await selectTable();
     fireEvent.keyDown(screen.getByTestId("design-view"), { key: "ArrowDown" });
     expect(screen.getByRole("button", { name: "Approve and save" })).toBeDisabled();
+  });
+
+  it("asks the server to arrange the saved room, and not while there are unsaved edits", async () => {
+    mocked.arrangeDesign.mockResolvedValue(view());
+    show();
+    const button = await screen.findByRole("button", { name: "Arrange the room" });
+    fireEvent.click(button);
+    await waitFor(() => expect(mocked.arrangeDesign).toHaveBeenCalledWith("s1"));
+    await selectTable();
+    fireEvent.keyDown(screen.getByTestId("design-view"), { key: "ArrowDown" });
+    expect(screen.getByRole("button", { name: "Arrange the room" })).toBeDisabled();
   });
 
   it("gives viewers a read-only studio", async () => {

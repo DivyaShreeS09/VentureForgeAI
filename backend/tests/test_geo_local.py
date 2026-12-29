@@ -280,3 +280,39 @@ def test_a_trade_is_read_from_a_shops_name_but_not_from_any_name():
 )
 def test_plurals_and_everyday_words_name_the_kind_of_place(said, kind):
     assert categories.suggest_roles(said)["competitors"] == [kind]
+
+
+def _listed(ref: str, name: str, lat: float) -> dict:
+    return {
+        "id": ref,
+        "lat": lat,
+        "lon": 76.98,
+        "tags": {"name": name},
+        "categories": [],
+    }
+
+
+def test_accents_and_an_extra_word_at_the_same_door_are_one_business():
+    pairs = [
+        ("Cafe Coffee Day", "Café Coffee Day"),
+        ("Velan Tea Desk", "Velan Kaappi Tea Desk"),
+    ]
+    for one, other in pairs:
+        both = [_listed("node/1", one, 11.0), _listed("overture/1", other, 11.0002)]
+        assert [p["id"] for p in local.merge_same(both)] == ["node/1"]
+    apart = [
+        _listed("node/1", "Chai Kings", 11.0),
+        _listed("overture/1", "Chai United", 11.0),
+    ]
+    assert len(local.merge_same(apart)) == 2
+
+
+def test_a_tea_company_is_not_a_cafe():
+    hidden = categories.not_a_shop
+    assert hidden("overture/1", "cafe", "Joonktollee Tea and Industries Ltd.")
+    assert hidden("overture/1", "cafe", "Kilkotagiri Tea Estate")
+    assert not hidden("overture/1", "cafe", "Estate Coffee House")
+    assert not hidden(
+        "node/1", "cafe", "The Tea Estate"
+    )  # a person mapped it as a cafe
+    assert not hidden("overture/1", "wholesale", "Ganga Traders")

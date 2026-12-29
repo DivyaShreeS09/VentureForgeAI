@@ -48,6 +48,17 @@ _A_YEAR = re.compile(
     r"\b(?:for|over|after|in) (?:a|1|the first) (?:full )?year\b", re.I
 )
 _ALWAYS_MONTHLY = re.compile(r"\b(?:rent|salar(?:y|ies)|wages?|emi|bills?)\b", re.I)
+_CARRIES_ON = re.compile(
+    r"\s*(?:(?:and|but|so|ok(?:ay)?|then)\b|what (?:if|about)\b|if\b)", re.I
+)
+_HOW_MANY_COVER = re.compile(
+    r"\bhow many\b[^.?!]{0,60}\b(?:break[- ]?even|cover|pay for)\b", re.I
+)
+# "Compare charging parents 60 with charging the school 6000": ways to earn, not two incomes.
+_COMPARES = re.compile(
+    r"\bcompar\w+\b|\bversus\b|\bvs\b|\binstead of\b|\bbetter\b", re.I
+)
+_EACH = re.compile(r"\b(?:each|every|per|an?|one|apiece|to make)\b", re.I)
 _PAID_AHEAD = re.compile(r"\b(?:advance|deposit|first|upfront|months?)\b", re.I)
 # "Rent went up from 18000 to 21000": the first figure no longer holds.
 _REPLACED = re.compile(
@@ -180,10 +191,12 @@ def sources(db: Session, startup_id, text: str, said: list[str]) -> Sources:
             recorded.append((cost["name"], cost["amount"], "saved finance plan"))
         for key in ("price_per_unit", "variable_cost_per_unit", "units_per_month"):
             if inputs.get(key):
-                known.append(f"{key.replace('_', ' ')}: {inputs[key]:g}")
+                known.append(f"{key.replace('_', ' ')}: {inputs[key]:.10g}")
     for fact in memory.current_facts(db, startup_id):
         if fact.provenance in (*MODEL_PROVENANCES, "calculated"):
             continue
+        if fact.quote and fact.quote.casefold() in text.casefold():
+            continue  # saved from this very message: counting it again would double it
         value = digits(fact.value)
         amounts = figures(value)
         if _A_COST.search(fact.key) and len(amounts) == 1 and "%" not in value:
@@ -248,7 +261,7 @@ def _without_guesses(book: ledger.Ledger, src: Sources) -> ledger.Ledger:
         if e.kind == "cost"
         and e.per == "month"
         and e.count
-        and re.search(rf"\b{e.count:g} months?\b", src.text, re.I)
+        and re.search(rf"\b{e.count:.10g} months?\b", src.text, re.I)
         else e.model_copy(update={"kind": "cost"})
         if e.kind == "money_in_hand"
         and _is_paid_out(f"{e.name} {_clause_of(src.text, e.amount)}")
@@ -257,6 +270,23 @@ def _without_guesses(book: ledger.Ledger, src: Sources) -> ledger.Ledger:
         else e
         for e in book.entries
         if not _is_subtotal(e, book, said)
+    ]
+    # "Membership is 400 a month. How many members to break even?" gives the price of one.
+    income = [e for e in entries if e.kind == "income"]
+    if (
+        len(income) == 1
+        and income[0].count is None
+        and income[0].per == "month"
+        and _HOW_MANY_COVER.search(_question_of(src))
+    ):
+        fee = income[0].model_copy(update={"per": "sale"})
+        entries = [fee if e is income[0] else e for e in entries]
+        drop["asked"] = "break_even"
+    entries = [
+        e.model_copy(update={"per": "sale", "count": None})
+        if _is_cost_of_each(e, entries, src)
+        else e
+        for e in entries
     ]
     # Known, but no part of this business's sums.
     outside = [(e, why) for e in entries if (why := _why_outside(e, entries, src.text))]
@@ -267,6 +297,25 @@ def _without_guesses(book: ledger.Ledger, src: Sources) -> ledger.Ledger:
         ]
         entries = [e for e in entries if all(e is not o for o, _ in outside)]
     return book.model_copy(update={**drop, "entries": entries})
+
+
+def _is_cost_of_each(entry: ledger.Entry, entries: list, src: Sources) -> bool:
+    """ "I charge 600 a visit and travel costs me 120; my monthly costs are 24,000": beside a
+    stated monthly cost, a small cost with no period of its own is paid for each sale."""
+    prices = [e.amount for e in entries if e.kind == "income" and e.per == "sale"]
+    return (
+        entry.kind == "cost"
+        and entry.per in ("month", "once")
+        and bool(_HOW_MANY_COVER.search(_question_of(src)))
+        and len(prices) == 1
+        and entry.amount < prices[0]
+        and not _period_given(src.text, entry.amount)
+        and any(
+            e.kind == "cost" and e.per == "month" and _period_given(src.text, e.amount)
+            for e in entries
+            if e is not entry
+        )
+    )
 
 
 def _stated_period(entry: ledger.Entry, text: str) -> str | None:
@@ -352,16 +401,31 @@ def _lost(book: ledger.Ledger, src: Sources) -> list[float]:
     return [f for f in dict.fromkeys(figures(src.text)) if _key(f) not in placed]
 
 
+def _question_of(src: Sources) -> str:
+    """The message, with the one before it when it carries on from there ("And if rent goes
+    up to 24000?")."""
+    if src.earlier and _CARRIES_ON.match(src.text):
+        return f"{src.earlier[-1]}\n{src.text}"
+    return src.text
+
+
 def _doubts(book: ledger.Ledger, src: Sources) -> list[str]:
     """What is worth reading a second time, though it may be right as it is."""
     out = []
+    if (whole := _question_of(src)) != src.text:
+        used = {_key(f) for f in _placed(book)}
+        if left := [f for f in figures(whole) if _key(f) not in used]:
+            out.append(
+                f"The message before also gave {_listed(left)}. Each still counts unless "
+                "this message replaces it: add an entry for every one that does."
+            )
     if book.not_used:
         try:
             missing = ledger.statement(book)["missing"]
         except ledger.Unclear:
             missing = []
         if missing:
-            unused = ", ".join(f"{u.figure:g}" for u in book.not_used)
+            unused = ", ".join(f"{u.figure:.10g}" for u in book.not_used)
             out.append(
                 f"{unused} is in not_used, but this is still missing: {', '.join(missing)}. "
                 "Is it that? How many are sold is the count of the sale's income entry."
@@ -372,7 +436,7 @@ def _doubts(book: ledger.Ledger, src: Sources) -> list[str]:
     )
     if twice := [f for f, n in given.items() if f >= 100 and used[f] < n]:
         out.append(
-            f"{', '.join(f'{f:g}' for f in twice)} appears more than once in the message: "
+            f"{', '.join(f'{f:.10g}' for f in twice)} appears more than once in the message: "
             "is each mention a separate amount?"
         )
     unsold = [
@@ -383,7 +447,7 @@ def _doubts(book: ledger.Ledger, src: Sources) -> list[str]:
     for e in book.entries if unsold else []:
         if e.kind == "income" and e.per in ("day", "week", "month") and not e.count:
             out.append(
-                f"'{unsold[0].name}' has a price but no count: if {e.amount:g} is how many "
+                f"'{unsold[0].name}' has a price but no count: if {e.amount:.10g} is how many "
                 "are sold, it is the count of that entry and not an amount."
             )
     prices = [
@@ -397,7 +461,7 @@ def _doubts(book: ledger.Ledger, src: Sources) -> list[str]:
             if _EVERY["month"].search(_clause_of(src.text, e.amount)):
                 continue
             out.append(
-                f"{e.amount:g} for '{e.name}' is less than one sale: is it the cost of "
+                f"{e.amount:.10g} for '{e.name}' is less than one sale: is it the cost of "
                 "making each one (per sale) rather than a cost a month?"
             )
     for e in book.entries:
@@ -426,7 +490,7 @@ def _buyers_as_money(book: ledger.Ledger, src: Sources) -> list[float]:
     return [
         e.amount
         for e in uncounted
-        if re.search(_NUMBER_OF.format(figure=f"{e.amount:g}"), src.text, re.I)
+        if re.search(_NUMBER_OF.format(figure=f"{e.amount:.10g}"), src.text, re.I)
     ]
 
 
@@ -435,12 +499,12 @@ def problems(book: ledger.Ledger, src: Sources) -> list[str]:
     out = []
     if lost := _lost(book, src):
         out.append(
-            f"These figures are not in your answer: {', '.join(f'{f:g}' for f in lost)}. "
+            f"These figures are not in your answer: {', '.join(f'{f:.10g}' for f in lost)}. "
             "How many are sold is the count of the sale's income entry."
         )
     if buyers := _buyers_as_money(book, src):
         out.append(
-            f"{', '.join(f'{f:g}' for f in buyers)} is how many buy or pay, not money: "
+            f"{', '.join(f'{f:.10g}' for f in buyers)} is how many buy or pay, not money: "
             "remove its entry and write it as the count of the income entry that has the "
             "price."
         )
@@ -467,7 +531,7 @@ def problems(book: ledger.Ledger, src: Sources) -> list[str]:
     }
     if made_up:
         out.append(
-            f"Nobody gave these figures: {', '.join(f'{f:g}' for f in sorted(made_up))}. "
+            f"Nobody gave these figures: {', '.join(f'{f:.10g}' for f in sorted(made_up))}. "
             "Copy figures exactly and never add or multiply them."
         )
     repeated = [
@@ -478,7 +542,7 @@ def problems(book: ledger.Ledger, src: Sources) -> list[str]:
     if repeated:
         out.append(
             f"These amounts are used more often than they were given: "
-            f"{', '.join(f'{f:g}' for f in repeated)}."
+            f"{', '.join(f'{f:.10g}' for f in repeated)}."
         )
     return out
 
@@ -504,11 +568,41 @@ def check(book: ledger.Ledger, src: Sources) -> dict:
     except ledger.Unclear as exc:
         raise ledger.Unclear(f"I haven't given a total. {exc}") from exc
     result["notes"] = _notes(book, src, result)
+    incomes = [e for e in book.entries if e.kind == "income"]
+    if len(incomes) > 1 and _COMPARES.search(src.text):
+        flat = [e for e in incomes if e.per == "month" and e.count is None]
+        each = [e for e in incomes if e.per == "sale" and e.count is None]
+        if len(incomes) == 2 and flat and each:
+            own = [
+                e.amount for e in book.entries if e.kind == "cost" and e.per == "sale"
+            ]
+            result["flat_or_each"] = {
+                "flat": flat[0].amount,
+                "each": each[0].amount,
+                "own_cost": sum(own),
+            }
+            return result
+        rest = [e for e in book.entries if e.kind != "income"]
+        ways = [
+            (e.name, ledger.statement(book.model_copy(update={"entries": [e, *rest]})))
+            for e in incomes
+        ]
+        if all(way["monthly_income"] is not None for _, way in ways):
+            result["options"] = [
+                {
+                    "name": name,
+                    "monthly_income": way["monthly_income"],
+                    "left_a_month": way["left_a_month"] if rest else None,
+                }
+                for name, way in ways
+            ]
+            # Added together they would describe a business nobody proposed.
+            result["left_a_month"] = result["monthly_income"] = None
     return result
 
 
 def _listed(values: list[float]) -> str:
-    texts = [rupees_text(v) if v >= 100 else f"{v:g}" for v in values]
+    texts = [rupees_text(v) if v >= 100 else f"{v:.10g}" for v in values]
     return " and ".join([", ".join(texts[:-1]), texts[-1]] if texts[1:] else texts)
 
 
@@ -560,7 +654,15 @@ def _notes(book: ledger.Ledger, src: Sources, result: dict) -> list[str]:
             f"{'it' if len(once) == 1 else 'them'} every month: "
             f"{_answer_if(book, once, 'month')}"
         )
-    left_out = [f"{u.figure:g} ({u.why})" for u in book.not_used if u.figure >= 10]
+    if each := [
+        e
+        for e in book.entries
+        if e.kind == "cost" and e.per == "sale" and not e.count
+        and not _period_given(src.text, e.amount)
+        and not _EACH.search(_clause_of(src.text, e.amount))
+    ]:  # fmt: skip
+        notes.append(f"I read {_names(each)} as paid for each sale.")
+    left_out = [f"{u.figure:.10g} ({u.why})" for u in book.not_used if u.figure >= 10]
     if left_out:
         notes.append(f"Not part of the sum: {', '.join(left_out)}.")
     used = set(map(_key, _placed(book)))
@@ -810,7 +912,12 @@ def answers_alone(record: dict, capabilities: list[str], text: str) -> bool:
     """Whether the statement is the whole answer: a plain sum in English, or a question back.
     Advice, other languages and other kinds of help need the model's words around it."""
     asked = (record.get("data") or {}).get("asked")
-    return capabilities == ["finance"] and text.isascii() and asked != "advice"
+    decided = "flat_or_each" in (record.get("data") or {})
+    return (
+        capabilities == ["finance"]
+        and text.isascii()
+        and (decided or asked != "advice")
+    )
 
 
 def is_stated(record: dict, reply: str) -> bool:
@@ -875,12 +982,12 @@ async def _read_once(model: ChatModel, src: Sources, prompt: str) -> dict:
     earlier = [
         *[f"- the user said: {t[:400]}" for t in src.earlier if figures(t)][-4:],
         *(
-            f"- {name}: {amount:g} a month ({where})"
+            f"- {name}: {amount:.10g} a month ({where})"
             for name, amount, where in src.recorded
         ),
         *(f"- {k}" for k in src.known),
     ]
-    here = ", ".join(f"{f:g}" for f in figures(src.text)) or "none"
+    here = ", ".join(f"{f:.10g}" for f in figures(src.text)) or "none"
     content = (
         "Given earlier:\n" + "\n".join(earlier) + "\n\n" if earlier else ""
     ) + f"New message: {src.text}\nFigures in it: {here}"
@@ -964,7 +1071,7 @@ async def _with_periods(model: ChatModel, src: Sources, book: dict) -> dict:
         return book
     numbers = [str(n) for n in range(1, len(unsaid) + 1)]
     listed = "\n".join(
-        f"{n}. {e['name']} {e['amount']:g}"
+        f"{n}. {e['name']} {e['amount']:.10g}"
         for n, e in zip(numbers, unsaid, strict=True)
     )
     paid = {"type": "string", "enum": ["monthly", "once"]}

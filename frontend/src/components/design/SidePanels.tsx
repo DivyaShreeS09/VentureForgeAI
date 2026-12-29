@@ -120,7 +120,7 @@ export function Versions({ versions, current, disabled, onRestore }: {
     <ul className="max-h-48 space-y-1 overflow-auto text-forge-2">
       {versions.map((v) => (
         <li key={v.version} className="flex items-center justify-between gap-2">
-          <span>v{v.version} · {v.summary} <span className="text-forge-1 text-forge-text-tertiary">{new Date(v.created_at).toLocaleString()}</span></span>
+          <span>v{v.version} · {v.summary} <span className="text-forge-1 text-forge-text-tertiary">{new Date(v.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span></span>
           {v.version === current ? <span className="text-forge-1 text-forge-text-tertiary">{t("current")}</span>
             : <button type="button" disabled={disabled} className="min-h-[44px] px-2 underline disabled:opacity-50" onClick={() => onRestore(v.version)}>{t("Restore")}</button>}
         </li>
@@ -129,6 +129,8 @@ export function Versions({ versions, current, disabled, onRestore }: {
   );
 }
 
+const GUEST_VENUES = ["cafe", "bakery", "restaurant"];
+const AREAS = [["lounge", "Lounge corner"], ["window_bar", "Window bar"], ["shared_table", "Shared table"], ["greenery", "Plants"]] as const;
 const VENUES = ["office", "retail", "workshop", "clinic", "classroom", "restaurant", "cafe", "bakery", "generic"];
 
 export function AiPanel({ hasScene, busy, readOnly, onText, onBrief }: {
@@ -138,10 +140,11 @@ export function AiPanel({ hasScene, busy, readOnly, onText, onBrief }: {
   const { t } = useLanguage();
   const [text, setText] = useState("");
   const [brief, setBrief] = useState<Brief>({ venue: "office", width_m: 8, depth_m: 6, seats: 8, kitchen: false, min_aisle_m: 0.8 });
+  const [areas, setAreas] = useState<string[]>([]);
   return (
     <div className="space-y-4">
       <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) onText(text.trim()); }} className="space-y-3">
-        {!hasScene && <Examples items={["A 900 square foot shared workspace with 12 desks", "A two-room clinic with a waiting area", "A clothing shop with display racks and a cash desk"]} onPick={setText} />}
+        {!hasScene && <Examples items={["A 1,100 square foot café for 30 with a lounge corner, window bar and plants", "A two-room clinic with a waiting area", "A clothing shop with display racks and a cash desk"]} onPick={setText} />}
         <Field label={hasScene ? t("Ask for a change") : t("Describe the space")} hint={hasScene ? t("For example: move the counter near the entrance.") : t("For example: a 900 square foot workspace with 12 desks and a meeting table.")}>
           <textarea className={inputClass} rows={3} maxLength={hasScene ? 500 : 1000} disabled={readOnly || busy} value={text} onChange={(e) => setText(e.target.value)} />
         </Field>
@@ -152,7 +155,7 @@ export function AiPanel({ hasScene, busy, readOnly, onText, onBrief }: {
       </form>
       <details>
         <summary className="min-h-[44px] cursor-pointer py-3 text-forge-2 text-forge-text">{t("Or fill in the basics")}</summary>
-        <form onSubmit={(e) => { e.preventDefault(); onBrief(brief); }} className="grid grid-cols-2 gap-2">
+        <form onSubmit={(e) => { e.preventDefault(); onBrief({ ...brief, include: GUEST_VENUES.includes(brief.venue) ? areas : [] }); }} className="grid grid-cols-2 gap-2">
           <Field label={t("Kind of space")}>
             <select className={inputClass} disabled={readOnly || busy} value={brief.venue} onChange={(e) => setBrief({ ...brief, venue: e.target.value })}>
               {VENUES.map((v) => <option key={v} value={v}>{t(v)}</option>)}
@@ -162,6 +165,17 @@ export function AiPanel({ hasScene, busy, readOnly, onText, onBrief }: {
           <Field label={t("Width (m)")}><input type="number" min={2} max={40} step={0.5} className={inputClass} disabled={readOnly || busy} value={brief.width_m ?? ""} onChange={(e) => setBrief({ ...brief, width_m: Number(e.target.value) })} /></Field>
           <Field label={t("Depth (m)")}><input type="number" min={2} max={40} step={0.5} className={inputClass} disabled={readOnly || busy} value={brief.depth_m ?? ""} onChange={(e) => setBrief({ ...brief, depth_m: Number(e.target.value) })} /></Field>
           <label className="col-span-2 flex min-h-[44px] items-center gap-2 text-forge-2"><input type="checkbox" disabled={readOnly || busy} checked={brief.kitchen} onChange={(e) => setBrief({ ...brief, kitchen: e.target.checked })} />{t("Food is prepared here")}</label>
+          {GUEST_VENUES.includes(brief.venue) && (
+            <fieldset className="col-span-2 grid grid-cols-2 text-forge-2">
+              <legend className="text-forge-text-secondary">{t("Areas for guests")}</legend>
+              {AREAS.map(([id, label]) => (
+                <label key={id} className="flex min-h-[44px] items-center gap-2">
+                  <input type="checkbox" disabled={readOnly || busy} checked={areas.includes(id)} onChange={(e) => setAreas(e.target.checked ? [...areas, id] : areas.filter((a) => a !== id))} />
+                  {t(label)}
+                </label>
+              ))}
+            </fieldset>
+          )}
           <button type="submit" disabled={readOnly || busy} className={`${quietButton} col-span-2`}>{hasScene ? t("Propose a new layout (keeps your own objects)") : t("Propose a layout")}</button>
         </form>
       </details>
@@ -230,7 +244,7 @@ export function ProcurementUpdate({ startupId, scene, version, canWrite, source 
                 />
                 <span>
                   <strong>{c.item}</strong>:{" "}
-                  {c.action === "add" ? `${t("add")} ×${c.scene_quantity}` : `${t("quantity")} ${c.saved_quantity} → ${c.scene_quantity}`}
+                  {c.action === "remove" ? t("no longer in the design; take it off the list") : c.action === "add" ? `${t("add")} ×${c.scene_quantity}` : c.saved_quantity === c.scene_quantity ? t("its size changed; check that its price still holds") : `${t("quantity")} ${c.saved_quantity} → ${c.scene_quantity}`}
                   {c.unit_price !== null && c.action === "add" && ` · ${inr(c.unit_price)} ${t("each")} (${(c.price_source ?? "").replace("_", " ")})`}
                   {c.missing_price && c.action === "add" && <span className="text-forge-notsure"> · {c.conflicting_prices ? t("prices differ between objects; none proposed") : t("no price yet")}</span>}
                 </span>

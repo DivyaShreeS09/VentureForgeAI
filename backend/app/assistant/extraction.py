@@ -44,6 +44,12 @@ _BUDGET_WORDS = re.compile(
 # Money held by whoever the venture belongs to: "I have", "the lab has", "was granted".
 _HELD = r"(?:have|has|had|got|(?:been|was|were) (?:given|granted|allotted|awarded)|received|raised)"
 _HAVE_WORDS = re.compile(rf"\b{_HELD}\b|available", re.I)
+_RUNNING_COSTS = re.compile(r"\b(?:costs?|expenses?|overheads?|bills?)\b", re.I)
+# "My cost per shop is 40 a month" is the cost of one customer, not of the whole month.
+_COST_OF_EACH = re.compile(
+    r"\bcosts?\b[^.]{0,20}\b(?:per|each|every|for one)\s+(?!month|year|week|day)[a-z]",
+    re.I,
+)
 _RENT = re.compile(r"\b(?:rent|lease|kiraya|vaadagai|vadagai)", re.I)
 _WAGES = re.compile(
     r"\b(?:helper|staff|salar(?:y|ies)|wages?|worker|cook|assistant|employee|driver)s?\b",
@@ -412,6 +418,16 @@ def apply(
             key = memory.normalize_key(item.key)
             if key == "rent_inr" and _WAGES.search(quote) and not _RENT.search(quote):
                 key = "wages_inr"  # "a helper gets 12000" has been filed as rent
+            elif key in ("rent_inr", "monthly_costs_inr") and _COST_OF_EACH.search(
+                quote
+            ):
+                key = "cost_per_sale_inr"
+            elif (
+                key == "rent_inr"
+                and _RUNNING_COSTS.search(quote)
+                and not _RENT.search(quote)
+            ):
+                key = "monthly_costs_inr"  # nor are "my monthly costs"
             elif (
                 key == "rent_inr"
                 and _BUYER_PAYS.search(quote)

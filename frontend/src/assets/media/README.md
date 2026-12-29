@@ -54,9 +54,9 @@ show light trails.
 ## Made from the application
 
 `preview-*-dark.webp` and `preview-*-light.webp` (1536x960) are screenshots of this application
-with demonstration ventures, shown on the landing page by `Preview`:
-the part that matters first, the whole screen when pressed. Each shows a different kind of
-business: `location` (clothing retailer), `space` (shared workspace), `product` (smart desk lamp),
-`software` (SaaS scheduling), `finance` (technology startup), `procurement` (manufacturer), `launch`
-(digital service) and `discovery`. Take them again when those screens change; do not
-replace them with generated pictures.
+with three fictional ventures, shown on the landing page by `Preview`: the part that matters first,
+the whole screen when pressed. Canopy Garden Café (`location`, `space`, `procurement`, `launch`),
+Suryaseat Solar Charging Bench (`product`), CareQueue Clinic Scheduling (`finance`, `software`) and an
+empty `discovery`. The café has one design, one list of things to buy
+and one finance plan, and they agree. Take them again when those screens change; do not replace
+them with generated pictures.

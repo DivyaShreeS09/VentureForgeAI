@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import * as api from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
-import type { CollectionName, ExecutionDoc, ExecutionView, Row } from "../../types/execution";
+import type { Position } from "../../types/planning";
+import type { ExecutionDoc, ExecutionView, Row } from "../../types/execution";
 import { describeError, downloadText, inputClass, inr, primaryButton, quietButton, toCsv } from "../planning/ui";
 import { Loading, Panel } from "../../primitives/Workspace";
 import { ProposalBanner } from "../design/ProposalBanner";
@@ -9,9 +10,14 @@ import { IssueList, Versions } from "../design/SidePanels";
 import { ExecutionOverview } from "./ExecutionOverview";
 import { ExecutionTimeline } from "./ExecutionTimeline";
 import { TaskBoard } from "./TaskBoard";
+import { Roadmap, stagesOf } from "../planning/Roadmap";
 import { useGuide } from "../../hooks/useGuide";
-import { PITCH, SECTIONS, blank, pitchMarkdown, removeRow, setCell } from "./executionEdit";
+import { Records } from "./Records";
+import { GROUPS, PITCH, blank, pitchMarkdown } from "./executionEdit";
 
+
+/** The title behind an id, for people reading the exported file. */
+const named = (rows: Row[], id: Row[string]) => String(rows.find((r) => r.id === id)?.title ?? "");
 
 /** Tasks, milestones, risks, actual results, experiments, legal pointers and the pitch of one
  * venture. Edits stay in the browser until saved; suggestions wait for approval. */
@@ -19,7 +25,7 @@ export function ExecutionPanel({ startupId, canWrite }: { startupId: string; can
   const { t } = useLanguage();
   const [view, setView] = useState<ExecutionView | null>(null);
   const [draft, setDraft] = useState<ExecutionDoc | null>(null);
-  const [open, setOpen] = useState<CollectionName | "pitch">("tasks");
+  const [open, setOpen] = useState("plan");
   const [previewing, setPreviewing] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +41,14 @@ export function ExecutionPanel({ startupId, canWrite }: { startupId: string; can
   useEffect(() => void load(), [load]);
   // A first plan starts from what the founder said they want; they can reword it before sending.
   const answers = useGuide(startupId)?.answers;
-  const unplanned = view !== null && !view.document;
+  // A recorded test result makes a document, but not yet a plan.
+  const unplanned = view !== null && !view.document?.tasks.length && !view.document?.milestones.length;
+  const [next, setNext] = useState<Position["next"] | null>(null);
+  useEffect(() => {
+    let current = true;
+    if (unplanned) api.getCheckup(startupId).then(({ position }) => current && setNext(position?.next ?? null), () => undefined);
+    return () => { current = false; };
+  }, [startupId, unplanned]);
   useEffect(() => {
     if (!unplanned || !answers) return;
     const goals = answers.filter((a) => ["Priorities", "Aim", "Stage"].includes(a.topic) && a.value).map((a) => `${a.topic}: ${a.value}`);
@@ -61,12 +74,12 @@ export function ExecutionPanel({ startupId, canWrite }: { startupId: string; can
   const doc = previewing && proposal ? proposal.document : draft;
   const readOnly = !canWrite || previewing;
   const ask = () => run(async () => {
-    await (view.document ? api.editExecution(startupId, text) : api.startExecution(startupId, text));
+    await (unplanned ? api.startExecution(startupId, text) : api.editExecution(startupId, text));
     setText("");
     await load();
   });
   const save = () => run(async () => {
-    apply(await api.saveExecution(startupId, draft!, "Edited in the Execution page"));
+    apply(await api.saveExecution(startupId, draft!, "Edited in the launch plan"));
     setNotice(t("Saved."));
   });
   const edit = (f: (d: ExecutionDoc) => ExecutionDoc) => !readOnly && setDraft((d) => (d ? f(d) : d));
@@ -83,41 +96,36 @@ export function ExecutionPanel({ startupId, canWrite }: { startupId: string; can
       {canWrite && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="min-w-[16rem] grow text-forge-1 text-forge-text-secondary">
-            {view.document ? t("Ask for a change (for example: add a task to sign the lease by 2027-01-31)") : t("Describe your goals to draft a first plan, or start blank")}
+            {!unplanned ? t("Ask for a change (for example: add a task to sign the lease by 2027-01-31)") : t("Describe your goals to draft a first plan, or start blank")}
             <input className={inputClass} value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} />
           </label>
           <button type="button" className={quietButton} disabled={busy || text.trim().length < 3} onClick={ask}>{busy ? t("Working…") : t("Suggest")}</button>
           {!view.document && <button type="button" className={quietButton} disabled={busy} onClick={() => run(async () => apply(await api.saveExecution(startupId, blank(), "Blank plan")))}>{t("Start blank")}</button>}
         </div>
       )}
+      {unplanned && next && !draft?.tasks.length && !previewing && (
+        <Panel title={t("Start with one task")}>
+          <p className="font-semibold text-forge-text">{t(next.title)}</p>
+          <p className="mt-1 text-forge-2 text-forge-text-secondary">{t(next.why)}</p>
+          {canWrite && (
+            <button type="button" className={`${primaryButton} mt-3`} onClick={() => setDraft((d) => {
+              const plan = d ?? blank();
+              return { ...plan, tasks: [{ ...blank("tasks", plan), title: next.title, detail: next.done_when }] };
+            })}>{t("Add it to the plan")}</button>
+          )}
+        </Panel>
+      )}
       {!doc ? (
-        <p className="text-forge-2 text-forge-text-secondary">{t("No execution plan yet.")}</p>
+        <p className="text-forge-2 text-forge-text-secondary">{t("No launch plan yet. Describe your goals above, and a first plan is drafted for you to review.")}</p>
       ) : (
         <>
-          {s && !dirty && !previewing && <ExecutionOverview doc={doc} summary={s} />}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-            <span role="status" className="text-forge-1 text-forge-text-tertiary">{previewing ? t("Previewing a suggestion") : dirty ? t("Unsaved changes") : view.saved ? `${t("Saved")} · v${view.saved.version}` : ""}</span>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className={quietButton} onClick={() => downloadText("launch-plan.csv", toCsv([
-                ["Type", "Id", "Title", "Status", "Priority", "Due", "Assignee", "Milestone", "Depends on"],
-                ...doc.milestones.map((m) => ["milestone", m.id, m.title, "", "", m.due, "", "", ""]),
-                ...doc.tasks.map((x) => ["task", x.id, x.title, x.status, x.priority, x.due, x.assignee, x.milestone, x.depends_on]),
-              ]), "text/csv")}>{t("Export roadmap (CSV)")}</button>
-              {canWrite && <button type="button" className={primaryButton} disabled={busy || previewing || !dirty} onClick={save}>{t("Save")}</button>}
-            </div>
-          </div>
-          <div role="tablist" aria-label={t("Execution sections")} className="flex gap-x-1 overflow-x-auto border-b border-forge-text/[.14]">
-            {([...Object.keys(SECTIONS), "pitch"] as (CollectionName | "pitch")[]).map((k) => {
-              const title = t(k === "pitch" ? "Pitch" : SECTIONS[k].title);
-              const count = k === "pitch" ? 0 : doc[k].length;
-              return (
-                <button key={k} type="button" role="tab" aria-selected={open === k} aria-label={k === "pitch" ? title : `${title} (${count})`} onClick={() => setOpen(k)}
-                  className={`flex min-h-[44px] shrink-0 items-center gap-1.5 border-b-2 px-3 text-forge-1 ${open === k ? "border-forge-accent font-semibold text-forge-text" : "border-transparent text-forge-text-secondary hover:text-forge-text"}`}>
-                  {title}
-                  {count > 0 && <span className="rounded-full bg-forge-text/[.1] px-1.5 tabular-nums">{count}</span>}
-                </button>
-              );
-            })}
+          <div role="tablist" aria-label={t("Launch plan sections")} className="flex gap-x-1 overflow-x-auto border-b border-forge-text/[.14]">
+            {GROUPS.map((g) => (
+              <button key={g.id} type="button" role="tab" aria-selected={open === g.id} onClick={() => setOpen(g.id)}
+                className={`min-h-[44px] shrink-0 border-b-2 px-3 text-forge-2 ${open === g.id ? "border-forge-accent font-semibold text-forge-text" : "border-transparent text-forge-text-secondary hover:text-forge-text"}`}>
+                {t(g.title)}
+              </button>
+            ))}
           </div>
 
           {open === "pitch" ? (
@@ -130,34 +138,25 @@ export function ExecutionPanel({ startupId, canWrite }: { startupId: string; can
               ))}
               <button type="button" className={quietButton} onClick={() => downloadText("pitch.md", pitchMarkdown(doc.pitch), "text/markdown")}>{t("Export as Markdown")}</button>
             </section>
-          ) : (
-            <section aria-label={t(SECTIONS[open].title)} className="space-y-2">
-              {open === "tasks" && <TaskBoard tasks={doc.tasks} readOnly={readOnly} onMove={(i, status) => edit((d) => setCell(d, "tasks", i, "status", status))} />}
-              {SECTIONS[open].hint && <p className="text-forge-1 text-forge-text-tertiary">{t(SECTIONS[open].hint!)}</p>}
-              {doc[open].map((row: Row, i: number) => (
-                <fieldset key={String(row.id)} className="grid gap-3 rounded-forge-md metal-panel p-4 sm:grid-cols-2 lg:grid-cols-3">
-                  <legend className="px-1 text-forge-1 text-forge-text-tertiary">{String(row.id)}</legend>
-                  {SECTIONS[open].fields.map((f) => (
-                    <label key={f.key} className={`text-forge-1 text-forge-text-secondary ${f.wide ? "sm:col-span-2 lg:col-span-3" : ""}`}>{t(f.label)}
-                      {f.options ? (
-                        <select className={inputClass} disabled={readOnly} value={String(row[f.key] ?? "")} onChange={(e) => edit((d) => setCell(d, open, i, f.key, e.target.value, f.kind))}>
-                          {f.options.map((o) => <option key={o} value={o}>{t(o || "—")}</option>)}
-                        </select>
-                      ) : (
-                        <input className={inputClass} readOnly={readOnly} type={f.kind === "number" ? "number" : f.kind === "date" ? "date" : "text"} value={row[f.key] === null || row[f.key] === undefined ? "" : Array.isArray(row[f.key]) ? (row[f.key] as string[]).join(", ") : String(row[f.key])}
-                          onChange={(e) => edit((d) => setCell(d, open, i, f.key, e.target.value, f.kind))} />
-                      )}
-                    </label>
-                  ))}
-                  {!readOnly && <button type="button" className={quietButton} onClick={() => edit((d) => removeRow(d, open, i))}>{t("Remove")}</button>}
-                </fieldset>
-              ))}
-              {!readOnly && <button type="button" className={quietButton} onClick={() => edit((d) => ({ ...d, [open]: [...d[open], blank(open, d)] }))}>{t("Add")} {t(SECTIONS[open].single)}</button>}
-            </section>
-          )}
-          {s && !dirty && !previewing && (
-            <section aria-label={t("Actual and planned")} className="space-y-4">
+          ) : open === "plan" ? (
+            <div className="space-y-6">
+              {/* The counts describe the saved plan, so they hold still while a draft is being edited. */}
+              {s && view.document && !unplanned && !previewing && <ExecutionOverview doc={view.document} summary={s} />}
+              <TaskBoard doc={doc} readOnly={readOnly} edit={edit} />
+              {doc.milestones.length > 0 && <Panel title={t("Roadmap")}><Roadmap stages={stagesOf(doc)} /></Panel>}
               <ExecutionTimeline doc={doc} />
+              <details>
+                <summary className="min-h-[44px] cursor-pointer py-3 text-forge-2 text-forge-text">{t("Add or change milestones")}</summary>
+                <Records doc={doc} name="milestones" readOnly={readOnly} edit={edit} />
+              </details>
+              <IssueList issues={previewing || dirty ? [] : view.issues} none={previewing || dirty ? "The plan is checked again when you save." : "No problems found in the plan."} />
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {GROUPS.find((g) => g.id === open)!.holds.map((name) => <Records key={name} doc={doc} name={name} readOnly={readOnly} edit={edit} />)}
+            </div>
+          )}
+          {open === "results" && s && !dirty && !previewing && (
               <Panel title={t("Actual results against your finance plan")}>
                 {s.variance.length ? (
                   <div className="overflow-x-auto">
@@ -177,12 +176,24 @@ export function ExecutionPanel({ startupId, canWrite }: { startupId: string; can
                     </table>
                   </div>
                 ) : <p className="text-forge-2 text-forge-text-tertiary">{t("Add actual months above to compare them with your saved finance plan.")}</p>}
-                <p className="mt-2 text-forge-1 text-forge-text-tertiary">{t("Risk order is likelihood times impact as you rated them, not a probability. Actuals are entered by you.")}</p>
+                <p className="mt-2 text-forge-1 text-forge-text-tertiary">{t("Actual results are entered by you; planned figures come from your saved finance plan.")}</p>
               </Panel>
-            </section>
           )}
-          <IssueList issues={previewing && proposal ? [] : view.issues} none="No problems found in the plan." />
-          <Versions versions={view.versions} current={view.saved?.version ?? 0} disabled={!canWrite || busy || dirty} onRestore={(v) => run(async () => apply(await api.restoreExecution(startupId, v)))} />
+          <div className={`flex flex-wrap items-center justify-between gap-2 ${dirty ? "sticky bottom-20 z-10 rounded-forge-md metal-panel px-4 py-2 shadow-forge-1 lg:bottom-4" : ""}`}>
+            <span role="status" className="text-forge-1 text-forge-text-tertiary">{previewing ? t("Previewing a suggestion") : dirty ? t("Unsaved changes") : view.saved ? `${t("Saved")} · v${view.saved.version}` : ""}</span>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={quietButton} onClick={() => downloadText("launch-plan.csv", toCsv([
+                ["Type", "Title", "Status", "Priority", "Due", "Assignee", "Milestone", "Must be finished first"],
+                ...doc.milestones.map((m) => ["milestone", m.title, "", "", m.due, "", "", ""]),
+                ...doc.tasks.map((x) => ["task", x.title, x.status, x.priority, x.due, x.assignee, named(doc.milestones, x.milestone), ((x.depends_on as string[] | null) ?? []).map((d) => named(doc.tasks, d)).join("; ")]),
+              ]), "text/csv")}>{t("Export roadmap (CSV)")}</button>
+              {canWrite && <button type="button" className={primaryButton} disabled={busy || previewing || !dirty} onClick={save}>{t("Save")}</button>}
+            </div>
+          </div>
+          <details>
+            <summary className="min-h-[44px] cursor-pointer py-3 text-forge-2 text-forge-text">{t("Saved versions")}</summary>
+            <Versions versions={view.versions} current={view.saved?.version ?? 0} disabled={!canWrite || busy || dirty} onRestore={(v) => run(async () => apply(await api.restoreExecution(startupId, v)))} />
+          </details>
         </>
       )}
     </div>

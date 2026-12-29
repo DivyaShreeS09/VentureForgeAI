@@ -130,6 +130,30 @@ def _sale_of(cost: Entry, priced: list[Entry]) -> Entry:
     return found[0]
 
 
+def _for_one(cost: Entry, priced: list[Entry]) -> bool:
+    """Whether a cost's count is what one sale uses ("3 metres of lining"), not how many
+    are sold: nobody has said how many are sold."""
+    return (
+        cost.count_per is None
+        and len(priced) == 1
+        and priced[0].per == "sale"
+        and priced[0].count is None
+    )
+
+
+def _one_sale(ledger: Ledger, priced: list[Entry], share: float) -> dict | None:
+    """What one sale leaves, when only its price and its own costs were given."""
+    costs = [e for e in ledger.entries if e.kind == "cost"]
+    each = [e for e in costs if e.per == "sale" and _for_one(e, priced)]
+    if not each or any(e.per not in ("sale", "percent_of_income") for e in costs):
+        return None
+    price = priced[0].amount
+    less = [(e.name, e.amount * (e.count or 1)) for e in each]
+    if share:
+        less.append(("fees", price * share))
+    return {"price": price, "less": less, "left": price - sum(a for _, a in less)}
+
+
 def _number(value: float) -> str:
     return f"{value:,.0f}" if value == int(value) else f"{value:,.1f}"
 
@@ -183,7 +207,7 @@ def statement(ledger: Ledger) -> dict:
         if e.per == "percent_of_income":
             if e.kind != "cost":
                 raise Unclear(
-                    f"I can't tell what {e.amount:g}% of income ({e.name}) is."
+                    f"I can't tell what {e.amount:.10g}% of income ({e.name}) is."
                 )
             share += e.amount / 100
         elif e.kind == "money_in_hand" or e.per == "once":
@@ -196,6 +220,8 @@ def statement(ledger: Ledger) -> dict:
                 line(e, "month", e.amount * factor, _working(e, None))
         elif e.per == "sale":
             source = e if e.kind == "income" or e.count else None
+            if e.kind == "cost" and _for_one(e, priced):
+                source = None
             if source is None:
                 if not priced:
                     need("the selling price and sales a month")
@@ -235,7 +261,7 @@ def statement(ledger: Ledger) -> dict:
     if share:
         for e in ledger.entries:
             if e.per == "percent_of_income":
-                line(e, "month", income * e.amount / 100, f"{e.amount:g}% of income")
+                line(e, "month", income * e.amount / 100, f"{e.amount:.10g}% of income")
         costs += income * share
         costs_known = costs_known and income_known
 
@@ -262,6 +288,7 @@ def statement(ledger: Ledger) -> dict:
     if has_income and income_known and costs_known:
         left = round(income - costs, 2)
     result["left_a_month"] = left
+    result["one_sale"] = _one_sale(ledger, priced, share)
     result["break_even"] = _break_even(ledger, priced, share, 0)
     target = next((e for e in ledger.entries if e.kind == "target_profit"), None)
     if target:
@@ -303,7 +330,7 @@ def _break_even(
         if e.kind != "cost" or e.per in ("once", "percent_of_income"):
             continue
         if e.per == "sale":
-            each += e.amount
+            each += e.amount * (e.count or 1 if _for_one(e, priced) else 1)
             continue
         factor = 1 if _counts_days(ledger, e) else _a_month(ledger, e.per)
         if factor is None:
@@ -348,6 +375,7 @@ def _plan_inputs(
         ),
         other_variable_share=min(share, 0.9),
         opening_cash=result["money_in_hand"] or 0,
+        opening_cash_confirmed=result["money_in_hand"] is not None,
     )
 
 
@@ -400,6 +428,14 @@ def _sentences(r: dict) -> dict[str, tuple[str, float | None]]:
             if rest >= 0
             else f"You are {_money(-rest)} short.",
             abs(rest),
+        )
+    if (one := r.get("one_sale")) and "left_over" not in say:
+        listed = ", ".join(f"{name} {_money(amount)}" for name, amount in one["less"])
+        say["left_over"] = (
+            f"You {'keep' if one['left'] >= 0 else 'lose'} {_money(abs(one['left']))} on "
+            f"each sale: {_money(one['price'])} less {listed}. Rent, wages and other "
+            "monthly costs still come out of that.",
+            abs(one["left"]),
         )
     if r["monthly_income"] is not None:
         income = over["income"] if over else r["monthly_income"]
@@ -498,8 +534,61 @@ _ANY = (
 )
 
 
+def _flat_or_each(flat: float, each: float, own_cost: float) -> str:
+    """A fixed monthly sum against a rate for each job, for the person being paid. What a job
+    costs them is the same either way, so only the two payments decide where they meet."""
+    even = math.floor(flat / each + 1e-9)
+    cost = (
+        f"Each job also costs you {_money(own_cost)} either way: above "
+        f"{math.floor(flat / own_cost + 1e-9)} jobs the fixed sum no longer covers them."
+        if own_cost
+        else "Your own cost for each job is not in this: the fixed sum loses money once "
+        "the jobs cost you more than it pays."
+    )
+    return (
+        f"It depends on how many jobs there will be. Up to {even:,} a month, "
+        f"{_money(flat)} fixed pays you at least as much; from {even + 1:,}, "
+        f"{_money(each)} a job pays you more.\n\n"
+        f"- {_money(flat)} ÷ {_money(each)} = {flat / each:.1f} jobs a month\n\n{cost}\n\n"
+        "Ask how many jobs there were in each of the last three months. If you take the "
+        "fixed sum, agree a limit, with a rate for each job above it."
+    )
+
+
+def _compared(options: list, lines: list, notes: list) -> tuple[str, float]:
+    """Ways to earn beside each other, the higher first."""
+    ranked = sorted(options, key=lambda o: o["monthly_income"], reverse=True)
+    best, other = ranked[:2]
+    ahead = best["monthly_income"] - other["monthly_income"]
+    working = {x["name"]: x["working"] for x in lines if x["kind"] == "income"}
+    each = "\n".join(
+        f"- {o['name'][:1].upper()}{o['name'][1:]}: {_money(o['monthly_income'])} a month"
+        f" ({working[o['name']]})"
+        + (
+            f", which leaves {_money(o['left_a_month'])} after the costs you gave"
+            if o["left_a_month"] is not None
+            else ""
+        )
+        for o in ranked
+    )
+    lead = (
+        f"On these figures “{best['name']}” brings in {_money(ahead)} more a month."
+        if ahead
+        else "On these figures both bring in the same."
+    )
+    caution = (
+        "This holds only if everyone counted pays. Ask a few of each to pay before you "
+        "choose: how many agree, and how much work collecting is, can reverse it."
+    )
+    return "\n\n".join([lead, each, caution, *notes]), best["monthly_income"]
+
+
 def render(r: dict) -> tuple[str, float | None]:
     """The result in words, the answer to what was asked first, and the figure it rests on."""
+    if offer := r.get("flat_or_each"):
+        return _flat_or_each(**offer), offer["flat"]
+    if options := r.get("options"):
+        return _compared(options, r["lines"], r["notes"])
     say = _sentences(r)
     asked = r["asked"]
     if asked == "enough_money" and not r["money_in_hand"]:
@@ -532,7 +621,11 @@ def render(r: dict) -> tuple[str, float | None]:
         )
     if plan := r.get("plan"):
         out.append(financial_model.summarize(plan))
-    elif needs or r["missing"]:
-        out.append(f"To go further I need: {', '.join(needs or r['missing'])}.")
+    elif needs:
+        out.append(f"To go further I need: {', '.join(needs)}.")
+    elif r["missing"]:  # the question is answered; these would only add to it
+        out.append(
+            f"I can also work out more if you tell me: {', '.join(r['missing'])}."
+        )
     out += r.get("notes") or []
     return "\n\n".join(out), headline

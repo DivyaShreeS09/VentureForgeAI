@@ -39,7 +39,7 @@ class NarrativeContext(BaseModel):
     state_region: str | None = None
     city: str | None = None
     location_context: str | None = None
-    budget_amount: float | None = None
+    budget: str | None = None
     stage: str | None = None
     customer_context: str | None = None
     top_risk: str | None = None
@@ -135,7 +135,7 @@ class CompetitorPossibilitiesContext(BaseModel):
     state_region: str | None = None
     city: str | None = None
     location_context: str | None = None
-    budget_amount: float | None = None
+    budget: str | None = None
     stage: str | None = None
 
 
@@ -259,7 +259,7 @@ class MentorContext(BaseModel):
     state_region: str | None = None
     city: str | None = None
     location_context: str | None = None
-    budget_amount: float | None = None
+    budget: str | None = None
     stage: str | None = None
     success_predictor_signal: str | None = None
     strategic_question: str | None = None
@@ -396,7 +396,7 @@ class IdeaExpansionContext(BaseModel):
     state_region: str | None = None
     city: str | None = None
     location_context: str | None = None
-    budget_amount: float | None = None
+    budget: str | None = None
     stage: str | None = None
     founder_priority_label: str | None = None
 
@@ -500,7 +500,7 @@ class StrategicOpportunityContext(BaseModel):
     state_region: str | None = None
     city: str | None = None
     location_context: str | None = None
-    budget_amount: float | None = None
+    budget: str | None = None
     stage: str | None = None
     founder_priority_label: str | None = None
 
@@ -586,7 +586,7 @@ class VentureProfileContext(BaseModel):
     country: str = "India"
     currency: str = "INR"
     location_context: str | None = None
-    budget_amount: float | None = None
+    budget: str | None = None
     stage: str | None = None
     customer_context: str | None = None
     founder_priority_label: str | None = None
@@ -632,7 +632,14 @@ class GeneratedVentureProfile(BaseModel):
     personalized_first_action: str = Field(
         default="", max_length=MAX_VENTURE_PROFILE_TEXT_LENGTH
     )
+    reasons: list[str] = Field(default_factory=list)
     procurement_items: list[str] = Field(default_factory=list)
+
+    @field_validator("reasons", mode="before")
+    @classmethod
+    def _clean_reasons(cls, value: object) -> list[str]:
+        items = value if isinstance(value, list) else []
+        return [x.strip()[:300] for x in items if isinstance(x, str) and x.strip()][:3]
 
     @field_validator(
         "executive_abstract",

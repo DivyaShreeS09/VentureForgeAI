@@ -1,6 +1,6 @@
 # Project state
 
-What is implemented, how it was checked and what is still open. Last updated: 2026-12-25. The application is not declared production-ready; see [SECURITY.md](SECURITY.md). Decisions and fixed defects are in the [engineering record](CLEANUP_REPORT.md).
+What is implemented, how it was checked and what is still open. Last updated: 2026-12-29. The application is not declared production-ready; see [SECURITY.md](SECURITY.md). Decisions and fixed defects are in the [engineering record](CLEANUP_REPORT.md).
 
 **Statuses:** Verified (run evidence named), Implemented but unverified, Partial, Blocked, Intentionally removed. "Browser" means installed Chrome against the real backend, PostgreSQL and, where a model is involved, Ollama `qwen3:8b`. "API tests" use a scripted model. The browser journeys are in `frontend/e2e/`.
 
@@ -48,7 +48,7 @@ Files: `backend/app/assistant/orchestrator.py`, `tools.py`, `chat.py`.
 | Strategy | Reads the saved idea analysis and drafts a strategy (customer, offer, differentiation, channels, experiments; guesses marked as assumptions; existing pitch text kept) as an approvable proposal | Unit tests; real model, 2026-12-18: a study cafe and a habit app produced approvable drafts | Model sometimes needs a retry; unseen-scenario coverage is small (two software and research cases checked by hand) | Verified (narrow) |
 | Research | Area evidence, publication search | API tests; the assistant searched the map with the hosted model | Publication search through the assistant was not seen with the real model | Verified (narrow) |
 | Design | Read, draft and edit a layout | Browser `design-flow` | Model choice and wording affect drafts | Verified |
-| Finance | Saved plans, break-even, revenue range, plan finances | Browser; live check 16/16 | | Verified |
+| Finance | Saved plans, break-even, revenue range, plan finances, a finance change saved only on approval | Browser; live check 16/16 | | Verified |
 | Network | Requests overview, matches | Browser `network-flow` | | Verified |
 | Execution | Overview, drafted changes | Browser `network-flow`, journey A4 | | Verified |
 
@@ -67,7 +67,10 @@ Files: `backend/app/assistant/orchestrator.py`, `tools.py`, `chat.py`.
 
 | Requirement | Files | Evidence | Limitation | Status |
 | --- | --- | --- | --- | --- |
-| Idea analysis, plan, risks, growth, PDF report | `analysis/` | API and ML tests; browser tour | Rules and templates; not validated on outcomes | Verified |
+| Idea analysis, plan, risks, growth | `analysis/` | API and ML tests; browser tour | Rules and templates; not validated on outcomes | Verified |
+| Venture Blueprint: one document built from the saved records, with the basis of each statement, editable introduction, versions, print to PDF and text export | `services/blueprint.py`, `components/planning/Blueprint.tsx` | `test_blueprint.py`; browser; printed page viewed | Sentences written by the server are in English | Verified |
+| Records that disagree are pointed out (a cost entered twice, a design and its purchase list, a budget told to the assistant) | `services/blueprint.py` | `test_blueprint.py` | Only these kinds of disagreement | Verified |
+| Saved versions of every plan, newest first | `GET /history`, `pages/HistoryPage.tsx` | API tests; browser `auth-flow` | | Verified |
 | Mapped places, area comparison, adjustable weights, saved searches (with delete) | `geo/`, `analysis/location_evidence.py` | Journeys, `planning-flow`, `roles-flow` | Southern India local data; no interface for competitor notes on saved searches | Verified |
 | Offline street map | `scripts/build_basemap.py` | Browser `offline-map` | Chennai only | Verified |
 | Travel and accessibility preferences in location search | `analysis/location_evidence.py`, `LocationPanel.tsx` | `test_location_api.py`; browser `roles-flow` | Straight-line distances; accessibility is reported from OpenStreetMap `wheelchair` tags, which few places carry, and an area is never called accessible | Verified |
@@ -76,7 +79,7 @@ Files: `backend/app/assistant/orchestrator.py`, `tools.py`, `chat.py`.
 | Technology readiness 1 to 9 | `analysis/readiness.py`, `ReadinessPanel.tsx` | `test_research.py`; browser `roles-flow` | A self-assessment, not certification; evidence is not examined | Verified |
 | Finance: break-even, scenarios, sensitivity, tax rate | `analysis/financial_model.py` | Browser and tests | The person's own figures | Verified |
 | Procurement comparison; design to procurement to finance | `analysis/procurement.py` | Journeys A3, B7 | No price lookup | Verified |
-| Readiness indicators | `analysis/evaluation.py`, `founder_dashboard.py` | Tests | Funding and launch readiness only, not the nine areas asked for | Partial |
+| Readiness indicators | `analysis/evaluation.py`, `founder_dashboard.py` | Tests | Funding and launch readiness only, not the nine areas asked for. Stored with the analysis; the interface shows the rule-based checkup and no overall score | Partial |
 | ML audit, model cards, provenance | `ml/` | Documents and hashes | Training data absent; metrics not reproduced | Partial |
 
 ### Design, AR, voice, language
@@ -123,9 +126,17 @@ Files: `backend/app/assistant/orchestrator.py`, `tools.py`, `chat.py`.
 
 ## Latest verification
 
-2026-12-25, on the current code:
+2026-12-27, on the current code (one Windows laptop, not yet on the public site):
 
-- Windows: 1,873 backend, 85 ML and 10 integration tests passed, 1 skipped (its reference dataset is absent). Frontend: 412 tests, lint, type check and build. GitHub Actions passes on Linux. The total of 2,044 given for 2026-12-24 could not be reproduced; the committed code collects the same tests as before.
+- 2,012 backend, ML and integration tests passed, 1 skipped (its reference dataset is absent). The five simultaneous-request tests ran against a real PostgreSQL server. Frontend: 327 tests, lint, type check and build. There are fewer frontend tests than on 2026-12-25 because the separate report page, its scores and the browser-stored history were removed with their tests.
+- Browser journeys (accounts 22, network 14, studios 13, planning 14, discovery 9, roles 23, assistant 19): 114/114 steps. Several scripts still expected the earlier screens and were corrected; the corrections follow intended changes to wording and layout.
+- Local model, 30 new unseen scenarios (`scripts/scenarios/unseen_22.json`): 27/30 by the automatic checks, 21/30 graded by hand, below the 90% target. Indian-language replies were useful in 2 of 6. Two code faults seen in that run were fixed afterwards and the set was not scored again.
+- Screens viewed: both themes at desktop and phone width, light theme at tablet width. No sideways overflow or unnamed controls. The Blueprint's 8-page PDF was checked.
+- Unfamiliar ventures in the studios: five products drafted with every named part; a pet salon and a cycle repair shop needed labelled stand-ins for equipment the library does not have, and their room layouts stay generic.
+
+2026-12-25, on the version now public:
+
+- Windows: 1,873 backend, 85 ML and 10 integration tests passed, 1 skipped. Frontend: 412 tests, lint, type check and build. GitHub Actions passed on Linux.
 - Public site, in Chrome with temporary accounts that were deleted afterwards:
   - One venture from sign-up to launch plan, then sign-out and return at phone width in both themes: 13/13.
   - Accounts and isolation 22/22, planning 14/14, product and software studios 13/13.
@@ -172,3 +183,25 @@ conditions differed, so how much of the drop at 220 objects comes from the redes
   viruses. Investor packs copy finance figures at approval time; later edits stay private.
 - No email service (recovery uses a one-time code), a single free API instance, no load test.
 - The logo's source file gives an emblem about 680 px wide, so very large displays would soften it.
+
+## Funding, pitch deck and café fixes (28 Dec 2026, local branch)
+
+- Finance records carry `opening_cash_confirmed`: a 0 counts as no funds only when confirmed, so
+  earlier saved zeros read as "Funding not yet confirmed". Deck slides carry `written`.
+- Research > Publications opens its own tab. Café layouts add planting when the description asks.
+- Pitch decks show a design picture, money charts and milestone progress.
+- Checked: related backend suites, frontend tests, build, founder journey. The full backend suite
+  was not rerun after the funding change.
+
+## Final correction, state at the preview (29 Dec 2026)
+
+- Changes and their causes are in the [engineering record](CLEANUP_REPORT.md).
+- Assistant, hosted model, first run on unseen questions: set 24 passed 20 of 24 automatic checks and
+  about 14 to 15 of 24 when read; set 25 passed 10 of 16, and 16 of 16 answered the question. Replies
+  took 17 to 76 s.
+- New-account journeys through the interface: physical business, physical product and service
+  finished; digital finished except its software draft, which took longer than the test waited on the
+  local model. Research and marketplace were not completed.
+- Put off so the computer can be used for other research, and **not passed**: the full suites on
+  this build on Windows, the remaining journeys, new unseen assistant runs, role journeys, tablet and
+  keyboard sweeps, load and memory measurements, and refreshed README screenshots.

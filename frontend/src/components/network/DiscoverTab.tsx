@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import * as api from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
+import { useAuth } from "../../context/AuthContext";
 import type { Listing, Profile } from "../../types/network";
 import type { VentureSummary } from "../../types/assistant";
 import { describeError, inputClass, primaryButton, quietButton } from "../planning/ui";
-import { ASK, KIND_LABEL, LOOK_FOR } from "./shared";
+import { ASK, KIND_LABEL, LOOK_FOR, PUBLISH } from "./shared";
 import { EmptyState } from "../../primitives/Workspace";
 
 interface Target { listing?: Listing; person?: Profile; kind: string }
@@ -58,8 +59,9 @@ function RequestForm({ target, ventures, onDone }: { target: Target; ventures: V
 }
 
 /** People and listings found by search, and the people whose profiles overlap with yours. */
-export function DiscoverTab({ role, ventures, kind: initialKind = "" }: { role: string; ventures: VentureSummary[]; kind?: string }) {
+export function DiscoverTab({ role, ventures, kind: initialKind = "", onOpen }: { role: string; ventures: VentureSummary[]; kind?: string; onOpen: (tab: "listings" | "profile") => void }) {
   const { t } = useLanguage();
+  const { user } = useAuth();
   const [q, setQ] = useState("");
   const [kind, setKind] = useState(initialKind);
   const [industry, setIndustry] = useState("");
@@ -71,7 +73,9 @@ export function DiscoverTab({ role, ventures, kind: initialKind = "" }: { role: 
   const [note, setNote] = useState("");
   const [target, setTarget] = useState<Target | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [searched, setSearched] = useState(Boolean(initialKind));
   const search = useCallback(async () => {
+    setSearched(Boolean(q || industry || location || kind || roleFilter));
     try {
       const [p, l] = await Promise.all([api.findPeople({ q, industry, location, role: roleFilter }), api.findListings({ q, industry, location, kind })]);
       setPeople(p);
@@ -109,11 +113,14 @@ export function DiscoverTab({ role, ventures, kind: initialKind = "" }: { role: 
         <div>
           <h3 className="pt-3 text-forge-4 font-semibold tracking-tight text-forge-text">{t("People who share something with you")}</h3>
           <p className="text-forge-1 text-forge-text-tertiary">{t(note || "Overlap in what you both typed in. Not a prediction.")}</p>
-          <ul className="space-y-1">{matches.map((m) => <li key={m.user_id} className="text-forge-2"><strong>{m.name}</strong> ({m.roles.join(", ")}): {(m.reasons ?? []).join(" ")}</li>)}</ul>
+          <ul className="space-y-1">{matches.map((m) => <li key={m.user_id} className="text-forge-2"><strong>{m.name}</strong> ({m.roles.map((r) => t(r)).join(", ")}): {(m.reasons ?? []).join(" ")}</li>)}</ul>
         </div>
       )}
       <h3 className="pt-3 text-forge-4 font-semibold tracking-tight text-forge-text">{t("Listings")}</h3>
-      {listings?.length === 0 && <EmptyState icon="procurement">{t("No listings match. Nothing has been listed yet, or nothing fits your search.")}</EmptyState>}
+      {listings?.length === 0 && (searched
+        ? <EmptyState icon="procurement">{t("No listing fits this search. Try fewer filters.")}</EmptyState>
+        : <EmptyState icon="procurement" action={PUBLISH[role] && <button type="button" className={quietButton} onClick={() => onOpen("listings")}>{t("Add a listing")}</button>}>{t("Nobody has listed anything yet. Say what you need or offer, and people who join can find it.")}</EmptyState>)}
+      {(listings?.length || people?.length) ? <p className="text-forge-1 text-forge-text-tertiary">{t("People typed these details in themselves. VentureForge has not checked them.")}</p> : null}
       <ul className="grid gap-3 xl:grid-cols-2">
         {listings?.map((l) => (
           <li key={l.id} className="flex flex-col rounded-forge-lg metal-panel p-4 text-forge-2">
@@ -127,30 +134,32 @@ export function DiscoverTab({ role, ventures, kind: initialKind = "" }: { role: 
               <dl className="mt-2 grid gap-x-3 gap-y-1 text-forge-1 sm:grid-cols-[auto_1fr]">
                 {Object.entries(l.details).map(([k, v]) => (
                   <div key={k} className="contents">
-                    <dt className="text-forge-text-tertiary">{k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ")}</dt>
+                    <dt className="text-forge-text-tertiary">{t(k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " "))}</dt>
                     <dd className="text-forge-text-secondary">{String(v)}</dd>
                   </div>
                 ))}
               </dl>
             )}
-            <p className="mt-2 text-forge-1 text-forge-text-tertiary">{[...l.industries, ...l.skills, l.location].filter(Boolean).join(" · ")} — {t(l.verification)}</p>
+            <p className="mt-2 text-forge-1 text-forge-text-tertiary">{[...l.industries, ...l.skills, l.location].filter(Boolean).join(" · ")}</p>
             <div className="mt-auto flex flex-wrap gap-2 pt-3">
               {canAnswer(role, l.kind) && <button type="button" className={quietButton} onClick={() => setTarget({ listing: l, kind: ASK[l.kind] })}>{t(`Send ${KIND_LABEL[ASK[l.kind]].toLowerCase()} request`)}</button>}
               {role === "founder" && l.kind === "supplier" && <button type="button" className={quietButton} onClick={() => void api.saveSupplier(l.id).then(() => setMsg(t("Saved to your suppliers.")), (e) => setMsg(describeError(e)))}>{t("Save supplier")}</button>}
-              <button type="button" className={quietButton} onClick={() => { const r = window.prompt(t("What is wrong with this listing?")); if (r && r.length >= 3) void api.reportItem("listing", l.id, r).then(() => setMsg(t("Reported. A moderator will review it.")), (e) => setMsg(describeError(e))); }}>{t("Report")}</button>
+              {l.owner.user_id !== user?.id && <button type="button" className={quietButton} onClick={() => { const r = window.prompt(t("What is wrong with this listing?")); if (r && r.length >= 3) void api.reportItem("listing", l.id, r).then(() => setMsg(t("Reported. A moderator will review it.")), (e) => setMsg(describeError(e))); }}>{t("Report")}</button>}
             </div>
           </li>
         ))}
       </ul>
       <h3 className="pt-3 text-forge-4 font-semibold tracking-tight text-forge-text">{t("People")}</h3>
-      {people?.length === 0 && <EmptyState icon="network">{t("Nobody has listed a profile that fits yet.")}</EmptyState>}
+      {people?.length === 0 && (searched
+        ? <EmptyState icon="network">{t("No profile fits this search. Try fewer filters.")}</EmptyState>
+        : <EmptyState icon="network" action={<button type="button" className={quietButton} onClick={() => onOpen("profile")}>{t("Complete my profile")}</button>}>{t("Nobody else has a public profile yet. Complete yours so that others can find you.")}</EmptyState>)}
       <ul className="grid gap-3 xl:grid-cols-2">
         {people?.map((p) => (
           <li key={p.user_id} className="relative rounded-forge-lg metal-panel p-4 pl-16 text-forge-2">
             <span aria-hidden="true" className="absolute left-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-forge-accent/15 text-forge-accent">{p.name.trim().charAt(0).toUpperCase()}</span>
-            <p><strong>{p.name}</strong> · {p.roles.join(", ")} {p.headline && `· ${p.headline}`}</p>
+            <p><strong>{p.name}</strong> · {p.roles.map((r) => t(r)).join(", ")} {p.headline && `· ${p.headline}`}</p>
             <p className="text-forge-text-secondary">{p.bio}</p>
-            <p className="text-forge-1 text-forge-text-tertiary">{[...p.skills, ...p.expertise, ...p.industries, p.location, p.availability].filter(Boolean).join(" · ")} — {t(p.verification)}</p>
+            <p className="text-forge-1 text-forge-text-tertiary">{[...p.skills, ...p.expertise, ...p.industries, p.location, p.availability].filter(Boolean).join(" · ")}</p>
             {p.publications.length > 0 && <ul className="list-disc pl-5 text-forge-text-secondary">{p.publications.map((q, i) => <li key={i}>{q.title}{q.year ? ` (${q.year})` : ""}{q.url && <> — <a className="underline" href={q.url} rel="noreferrer noopener" target="_blank">{t("link")}</a></>}</li>)}</ul>}
             {canAskPerson(p) && <button type="button" className={`${quietButton} mt-1`} onClick={() => setTarget({ person: p, kind: personKind(p) })}>{t(`Send ${KIND_LABEL[personKind(p)].toLowerCase()} request`)}</button>}
           </li>

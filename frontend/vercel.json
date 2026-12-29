@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
+  "git": { "deploymentEnabled": false },
   "buildCommand": "VITE_API_BASE_URL=/api/v1 VITE_HOSTED=1 npm run build",
   "outputDirectory": "dist",
   "routes": [
@@ -19,7 +20,7 @@
     }
   ],
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://ventureforgeai-api.onrender.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://ventureforgeai-preview-api-8k4t.onrender.com/api/:path*" },
     { "source": "/((?!api/|assets/|assets3d/).*)", "destination": "/index.html" }
   ],
   "headers": [
@@ -27,6 +28,7 @@
       "source": "/(.*)",
       "headers": [
         { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self' data:; connect-src 'self' data: blob: https://tile.openstreetmap.org; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" },
+        { "key": "X-Robots-Tag", "value": "noindex" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "DENY" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },

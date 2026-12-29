@@ -174,3 +174,9 @@ def test_a_wish_to_see_something_is_a_request_but_a_plan_is_not():
     assert intent.asks_for_something("It would be lovely to see a 7 by 5 m room.")
     assert intent.asks_for_something("I want to see the screens a patient would use.")
     assert not intent.asks_for_something("I want to open in Erode next year.")
+
+
+def test_a_real_figure_after_a_what_if_is_kept():
+    text = "What if I had 10 lakh, would two vans fit? I actually have 4 lakh."
+    assert policy.user_fact_refusal(text, "I actually have 4 lakh", "stated") is None
+    assert policy.user_fact_refusal(text, "I had 10 lakh", "stated")

@@ -436,6 +436,7 @@ def test_tool_registry_exposes_only_the_intended_tools():
         "break_even",
         "plan_finances",
         "what_if",
+        "update_finance",
         "saved_plans",
         "area_evidence",
         "search_publications",
@@ -1029,7 +1030,7 @@ def test_ollama_complete_json_sends_the_schema_as_format():
     assert json.loads(out) == {"facts": []}
     assert seen["body"]["format"] == schema and seen["body"]["stream"] is False
     # Without a limit a repeating answer holds the model until the request times out.
-    assert seen["body"]["options"]["num_predict"] == 2048
+    assert seen["body"]["options"]["num_predict"] == 4096
 
 
 def test_ollama_complete_json_tries_once_more_after_a_server_error():
@@ -1224,6 +1225,19 @@ def test_a_plain_statement_of_money_is_saved_even_when_the_model_returns_nothing
             "20000",
             [("price_inr", "20000")],
         ),
+        (
+            "My cost per shop is 40 a month.",
+            "My cost per shop is 40 a month",
+            "40",
+            [("cost_per_sale_inr", "40")],
+        ),
+        # All the monthly costs together are not the rent.
+        (
+            "My monthly costs are 24,000.",
+            "My monthly costs are 24,000",
+            "24000",
+            [("monthly_costs_inr", "24000")],
+        ),
         # The model garbled the figure while copying: the person's own sentence counts.
         (
             "We pay 15000 a month in rent.",
@@ -1276,3 +1290,60 @@ def test_a_silent_model_after_a_tool_still_reports_what_ran(client, use_model):
     )
     assert events[-1]["type"] == "done"
     assert "".join(e["text"] for e in events if e["type"] == "token").strip()
+
+
+def test_a_finance_update_shows_its_effect_and_saves_only_when_approved(
+    client, use_model
+):
+    label = {"words": "", "what": "money available", "how": "becomes"}
+    use_model(
+        FakeModel(
+            extractions=[{"facts": [], "skipped": []}, {"figure_0": label}],
+            routes=[["finance"]],
+        )
+    )
+    sid = venture(client)
+    plan = f"/api/v1/startups/{sid}/finance"
+    inputs = {
+        "price_per_unit": 200,
+        "variable_cost_per_unit": 80,
+        "units_per_month": 900,
+        "opening_cash": 2000000,
+        "monthly_fixed_costs": [{"name": "Rent", "amount": 60000}],
+        "one_time_costs": [{"name": "Kitchen", "amount": 500000}],
+    }
+    assert client.put(plan, json={"inputs": inputs}).status_code == 200
+    cid = conversation(client, sid)
+    events = say(client, cid, "I now have 24 lakh, not 20 lakh. Update my plan.")
+    record = next(e for e in events if e["type"] == "tool" and e["call"]["name"] == "update_finance")["call"]  # fmt: skip
+    assert record["status"] == "needs_approval" and "₹24,00,000" in record["summary"]
+    cash = lambda: client.get(plan).json()["document"]["inputs"]["opening_cash"]  # noqa: E731
+    assert cash() == 2000000
+    url = f"/api/v1/conversations/{cid}/approvals/{record['call_id']}"
+    assert client.post(url, json={"approve": True}).status_code == 200
+    assert cash() == 2400000
+
+
+def test_a_reply_follows_the_script_of_the_message():
+    assert chat._script_of("என்னிடம் 2 லட்சம் ரூபாய் உள்ளது") == "Tamil"
+    assert chat._script_of("మొదట ఏమి చేయాలి?") == "Telugu"
+    assert chat._script_of("मेरे पास 2 लाख हैं") == "Hindi"
+    assert chat._script_of("Sell இட்லி near the station, how much?") is None
+    assert chat._script_of("2 + 2") is None
+
+
+def test_a_cost_saved_from_this_message_is_not_counted_twice(client, db_session):
+    from app.assistant import extraction, money
+
+    sid = uuid.UUID(venture(client))
+    user = db_session.scalar(select(User))
+    said = "My monthly costs are 24,000. How many visits to break even at 600?"
+    item = extraction.ExtractedFact(
+        key="rent_inr", value="24000", quote="My monthly costs are 24,000"
+    )
+    extraction.apply(
+        db_session, sid, user.id, uuid.uuid4(), said, extraction.Extraction(facts=[item])
+    )
+    assert money.sources(db_session, sid, said, [said]).recorded == []
+    later = money.sources(db_session, sid, "What is left at 40 visits?", [said])
+    assert [r[1] for r in later.recorded] == [24000]

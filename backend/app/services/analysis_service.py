@@ -40,7 +40,6 @@ from app.schemas.analysis import AnalysisResponse
 from app.schemas.planning import PlanningOutputs
 from app.schemas.startup import StartupCreateRequest
 from app.services import analysis_events, planning
-from app.services.advanced_insight_scoring import build_advanced_insights
 
 logger = logging.getLogger(__name__)
 
@@ -238,12 +237,6 @@ def analysis_view(db: Session, analysis: Analysis) -> AnalysisResponse:
     if plan is not view.business_plan:
         view.business_plan = plan
         view.founder_dashboard = build_founder_dashboard(plan)
-        view.advanced_insights = build_advanced_insights(
-            view.industry_prediction,
-            view.success_prediction,
-            view.funding_assessment,
-            plan,
-        )
     return view
 
 

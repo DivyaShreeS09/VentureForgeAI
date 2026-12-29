@@ -635,3 +635,14 @@ input[type="file"]::file-selector-button {
 [data-theme="dark"] .maplibregl-ctrl-attrib {
   filter: invert(0.88) hue-rotate(180deg) sepia(0.2);
 }
+
+/* Tamil, Telugu and Hindi letters are taller, so tight headings would overlap. */
+:is(:lang(ta), :lang(te), :lang(hi)) :is(h1, h2, p)[class*="leading-"]:not(.leading-none, .landing *) {
+  line-height: 1.35;
+}
+
+/* The pitch deck prints one slide to a landscape page. */
+@media print {
+  .deck-slide { width: 100%; height: 179.5mm; min-height: 0; margin: 0 !important; max-width: none; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; break-inside: avoid; break-after: page; }
+  .deck-slide:last-of-type { break-after: auto; }
+}

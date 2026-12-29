@@ -10,7 +10,6 @@ import { ThemeToggle } from "../components/layout/ThemeToggle";
 import { useOptionalAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useCommandCapsule } from "./CommandCapsule";
-import { useDockAction } from "./DockActions";
 import { Icon, type IconName } from "./Icon";
 
 const ROW = "flex min-h-[38px] w-full items-center gap-3 rounded-forge-md px-3 text-left text-forge-2 transition-colors";
@@ -29,12 +28,20 @@ function VentureSection({ id, name }: { id: string; name: string }) {
   const inStudio = PLACES.some((p) => p.studio && p.id === at) || at === "design";
   const [chosen, setUnfolded] = useState<boolean | null>(null);
   const unfolded = chosen ?? inStudio;
+  const heading = (name: string) => <p className="px-3 pb-0.5 pt-2.5 text-[12px] font-medium text-forge-text-tertiary group-data-[slim]/side:hidden">{t(name)}</p>;
   const row = (place: Place, inset = false) => (
     <Link key={place.id} title={t(place.label)} aria-label={t(place.label)} to={placeUrl(id, place)} aria-current={at === place.id ? "page" : undefined} className={`${ROW} ${at === place.id ? HERE : REST} ${inset ? "!min-h-[34px] text-forge-1" : ""}`}>
       <Icon name={place.icon} className={inset ? "h-4 w-4" : undefined} />
       <span className={CAPTION}>{t(place.label)}</span>
     </Link>
   );
+  const listed = (places: Place[]) =>
+    places.map((p, i) => (
+      <div key={p.id}>
+        {p.group && p.group !== places[i - 1]?.group && heading(p.group)}
+        {row(p)}
+      </div>
+    ));
   const before = PLACES.slice(0, PLACES.findIndex((p) => p.studio));
   const studios = PLACES.filter((p) => p.studio);
   const after = PLACES.slice(before.length + studios.length);
@@ -45,14 +52,15 @@ function VentureSection({ id, name }: { id: string; name: string }) {
         <Orb className="-ml-1 h-7 w-7" />
         <span className={`-ml-1 ${CAPTION}`}>{t("Assistant")}</span>
       </Link>
-      {before.map((p) => row(p))}
+      {listed(before)}
+      {heading("Design it")}
       <button type="button" aria-expanded={unfolded} aria-label={t("Design studios")} title={t("Design studios")} onClick={() => setUnfolded(!unfolded)} className={`${ROW} ${at === "design" ? HERE : REST}`}>
         <Icon name="design" />
         <span className={`flex-1 ${CAPTION}`}>{t("Design studios")}</span>
-        <span aria-hidden="true" className={`transition-transform ${CAPTION} ${unfolded ? "" : "rotate-180"}`}>⌃</span>
+        <Icon name="chevron" className={`h-4 w-4 transition-transform ${CAPTION} ${unfolded ? "rotate-180" : ""}`} />
       </button>
       {unfolded && <div className="ml-5 border-l border-forge-surface-border pl-2 group-data-[slim]/side:ml-0 group-data-[slim]/side:border-0 group-data-[slim]/side:pl-0">{studios.map((p) => row(p, true))}</div>}
-      {after.map((p) => row(p))}
+      {listed(after)}
     </div>
   );
 }
@@ -63,7 +71,6 @@ function VentureSection({ id, name }: { id: string; name: string }) {
 export function Dock() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const { t } = useLanguage();
-  const dockAction = useDockAction();
   const auth = useOptionalAuth();
   const signedIn = auth?.status === "authenticated";
   const venture = useCurrentVenture();
@@ -74,27 +81,21 @@ export function Dock() {
   const slim = !(wide ?? params.get("tab") !== "design");
 
   const row = (to: string, icon: IconName, label: string, name: string) => (
-    <NavLink end to={to} aria-label={name} title={t(label)} className={({ isActive }) => `${ROW} ${isActive ? HERE : REST}`}>
+    <NavLink end to={to} aria-label={t(name)} title={t(label)} className={({ isActive }) => `${ROW} ${isActive ? HERE : REST}`}>
       <Icon name={icon} />
       <span className={CAPTION}>{t(label)}</span>
     </NavLink>
   );
   const barItem = (to: string, icon: IconName, label: string, name: string) => (
-    <NavLink end to={to} aria-label={name} className={({ isActive }) => `${BAR_ITEM} ${isActive ? "bg-forge-accent/[.16] !text-forge-accent" : ""}`}>
+    <NavLink end to={to} aria-label={t(name)} className={({ isActive }) => `${BAR_ITEM} ${isActive ? "bg-forge-accent/[.16] !text-forge-accent" : ""}`}>
       <Icon name={icon} />
       <span className="hidden lg:inline">{t(label)}</span>
     </NavLink>
   );
   const about = (className: string, caption: string) => (
-    <button type="button" onClick={() => setAboutOpen(true)} aria-label="About the model and documentation" className={className}>
+    <button type="button" onClick={() => setAboutOpen(true)} aria-label={t("About the model and documentation")} className={className}>
       <Icon name="about" />
       <span className={caption}>{t("About")}</span>
-    </button>
-  );
-  const pageAction = (className: string, caption: string) => dockAction && (
-    <button type="button" onClick={dockAction.onClick} aria-label={dockAction.label} title={dockAction.label} className={className}>
-      {dockAction.icon}
-      <span className={caption}>{dockAction.label}</span>
     </button>
   );
   const name = auth?.user?.display_name ?? "";
@@ -102,7 +103,7 @@ export function Dock() {
   return (
     <>
       {signedIn && (
-        <nav aria-label="Main" data-slim={slim || undefined} className="brushed group/side sticky top-0 z-40 hidden h-[100dvh] w-60 shrink-0 data-[slim]:w-[4.75rem] flex-col border-r border-forge-surface-border backdrop-blur-xl lg:flex print:!hidden">
+        <nav aria-label={t("Main menu")} data-slim={slim || undefined} className="brushed group/side sticky top-0 z-40 hidden h-[100dvh] w-60 shrink-0 data-[slim]:w-[4.75rem] flex-col border-r border-forge-surface-border backdrop-blur-xl lg:flex print:!hidden">
           <Wordmark to="/home" label="VentureForgeAI home" className="px-5 pb-4 pt-5 [&>span:last-child]:group-data-[slim]/side:hidden" />
           <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 [scrollbar-width:thin]">
             {row("/home", "home", "Home", "Home")}
@@ -114,7 +115,6 @@ export function Dock() {
               <span className={`flex-1 ${CAPTION}`}>{t("Search")}</span>
               <kbd className="rounded group-data-[slim]/side:hidden border border-forge-surface-border px-1.5 font-forge-sans text-[11px] text-forge-text-tertiary">Ctrl K</kbd>
             </button>
-            {pageAction(`${ROW} ${REST}`, CAPTION)}
             {venture && <VentureSection {...venture} />}
           </div>
           <div className="space-y-2 border-t border-forge-surface-border p-3">
@@ -126,7 +126,7 @@ export function Dock() {
               <LanguageSelector />
             </div>
             <div className="flex items-center gap-1">
-              <NavLink to="/account" aria-label="Your account" className={({ isActive }) => `flex min-w-0 flex-1 items-center gap-3 rounded-forge-md p-1.5 ${isActive ? "bg-forge-accent/[.16]" : "hover:bg-forge-text/[.07]"}`}>
+              <NavLink to="/account" aria-label={t("Your account")} className={({ isActive }) => `flex min-w-0 flex-1 items-center gap-3 rounded-forge-md p-1.5 ${isActive ? "bg-forge-accent/[.16]" : "hover:bg-forge-text/[.07]"}`}>
                 <span aria-hidden="true" className="metal-gold grid h-9 w-9 shrink-0 place-items-center rounded-full text-forge-2 font-bold uppercase">{name.charAt(0)}</span>
                 <span className="min-w-0 group-data-[slim]/side:hidden">
                   <span className="block truncate text-forge-2 font-semibold text-forge-text">{name}</span>
@@ -138,13 +138,12 @@ export function Dock() {
           </div>
         </nav>
       )}
-      <nav aria-label="Main" className={`metal-bar fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-1 border-b border-forge-surface-border px-2 sm:px-4 print:hidden ${signedIn ? "lg:hidden" : ""}`}>
+      <nav aria-label={t("Main menu")} className={`metal-bar fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-1 border-b border-forge-surface-border px-2 sm:px-4 print:hidden ${signedIn ? "lg:hidden" : ""}`}>
         <Wordmark to={signedIn ? "/home" : "/"} label="VentureForgeAI home" className="mr-auto [&>span:last-child]:hidden sm:[&>span:last-child]:inline" />
         {signedIn && barItem("/home", "home", "Home", "Home")}
         {signedIn && barItem("/ventures", "ventures", "Ventures", "My ventures and the assistant")}
         {signedIn && barItem("/network", "network", "Network", "Network and marketplace")}
         {barItem("/history", "history", "History", "Your venture history")}
-        {pageAction(BAR_ITEM, "sr-only")}
         {about(`${BAR_ITEM} hidden sm:flex`, "sr-only")}
         {signedIn ? barItem("/account", "account", "Account", "Your account") : barItem("/sign-in", "account", "Sign in", "Sign in")}
         <div className={`items-center gap-2 ${signedIn ? "hidden sm:flex" : "flex"}`}>

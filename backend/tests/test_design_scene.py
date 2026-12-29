@@ -6,6 +6,7 @@ import pathlib
 
 import pytest
 from app.analysis import design_layouts as layouts
+from app.analysis import design_product, design_software
 from app.analysis import design_scene as ds
 
 CASES = json.loads(
@@ -363,3 +364,136 @@ def test_an_office_fits_the_desks_asked_for_before_a_meeting_table():
     assert info["seats_placed"] == 6
     assert sum(o.asset == "desk" for o in scene.objects) == 6
     assert not [i for i in ds.check(scene) if i.severity == "error"]
+
+
+def test_guest_areas_never_cost_a_restaurant_its_kitchen():
+    scene, _ = layouts.generate("restaurant", 12, 10, 40, True, ["window_bar"])
+    assert {"range", "fridge", "sink", "window_bar"} <= {o.asset for o in scene.objects}
+
+
+def test_a_cafe_gets_the_guest_areas_asked_for_and_counts_every_seat():
+    areas = ["lounge", "window_bar", "shared_table", "greenery"]
+    scene, info = layouts.generate("cafe", 9, 11, 30, True, areas)
+    have = {o.asset for o in scene.objects}
+    assert {
+        "sofa",
+        "armchair",
+        "window_bar",
+        "stool",
+        "meeting_table",
+        "planter",
+    } <= have
+    assert not ds.errors(ds.check(scene)) and not info["dropped"]
+    assert info["seats_placed"] == layouts._seats(scene) >= 28
+    assert {z.id for z in scene.zones} >= {"lounge", "bar"}
+
+
+def test_areas_that_do_not_fit_a_small_room_leave_a_valid_scene():
+    areas = ["lounge", "window_bar", "shared_table", "greenery"]
+    for size in ((4, 5), (6, 6), (7, 8)):
+        for venue in ("cafe", "bakery", "restaurant"):
+            scene, _ = layouts.generate(venue, *size, 24, True, areas)
+            assert not ds.errors(ds.check(scene)), (venue, size)
+            have = {o.asset for o in scene.objects}
+            assert ("armchair" in have) == ("sofa" in have)
+            assert ("stool" in have) == ("window_bar" in have)
+
+
+def test_areas_are_read_from_the_request():
+    from app.services.design import stated_areas
+
+    said = "A plant-filled cafe with a lounge and a window bar, no shared table"
+    assert stated_areas(said) == ["lounge", "window_bar", "greenery"]
+
+
+def test_things_the_library_cannot_draw_are_shown_as_labelled_stand_ins_or_named():
+    from app.analysis import design_layouts
+    from app.services import design
+
+    text = "A salon with two grooming tables, a drying corner and a reception desk"
+    assert design.unknown_objects(text) == [(2, "grooming tables"), (1, "drying corner")]
+    scene, _ = design_layouts.generate("generic", 6, 8)
+    scene, note = design._with_stand_ins(scene, text)
+    assert [o.label for o in scene.objects].count("Grooming table") == 2
+    assert "drawn as a workbench" in note and "add them yourself: drying corner" in note
+
+
+
+def test_arranging_puts_storage_on_a_wall_and_clears_overlaps():
+    scene, _ = layouts.generate("generic", 6, 5)
+    scene.objects = []
+    plan = layouts.Plan(scene)
+    plan.put("fridge", 3, 2.5)
+    plan.put("table_2", 3, 2.5)
+    tidy, moved = layouts.arrange(scene)
+    assert moved
+    assert not ds.errors(ds.check(tidy))
+    fridge = next(o for o in tidy.objects if o.asset == "fridge")
+    edge = min(fridge.x, fridge.z, 6 - fridge.x, 5 - fridge.z)
+    assert edge <= 0.55
+    assert scene.objects[0].x == 3  # the saved room is not changed until approved
+
+
+def test_two_parts_drafted_in_one_place_are_moved_apart():
+    product = design_product.Product(name="Cart")
+    base = design_product.Part(id="p1", name="Deck", shape="box", size=[1000, 50, 500])
+    lid = {"shape": "box", "size": [200, 200, 200], "parent": "p1", "side": "top"}
+    product.parts = [
+        base,
+        design_product.Part(id="p2", name="Box", **lid),
+        design_product.Part(id="p3", name="Bin", **lid),
+    ]
+    assert design_product._overlapping(product)
+    design_product._settle(product)
+    assert not design_product._overlapping(product)
+    assert not design_product._loose(product)
+
+
+def test_every_feature_of_an_app_gets_a_journey():
+    features = ["Book a slot", "See the queue", "Pay", "Rate a visit", "Read reports"]
+    brief = design_software.Brief(name="Queue", kind="generic", features=features)
+    doc = design_software.starter(brief)
+    assert [j.name for j in doc.journeys] == features
+
+
+def test_a_listed_workshop_gets_no_other_trades_fittings_and_screens_are_titled():
+    from app.analysis.design_layouts import generate
+    from app.services.design import _without_unasked, named_objects
+
+    text = "A repair workshop with two repair stands, a tool wall and a billing counter"
+    scene, info = generate("workshop", 5, 7)
+    kept = _without_unasked(
+        scene.objects, info["venue"], text, named_objects(text)
+    )
+    assert not {o.asset for o in kept} & {"drill_press", "workbench", "tool_cart"}
+    assert _without_unasked(scene.objects, "workshop", "a workshop", {}) == scene.objects
+    doc = design_software.starter(
+        design_software.Brief(name="Lend", kind="generic", features=["list tools"])
+    )
+    assert "List tools" in [s.name for s in doc.screens]
+
+
+def test_a_green_cafe_gets_planting_without_losing_seats_or_space():
+    plain, _ = layouts.generate("cafe", 9, 11, 24, True)
+    green, _ = layouts.generate("cafe", 9, 11, 24, True, ["greenery"])
+    seats = lambda s: sum(o.asset == "chair" for o in s.objects)
+    plants = [o for o in green.objects if "plant" in o.asset]
+    assert seats(green) == seats(plain) == 24
+    assert len(plants) >= 9
+    assert not [i for i in ds.check(green) if i.severity == "error"]
+
+
+def test_a_stand_in_a_bicycle_workshop_holds_a_bicycle_not_a_cabinet():
+    from app.analysis import design_zones as zones
+
+    stand = zones.Fitting(
+        name="Work stand", count=2, looks_like="machine", width_m=0.6, depth_m=0.6,
+        height_m=2.2, against_wall=True, seat_at_it=False,
+    )  # fmt: skip
+    areas = [zones.Area(name="Repair bays", where="middle", fittings=[stand])]
+    assert zones.with_bike_stands(areas, "A photo studio") == areas
+    scene, _ = zones.generate(
+        zones.with_bike_stands(areas, "A bicycle repair workshop"), 8, 6, "generic", 0.9
+    )
+    drawn = [o for o in scene.objects if o.asset == "repair_stand"]
+    assert len(drawn) == 2 and all(o.h < 1.5 and o.d >= 1.6 for o in drawn)

@@ -61,7 +61,8 @@ export function DesignPanel({ startupId, canWrite, switcher }: { startupId: stri
   // the person is editing.
   const apply = useCallback((next: DesignView, keepEdits = false) => {
     setView(next);
-    setPreviewing(false);
+    // With nothing saved yet, the suggestion is the only thing to look at.
+    setPreviewing(!next.saved && next.proposal?.status === "pending");
     if (keepEdits) return;
     setHistory(next.scene ? startHistory(next.scene) : null);
     setDraft(null);
@@ -273,6 +274,7 @@ export function DesignPanel({ startupId, canWrite, switcher }: { startupId: stri
               <button type="button" className={quietButton} disabled={readOnly || !history?.past.length} onClick={() => setHistory((h) => h && undo(h))}>{t("Undo")}</button>
               <button type="button" className={quietButton} disabled={readOnly || !history?.future.length} onClick={() => setHistory((h) => h && redo(h))}>{t("Redo")}</button>
               {canWrite && <button type="button" className={primaryButton} disabled={busy || previewing || !dirty} onClick={save}>{t("Save design")}</button>}
+              {canWrite && <button type="button" className={quietButton} disabled={busy || previewing || dirty || !savedScene} title={dirty ? t("Save your changes first.") : undefined} onClick={() => suggest(() => api.arrangeDesign(startupId))}>{t("Arrange the room")}</button>}
               <span className="text-forge-1 text-forge-text-tertiary" role="status">
                 {notice ?? (previewing ? t("Previewing a suggestion") : dirty ? t("Unsaved changes") : view.saved ? `${t("Saved")} · v${view.saved.version}` : "")}
               </span>
@@ -281,7 +283,8 @@ export function DesignPanel({ startupId, canWrite, switcher }: { startupId: stri
           left={
             <>
               {canWrite && <Fold open title={t("Assistant")}>{assistant}</Fold>}
-              <Fold open title={t("Add objects")}>
+              {/* On a phone the whole library would bury the design under it. */}
+              <Fold open={window.innerWidth >= 1024} title={t("Add objects")}>
                 <AssetLibrary catalogue={catalogue} readOnly={readOnly} onAdd={add} />
               </Fold>
               <Fold title={t("Objects")}>
@@ -322,6 +325,7 @@ export function DesignPanel({ startupId, canWrite, switcher }: { startupId: stri
                 <Versions versions={view.versions} current={view.saved?.version} disabled={!canWrite || busy || dirty} onRestore={restore} />
               </Fold>
               <p className="px-1 text-forge-1 text-forge-text-tertiary">{t("Models are drawn at the sizes you set, so their proportions may be stretched. They are not exact products.")}</p>
+              <p className="px-1 text-forge-1 text-forge-text-tertiary">{t("Checked here: overlaps, doors and walking space. Not checked: building, fire, electrical, plumbing or accessibility rules.")}</p>
               {missingModels.length > 0 && <p role="status" className="px-1 text-forge-1 text-forge-notsure">{t("Some realistic models could not be loaded, so simple shapes are shown instead")}: {missingModels.join(", ")}.</p>}
             </>
           }

@@ -59,7 +59,6 @@ export function FloorPlan({ scene, selectedId, problems, readOnly, onSelect, onM
       {scene.zones.map((z) => (
         <g key={z.id}>
           <rect x={z.x} y={z.z} width={z.w} height={z.d} fill="none" stroke="#fff" strokeOpacity={0.5} strokeDasharray="0.15 0.1" strokeWidth={0.03} />
-          <text x={z.x + 0.1} y={z.z + 0.3} fontSize={0.22} fill="#fff" fillOpacity={0.8}>{z.name}</text>
         </g>
       ))}
       {scene.openings.map((o) => {
@@ -113,6 +112,8 @@ export function FloorPlan({ scene, selectedId, problems, readOnly, onSelect, onM
           </g>
         );
       })}
+      {/* Last, so furniture never hides a zone's name. */}
+      {scene.zones.map((z) => <text key={z.id} x={z.x + 0.12} y={z.z + 0.32} fontSize={0.26} fontWeight={600} fill="#fff" stroke="#3b2a1a" strokeWidth={0.07} strokeLinejoin="round" style={{ paintOrder: "stroke", pointerEvents: "none" }}>{z.name}</text>)}
     </svg>
   );
 }

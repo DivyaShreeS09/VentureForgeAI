@@ -7,6 +7,7 @@ import { MAP_COLOURS, coveringArea, labelsThatFit, localityLabels, offlineStyle,
 
 export const ROLE_COLOURS: Record<string, string> = {
   competitors: "#d0603f",
+  substitutes: "#b05ab5",
   demand: "#5f86d8",
   complements: "#219b86",
   access: "#a1a1aa",

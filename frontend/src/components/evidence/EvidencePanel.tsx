@@ -85,11 +85,36 @@ export function EvidencePanel({ startupId, canWrite, isOwner, level, onChange }:
 
   const items = list?.items.filter((i) => !level || (i.record === "readiness" && i.record_ref === String(level)));
   return (
-    <section aria-labelledby={heading} className="space-y-3">
+    <section aria-labelledby={heading} className="space-y-4">
       <h2 id={heading} className={level ? "text-forge-2 text-forge-text" : "font-semibold tracking-tight text-forge-4 text-forge-text"}>
         {level ? `${t("Evidence for level")} ${level}` : t("Evidence")}
       </h2>
       {!level && <p className="text-forge-1 text-forge-text-tertiary">{t("Files stay private to this venture and the people you share it with. Nobody has checked what they claim.")}</p>}
+      {error && <Notice tone="error">{error}</Notice>}
+      {items?.length === 0 && <p className="text-forge-2 text-forge-text-tertiary">{t(level ? "No evidence has been added yet." : "Nothing is attached yet. Useful files are supplier quotes, notes from customer talks, survey results and test reports.")}</p>}
+      <ul className="space-y-2" aria-label={t("Evidence files")}>
+        {items?.map((i) => (
+          <li key={i.id} className="flex flex-wrap items-start justify-between gap-2 rounded-forge-md metal-panel p-3 text-forge-1 text-forge-text-secondary">
+            <span aria-hidden="true" className="flex h-10 w-12 shrink-0 items-center justify-center rounded-forge-sm bg-forge-accent/15 text-forge-1 font-medium uppercase text-forge-accent">
+              {i.filename.includes(".") ? i.filename.split(".").pop()?.slice(0, 4) : "file"}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="break-all text-forge-2 text-forge-text">{i.filename} <span className="text-forge-1 text-forge-text-tertiary">{size(i.size)}</span></p>
+              <p>{i.description || t("No description")}</p>
+              <p className="text-forge-text-tertiary">
+                {[supports(i), i.source && `${t("from")} ${i.source}`, i.dated && `${t("dated")} ${i.dated}`, i.uploaded_by && `${t("added by")} ${i.uploaded_by}`].filter(Boolean).join(" · ")}
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <a className="min-h-[44px] py-2 underline underline-offset-4 text-forge-text" href={api.evidenceFileUrl(startupId, i.id)} aria-label={`${t("Download")} ${i.filename}`}>{t("Download")}</a>
+              {canWrite && (isOwner || i.uploaded_by_id === me) && (
+                <button type="button" className="min-h-[44px] underline underline-offset-4" disabled={busy} aria-label={`${t("Delete")} ${i.filename}`}
+                  onClick={() => { if (window.confirm(t("Delete this file for everyone? This cannot be undone."))) void run(() => api.deleteEvidence(startupId, i.id)); }}>{t("Delete")}</button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
       {canWrite && (
         <form className={`grid gap-4 sm:grid-cols-2 ${level ? "" : "rounded-forge-lg metal-panel p-5"}`} onSubmit={(e) => { e.preventDefault(); void add(); }}>
           <Field label={t("File")} hint={list ? `${list.accepted}; ${t("up to")} ${size(list.max_bytes)}` : undefined}>
@@ -127,31 +152,6 @@ export function EvidencePanel({ startupId, canWrite, isOwner, level, onChange }:
           <div className="sm:col-span-2"><Button type="submit" disabled={busy || !file}>{busy ? t("Working…") : t("Add evidence")}</Button></div>
         </form>
       )}
-      {error && <Notice tone="error">{error}</Notice>}
-      {items?.length === 0 && <p className="text-forge-2 text-forge-text-tertiary">{t("No evidence has been added yet.")}</p>}
-      <ul className="space-y-2" aria-label={t("Evidence files")}>
-        {items?.map((i) => (
-          <li key={i.id} className="flex flex-wrap items-start justify-between gap-2 rounded-forge-md metal-panel p-3 text-forge-1 text-forge-text-secondary">
-            <span aria-hidden="true" className="flex h-10 w-12 shrink-0 items-center justify-center rounded-forge-sm bg-forge-accent/15 text-forge-1 font-medium uppercase text-forge-accent">
-              {i.filename.includes(".") ? i.filename.split(".").pop()?.slice(0, 4) : "file"}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="break-all text-forge-2 text-forge-text">{i.filename} <span className="text-forge-1 text-forge-text-tertiary">{size(i.size)}</span></p>
-              <p>{i.description || t("No description")}</p>
-              <p className="text-forge-text-tertiary">
-                {[supports(i), i.source && `${t("from")} ${i.source}`, i.dated && `${t("dated")} ${i.dated}`, i.uploaded_by && `${t("added by")} ${i.uploaded_by}`].filter(Boolean).join(" · ")}
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <a className="min-h-[44px] py-2 underline underline-offset-4 text-forge-text" href={api.evidenceFileUrl(startupId, i.id)} aria-label={`${t("Download")} ${i.filename}`}>{t("Download")}</a>
-              {canWrite && (isOwner || i.uploaded_by_id === me) && (
-                <button type="button" className="min-h-[44px] underline underline-offset-4" disabled={busy} aria-label={`${t("Delete")} ${i.filename}`}
-                  onClick={() => { if (window.confirm(t("Delete this file for everyone? This cannot be undone."))) void run(() => api.deleteEvidence(startupId, i.id)); }}>{t("Delete")}</button>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

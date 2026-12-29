@@ -27,7 +27,7 @@ const SPACES: (NavItem & { id: Space | "network" })[] = [
   { id: "launch", label: "Launch plan", icon: "execution" },
 ];
 const PARTS: Partial<Record<Space, { id: string; label: string }[]>> = {
-  overview: [{ id: "summary", label: "Summary" }, { id: "blueprint", label: "Business blueprint" }],
+  overview: [{ id: "summary", label: "Summary" }, { id: "blueprint", label: "Blueprint" }],
   research: [{ id: "location", label: "Market & location" }, { id: "publications", label: "Publications" }, { id: "patents", label: "Patents" }, { id: "readiness", label: "Technology readiness" }, { id: "evidence", label: "Evidence" }],
   finance: [{ id: "plan", label: "Plan" }, { id: "procurement", label: "Procurement" }],
 };
@@ -43,7 +43,7 @@ export function WorkspacePage() {
   const navigate = useNavigate();
   // The address says what is open, so the navigation, links and the Back button all agree.
   const [space, part] = FROM_TAB[params.get("tab") ?? ""] ?? FROM_TAB.overview;
-  const open = (id: string) => (id === "network" ? navigate("/network") : setParams({ tab: id }));
+  const open = (id: string) => (id === "network" ? navigate("/network") : setParams(`tab=${id}`));
 
   useEffect(() => {
     void api.listVentures().then(
@@ -72,8 +72,8 @@ export function WorkspacePage() {
   const place = PLACES.find((p) => p.id === placeAt(params))?.label ?? "Design studios";
 
   return (
-    <main className={`flex min-h-[100dvh] flex-col pt-14 font-forge-sans lg:pt-0 ${editor ? "lg:h-[100dvh]" : "pb-16"}`}>
-      <header className="metal-bar sticky top-14 z-30 flex flex-wrap items-center gap-x-5 border-b border-forge-surface-border px-4 lg:top-0 lg:min-h-[64px] lg:flex-nowrap lg:px-6">
+    <main className={`flex min-h-[100dvh] flex-col pt-14 font-forge-sans print:!p-0 lg:pt-0 ${editor ? "lg:h-[100dvh]" : "pb-16"}`}>
+      <header className="metal-bar print:hidden sticky top-14 z-30 flex flex-wrap items-center gap-x-5 border-b border-forge-surface-border px-4 lg:top-0 lg:min-h-[64px] lg:flex-nowrap lg:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-2 py-1.5 lg:flex-initial">
           <Link to="/ventures" aria-label={t("My ventures")} title={t("My ventures")} className="-ml-2 grid h-11 w-9 shrink-0 place-items-center rounded-forge-md text-forge-4 text-forge-text-tertiary hover:text-forge-text">
             <span aria-hidden="true">‹</span>
@@ -88,9 +88,9 @@ export function WorkspacePage() {
           <Orb className="h-8 w-8" />{t("Assistant")}
         </Link>
       </header>
-      <section key={space} className={`panel-in flex min-w-0 flex-1 flex-col gap-4 px-4 lg:px-6 ${editor ? "min-h-0 py-2" : "py-5"}`}>
+      <section key={space} className={`panel-in flex min-w-0 flex-1 flex-col gap-4 px-4 print:!p-0 lg:px-6 ${editor ? "min-h-0 py-2" : "py-5"}`}>
         {PARTS[space] && (
-          <div className={space === "research" && part !== "location" ? "" : "lg:hidden"}>
+          <div className={space === "research" && part !== "location" ? "print:hidden" : "lg:hidden print:hidden"}>
             <Segmented
               label={t("Section")}
               options={PARTS[space]!.map((x) => ({ ...x, label: t(x.label) }))}

@@ -1,6 +1,6 @@
 import type { Product, ProductBill, ProductVariantTable, ProductView } from "../types/product";
 import type { Feedback, Listing, NetMessage, NetRequest, Profile, SavedSupplier } from "../types/network";
-import type { CheckupItem, EvidenceDetails, EvidenceItem, EvidenceList, PatentSearch, ReadinessDoc, ReadinessView, ReviewPack, RoleHome } from "../types/workspace";
+import type { CheckupItem, EvidenceDetails, EvidenceItem, EvidenceList, HistoryRow, PatentSearch, ReadinessDoc, ReadinessView, ReviewPack, RoleHome } from "../types/workspace";
 import type { ExecutionDoc, ExecutionView } from "../types/execution";
 import type { SoftwareDoc, SoftwareView } from "../types/software";
 import type {
@@ -33,6 +33,7 @@ import type {
   TaxonomyResponse,
 } from "../types/api";
 import type {
+  Position,
   FinanceDocument,
   FinanceResult,
   LocationRequest,
@@ -44,8 +45,7 @@ import type {
   PublicationSearch,
   SavedSearch,
   SavedSearchSummary,
-  Signals,
-} from "../types/planning";
+  Signals, BlueprintVersion, BlueprintView, KeptSource } from "../types/planning";
 import type { Brief, Catalogue, DesignView, Issue, ProcurementProposal, Scene } from "../types/design";
 
 // The session cookie is host-scoped, so by default the API is addressed through the same
@@ -206,19 +206,6 @@ export function correctIndustry(
  * dropdown. See backend/app/api/v1/taxonomy.py. */
 export function getTaxonomy(): Promise<TaxonomyResponse> {
   return request<TaxonomyResponse>("/taxonomy");
-}
-
-/** Persist an edit to one or more revenue assumptions — see
- * backend/app/api/v1/analyses.py's `/revenue-assumptions` route. Partial: only fields present in
- * `payload` are changed; recomputes scenarios server-side and returns the full updated analysis. */
-export function saveRevenueAssumptions(
-  analysisId: string,
-  payload: Partial<RevenueAssumptions>,
-): Promise<Analysis> {
-  return request<Analysis>(`/analyses/${analysisId}/revenue-assumptions`, {
-    method: "PATCH",
-    body: JSON.stringify(payload),
-  });
 }
 
 export function getModelsStatus(): Promise<ModelStatus> {
@@ -507,6 +494,17 @@ export function restoreFinance(id: string, version: number): Promise<PlanView<Fi
 export function getProcurement(id: string): Promise<PlanView<ProcurementDocument, ProcurementResult>> {
   return request(`/startups/${id}/procurement`);
 }
+/** The same totals a save would give, for a draft; nothing is stored. */
+export const getBlueprint = (id: string) => request<BlueprintView>(`/startups/${id}/blueprint`);
+export const saveBlueprint = (id: string, introduction: string, summary: string) =>
+  request<BlueprintView>(`/startups/${id}/blueprint/versions`, { method: "POST", ...jsonBody({ introduction, summary }) });
+export const suggestIdeas = (id: string) => request<BlueprintView>(`/startups/${id}/blueprint/ideas`, { method: "POST" });
+export const getBlueprintVersion = (id: string, version: number) => request<BlueprintVersion>(`/startups/${id}/blueprint/versions/${version}`);
+export const getSources = (id: string) => request<{ items: KeptSource[] }>(`/startups/${id}/sources`);
+export const saveSources = (id: string, items: KeptSource[]) => request<{ items: KeptSource[] }>(`/startups/${id}/sources`, { method: "PUT", ...jsonBody({ items }) });
+export function calculateProcurement(id: string, doc: ProcurementDocument): Promise<{ result: ProcurementResult }> {
+  return request(`/startups/${id}/procurement/calculate`, { method: "POST", ...jsonBody(doc) });
+}
 export function saveProcurement(
   id: string,
   doc: ProcurementDocument,
@@ -538,7 +536,7 @@ export function deleteSavedSearch(id: string, name: string): Promise<void> {
 export function searchPatents(id: string, q: string): Promise<PatentSearch> {
   return request(`/startups/${id}/research/patents?q=${encodeURIComponent(q)}`, undefined, 70_000);
 }
-export function getCheckup(id: string): Promise<{ checks: CheckupItem[]; note: string }> {
+export function getCheckup(id: string): Promise<{ checks: CheckupItem[]; note: string; position?: Position }> {
   return request(`/startups/${id}/checkup`);
 }
 export function getReadiness(id: string): Promise<ReadinessView> {
@@ -593,6 +591,7 @@ export function generateDesign(id: string, body: { text?: string; brief?: Brief 
 export function editDesign(id: string, instruction: string): Promise<unknown> {
   return request(`/startups/${id}/design/edit`, { method: "POST", ...jsonBody({ instruction }) }, MODEL_TIMEOUT_MS);
 }
+export const arrangeDesign = (id: string) => request<unknown>(`/startups/${id}/design/arrange`, { method: "POST" });
 export function approveDesignProposal(id: string, baseVersion: number): Promise<DesignView> {
   return request(`/startups/${id}/design/proposal/approve`, { method: "POST", ...jsonBody({ base_version: baseVersion }) });
 }
@@ -754,6 +753,7 @@ export const getReviewPack = (requestId: string) => request<ReviewPack>(`/networ
 export const reviewFileUrl = (requestId: string, evidenceId: string) => `${BASE_URL}/network/requests/${requestId}/review-pack/${evidenceId}/file`;
 export const getMyReviewPack = (listingId: string) => request<ReviewPack & { startup_id: string }>(`/network/listings/${listingId}/review-pack`);
 export const setReviewPack = (listingId: string, finance: boolean, evidence: string[]) => request<ReviewPack>(`/network/listings/${listingId}/review-pack`, { method: "PUT", ...jsonBody({ finance, evidence }) });
+export const getHistory = () => request<HistoryRow[]>("/history");
 export const getHome = (role: string) => request<RoleHome>(`/home?role=${encodeURIComponent(role)}`);
 export const procurementVersion = (startupId: string) => request<{ saved: { version: number } | null }>(`/startups/${startupId}/procurement`).then((p) => p.saved?.version ?? 0);
 

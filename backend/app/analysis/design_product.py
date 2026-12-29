@@ -15,13 +15,17 @@ import ast
 import math
 import operator
 import re
+from collections.abc import Iterable
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.analysis.design_scene import Issue
 
-Shape = Literal["box", "cylinder", "sphere", "cone"]
+# A tray is an open-topped round vessel (a pot, bowl or cup); a ring is a round frame.
+Shape = Literal["box", "cylinder", "sphere", "cone", "tray", "ring", "plant"]
+_TAPERED = ("cylinder", "tray", "plant")
+_ROUND = (*_TAPERED, "cone", "ring")
 Source = Literal["quote", "estimate", "unknown"]
 Side = Literal["top", "bottom", "left", "right", "front", "back", "inside"]
 Joint = Literal[
@@ -50,10 +54,14 @@ MATERIALS = {
     "glass": "#bfe3ee",
     "fabric": "#7a8fb5",
     "ceramic": "#ece7df",
+    "light": "#fff4d6",  # a lamp or LED panel
 }
 Material = Literal[
-    "plastic", "aluminium", "steel", "wood", "rubber", "glass", "fabric", "ceramic"
-]
+    "plastic", "aluminium", "steel", "wood", "rubber", "glass", "fabric", "ceramic",
+    "light",
+]  # fmt: skip
+
+Colour = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
 
 _OPS = {
     ast.Add: operator.add,
@@ -110,6 +118,8 @@ class Part(BaseModel):
         default_factory=lambda: [0.0, 0.0, 0.0], min_length=3, max_length=3
     )
     material: Material = "plastic"
+    # Its finish; None shows the material's own colour.
+    color: Colour | None = None
     quantity: int = Field(default=1, ge=1, le=1000)
     step: int = Field(default=1, ge=1, le=99)
     # How far the part moves away in the exploded view, mm.
@@ -123,10 +133,22 @@ class Part(BaseModel):
     placement_assumed: bool = False
 
 
+class Need(BaseModel):
+    """Something the product must have, or have proved, before it works. A shape model shows
+    where parts sit; it cannot show this."""
+
+    name: str = Field(min_length=1, max_length=60)
+    why: str = Field(min_length=1, max_length=200)
+    # A component is bought or made; a check is something a person has to test or calculate.
+    kind: Literal["component", "check"] = "component"
+
+
 class Product(BaseModel):
     name: str = Field(default="Untitled product", max_length=80)
     parameters: dict[str, float] = Field(default_factory=dict)
     parts: list[Part] = Field(default_factory=list, max_length=200)
+    # What the draft said it needs to work; `needs` adds what is known for its kind.
+    needs: list[Need] = Field(default_factory=list, max_length=20)
 
 
 def sizes(product: Product, part: Part) -> tuple[float, float, float]:
@@ -145,6 +167,7 @@ def check(product: Product) -> list[Issue]:
             Issue(severity=severity, code=code, message=message, ids=list(ids))
         )
 
+    unpriced: list[Part] = []
     by_id = {p.id: p for p in product.parts}
     if len(by_id) != len(product.parts):
         add("error", "duplicate_id", "Two parts share an id.")
@@ -171,7 +194,7 @@ def check(product: Product) -> list[Issue]:
                 [p.id],
             )
         if p.unit_cost is None:
-            add("warning", "no_cost", f"{p.name} has no cost yet.", [p.id])
+            unpriced.append(p)
         elif p.cost_source == "unknown":
             add(
                 "warning",
@@ -196,10 +219,23 @@ def check(product: Product) -> list[Issue]:
                 "did not say where it belongs. Check it, or choose its parent.",
                 [p.id],
             )
+    if unpriced:
+        names = list(dict.fromkeys(p.name for p in unpriced))
+        shown = ", ".join(names[:4]) + (", …" if len(names) > 4 else "")
+        add("warning", "no_cost", f"No cost yet: {shown}.", [p.id for p in unpriced])
     steps = sorted({p.step for p in product.parts})
     if steps and steps != list(range(1, steps[-1] + 1)):
         add("warning", "step_gap", "Assembly steps skip a number.")
     if not any(i.severity == "error" for i in issues):
+        clashes = {(a.name, b.name): (a, b) for a, b in _overlapping(product)}
+        for a, b in clashes.values():
+            add(
+                "warning",
+                "overlap",
+                f"{a.name} and {b.name} take up the same space. Move one, or make it "
+                "smaller.",
+                [a.id, b.id],
+            )
         for p in _loose(product):
             add("warning", "loose", f"{p.name} does not touch any other part.", [p.id])
     return issues
@@ -227,13 +263,13 @@ _FACES = {
 def _half(product: Product, part: Part) -> list[float]:
     """Half the part's extent along its own x, y (height) and z (depth)."""
     w, d, h = sizes(product, part)
-    if part.shape == "cylinder":
+    if part.shape in _TAPERED:
         w = d = max(w, d)
-    elif part.shape == "cone":
+    elif part.shape in ("cone", "ring"):
         d = w
     elif part.shape == "sphere":
         d = h = w
-    if part.shape in ("cylinder", "cone"):
+    if part.shape in _ROUND:
         if part.axis == "left_right":
             w, h = h, w
         elif part.axis == "front_back":
@@ -316,8 +352,50 @@ def _loose(product: Product) -> list[Part]:
     ]
 
 
-def bill(product: Product) -> dict:
-    """Parts grouped by name, material and unit cost, with totals that never guess a price."""
+def _overlapping(product: Product) -> list[tuple[Part, Part]]:
+    """Pairs that could not both be built where they are: neither holds the other, and they
+    share over a third of the smaller one. Tilted and hollow parts are left out, because
+    their boxes overlap without the parts touching."""
+    boxes = bounds(product)
+    solid = [
+        p
+        for p in product.parts
+        if p.shape not in ("tray", "ring", "plant") and not any(p.rotate)
+    ]
+    holds = {p.parent for p in product.parts if p.side == "inside"}
+
+    def volume(box) -> float:
+        return math.prod(max(0.0, high - low) for low, high in box)
+
+    found = []
+    for n, a in enumerate(solid):
+        for b in solid[n + 1 :]:
+            if a.parent == b.id or b.parent == a.id or {a.id, b.id} & holds:
+                continue
+            shared = [
+                (max(x[0], y[0]), min(x[1], y[1]))
+                for x, y in zip(boxes[a.id], boxes[b.id])
+            ]
+            if volume(shared) > min(volume(boxes[a.id]), volume(boxes[b.id])) / 3:
+                found.append((a, b))
+    return found[:20]
+
+
+def priced(product: Product, prices: dict[str, dict]) -> Product:
+    """A copy whose unpriced parts carry the price saved for them on the purchase list, so
+    the studio does not call a part unpriced that the list has a price for."""
+    copy = product.model_copy(deep=True)
+    for part in copy.parts:
+        found = prices.get(part.name.strip().casefold())
+        if part.unit_cost is None and found:
+            part.unit_cost, part.cost_source = found["price"], found["source"]
+            part.cost_note = "From the purchase list"
+    return copy
+
+
+def bill(product: Product, inside: Iterable[dict] = ()) -> dict:
+    """Parts grouped by name, material and unit cost, with totals that never guess a price.
+    `inside` is what is bought for it that no shape stands for, such as a battery."""
     rows: dict[tuple, dict] = {}
     for p in product.parts:
         key = (p.name.casefold(), p.material, p.unit_cost, p.cost_source)
@@ -328,7 +406,15 @@ def bill(product: Product) -> dict:
         )  # fmt: skip
         row["quantity"] += p.quantity
         row["ids"].append(p.id)
-    lines = list(rows.values())
+    lines = [
+        *rows.values(),
+        *(
+            {"name": x["name"], "material": "not drawn", "quantity": x["quantity"],
+             "unit_cost": x["price"], "source": x["source"],
+             "note": "From the purchase list", "ids": []}
+            for x in inside
+        ),
+    ]  # fmt: skip
     for row in lines:
         row["total"] = (
             None
@@ -344,6 +430,104 @@ def bill(product: Product) -> dict:
             1 for r in lines if r["total"] is not None and r["source"] != "quote"
         ),
     }
+
+
+# ---- what it needs to work ----------------------------------------------------------------
+
+# Words in the product's or its parts' names -> what such a product cannot work without, with
+# the words that show the draft already said it.
+# shortcut: a short list of common kinds; the drafting model adds what is special to the product.
+_KNOWN_NEEDS: list[tuple[str, list[tuple[str, str, str, str]]]] = [
+    (r"solar|photovoltaic", [
+        ("Battery", "Stores the day's charge for shade and night.", "component", "batter"),
+        ("Charge controller", "Stops the panel over-charging the battery.", "component", "controller"),
+        ("Wiring and connectors", "Carries power from the panel to the battery and outlets.", "component", "wir|cabl|connector"),
+        ("Fuse or circuit protection", "Cuts the power if a wire is damaged.", "component", "fuse|breaker|protection"),
+        ("Energy balance", "Does a day of sun cover a day of use?", "check", "energy|output|runtime"),
+    ]),
+    (r"charg|usb|socket|outlet", [
+        ("Voltage regulator", "Gives devices the steady voltage they expect.", "component", "regulator|converter"),
+        ("Electrical safety", "A qualified person tests it, wet and dry.", "check", "electric|shock|continuity"),
+    ]),
+    (r"\busb\b|charg\w* (?:\w+ ){0,2}(?:phone|device|mobile|laptop)", [
+        ("Charging sockets", "Where people plug in.", "component", "usb|socket|outlet|port"),
+    ]),
+    (r"\blamp|\blight\b|\blantern|\bled\b", [
+        ("Power supply", "Feeds the light.", "component", "power|batter"),
+        ("Heat", "Does it stay cool enough to touch?", "check", "heat|temperature|thermal"),
+    ]),
+    (r"motor|pump|\bfan\b|robot|drone", [
+        ("Power supply", "Runs the motor.", "component", "power|batter"),
+        ("Motor controller", "Starts, stops and protects the motor.", "component", "controller|driver"),
+    ]),
+    (r"bench|chair|stool|seat|shelf|table|\bdesk\b|\bbed\b", [
+        ("Load strength", "How much weight can it carry, with a margin?", "check", "load|weight|strength"),
+        ("Stability", "Does it tip when used at one edge?", "check", "stab|tip|wind"),
+    ]),
+    (r"solar|outdoor|garden|street|\bpark\b|\bstop\b", [
+        ("Weather sealing", "Keeps rain and dust out of joints and electrics.", "check", "weather|water|ingress|rain|seal"),
+    ]),
+]  # fmt: skip
+# A part that holds or covers something is not the thing itself.
+_HOLDER = re.compile(
+    r"\b(box|case|casing|housing|compartment|cover|holder|tray)$", re.I
+)
+_TRIAL = re.compile(r"\b(test|tests|testing|check|inspection)$", re.I)
+# Words too common to show that a part is the thing needed.
+_WEAK = {"and", "or", "the", "a", "of", "for", "power", "supply", "unit", "system"}
+
+
+def _words(text: str) -> set[str]:
+    found = re.findall(r"[a-z]+", re.sub(r"\bfeet\b", "foot", text.casefold()))
+    return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in found} - _WEAK
+
+
+def needs(
+    product: Product, bought: Iterable[str] = (), purpose: str = ""
+) -> list[dict]:
+    """Each thing the product needs, and whether the model or the purchase list has it. A check
+    is never marked done here: drawing something does not test it. `purpose` is what the
+    founder said it is for: a bench that charges phones needs a socket nobody drew."""
+    named = " ".join(
+        [product.name, *(p.name for p in product.parts), purpose]
+    ).casefold()
+    wanted = list(product.needs)
+    for pattern, known in _KNOWN_NEEDS:
+        if re.search(pattern, named):
+            said = " ".join(n.name for n in wanted).casefold()
+            wanted += [
+                Need(name=n, why=w, kind=k)
+                for n, w, k, same in known
+                if not re.search(same, said)
+            ]
+    parts = [p.name for p in product.parts if not _HOLDER.search(p.name.strip())]
+    # "Clay material" is there once a part is made of it.
+    made_of = {p.material for p in product.parts}
+    parts += [
+        f"{w} material"
+        for ws, m in _SAID_MATERIAL
+        if m in made_of
+        for w in re.findall(r"[a-z]{4,}", ws)
+    ]
+    items = list(bought)
+    rows: list[dict] = []
+    for need in wanted:
+        if _TRIAL.search(need.name):  # the model files "Load test" as something to buy
+            need = need.model_copy(update={"kind": "check"})
+        words = _words(need.name)
+        if any(words and words <= _words(r["name"]) for r in rows):
+            continue
+
+        def has(names: list[str], words=words) -> bool:
+            return any(words and words <= _words(n) for n in names)
+
+        state = "to_test" if need.kind == "check" else "missing"
+        if need.kind == "component" and has(parts):
+            state = "modelled"
+        elif need.kind == "component" and has(items):
+            state = "on_list"
+        rows.append({**need.model_dump(), "state": state})
+    return rows
 
 
 # ---- operations ---------------------------------------------------------------------------
@@ -364,6 +548,7 @@ class AddPart(BaseModel):
     joint: Joint = "unspecified"
     axis: Axis = "upright"
     material: Material = "plastic"
+    color: Colour | None = None
     quantity: int = Field(default=1, ge=1, le=1000)
     step: int = Field(default=1, ge=1, le=99)
 
@@ -383,6 +568,7 @@ class UpdatePart(BaseModel):
     joint: Joint | None = None
     axis: Axis | None = None
     material: Material | None = None
+    color: Colour | None = None
     quantity: int | None = Field(default=None, ge=1, le=1000)
     step: int | None = Field(default=None, ge=1, le=99)
     explode: list[float] | None = Field(default=None, min_length=3, max_length=3)
@@ -570,6 +756,17 @@ class AssemblyPart(BaseModel):
     tilt_forward: float = Field(ge=-90, le=90)
     tilt_sideways: float = Field(ge=-90, le=90)
     joint: Joint
+    color: str | None = None
+
+    # The model has to choose a colour too, while a brief written elsewhere may leave it out.
+    model_config = {
+        "json_schema_extra": lambda schema: schema["required"].append("color")
+    }
+
+    @field_validator("color")
+    @classmethod
+    def _usable_colour(cls, value: str | None) -> str | None:
+        return value if value and re.fullmatch(r"#[0-9a-fA-F]{6}", value) else None
 
     @field_validator("attached_to")
     @classmethod
@@ -592,6 +789,8 @@ class Brief(BaseModel):
     stated_depth: Stated
     stated_height: Stated
     parts: list[AssemblyPart] = Field(max_length=10)
+    # What it needs to work that the shapes do not show.
+    needs: list[Need] = Field(default_factory=list, max_length=12)
     # What to ask when there are no parts.
     question: str = Field(max_length=300)
 
@@ -610,6 +809,37 @@ def keep_stated_sizes(brief: Brief, text: str) -> Brief:
 
     names = ("stated_width", "stated_depth", "stated_height")
     return brief.model_copy(update={n: stated(getattr(brief, n)) for n in names})
+
+
+_SAID_MATERIAL = [
+    (r"clay|terracotta|earthen(?:ware)?|ceramic|pottery", "ceramic"),
+    (r"wood|wooden|bamboo|timber|plywood", "wood"),
+    (r"steel|iron", "steel"),
+    (r"aluminium|aluminum", "aluminium"),
+    (r"glass", "glass"),
+    (r"rubber", "rubber"),
+    (r"cloth|cotton|jute|fabric|canvas", "fabric"),
+    (r"plastic|acrylic", "plastic"),
+]
+
+
+def keep_stated(brief: Brief, text: str) -> Brief:
+    """The sizes and the material the person wrote, not the model's guess at them. Someone who
+    says "clay box" and names no other material did not ask for a steel one."""
+    brief = keep_stated_sizes(brief, text)
+    said = [
+        m for words, m in _SAID_MATERIAL if re.search(rf"\b({words})\b", text, re.I)
+    ]
+    if len(said) != 1 or any(p.material == said[0] for p in brief.parts):
+        return brief
+    body = next((p for p in brief.parts if not p.attached_to), None)
+    parts = [
+        p.model_copy(update={"material": said[0]})
+        if body and p.material == body.material
+        else p
+        for p in brief.parts
+    ]
+    return brief.model_copy(update={"parts": parts})
 
 
 def _slides(spec: AssemblyPart) -> list[tuple[float, float]]:
@@ -640,9 +870,15 @@ def starter(brief: Brief) -> Product:
             or "This does not describe a physical product I can build from simple shapes. "
             "Say what the product is, its main parts and rough sizes."
         )
-    product = Product(name=brief.name)
+    product = Product(
+        name=brief.name,
+        needs=[
+            n.model_copy(update={"name": _sentence(n.name), "why": _sentence(n.why)})
+            for n in brief.needs
+        ],
+    )
     made: dict[str, list[Part]] = {}  # proposed name -> every copy built from it
-    waiting = list(brief.parts)
+    waiting = _hold_up_roof(list(brief.parts))
     assumed: set[str] = set()  # parts whose parent code had to choose
     step = 0
     while waiting:
@@ -680,7 +916,15 @@ def starter(brief: Brief) -> Product:
             for copy in copies:
                 copy.placement_assumed = spec.name.casefold() in assumed
             made.setdefault(spec.name.casefold(), copies)
+    _open_frames(product)
+    _spread(product)
+    standing = _stand_beside_posts(product)
     _fit_stated_sizes(product, brief)
+    _thicken_rods(product)
+    for part in standing:  # down into the tray, not on its rim
+        tray = _part(product, part.parent)
+        part.at = [0.0, round(-0.6 * float(tray.size[2]), 1), 0.0]
+    _settle(product)
     _name_overall_sizes(product)
     errors = [i.message for i in check(product) if i.severity == "error"]
     if errors:
@@ -688,38 +932,323 @@ def starter(brief: Brief) -> Product:
     return product
 
 
+_PLACES = [[x, z] for x in (-1.0, 0.0, 1.0) for z in (-1.0, 0.0, 1.0)]
+
+
+def _settle(product: Product) -> None:
+    """Slide a part that shares its space with another to a place on the same face where
+    fewer parts clash and none comes loose. The faces the draft named are kept."""
+
+    def faults() -> int:
+        return len(_overlapping(product)) + len(_loose(product))
+
+    for _ in range(8):
+        clashes = _overlapping(product)
+        if not clashes:
+            return
+        best = faults()
+        chosen = None
+        for part in clashes[0]:
+            if part.parent is None or part.side in (None, "inside"):
+                continue
+            was = part.slide
+            for slide in _PLACES:
+                part.slide = slide
+                if (found := faults()) < best:
+                    best, chosen = found, (part, slide)
+            part.slide = was
+        if chosen is None:
+            return
+        chosen[0].slide = chosen[1]
+
+
+def _spread(product: Product) -> None:
+    """Give parts the model put in one and the same place their own places. Parts wider than
+    the post they are on sit around it at even heights; others move out to the edges."""
+    by_id = {p.id: p for p in product.parts}
+    places: dict[tuple, list[Part]] = {}
+    for part in product.parts:
+        if part.parent and part.side not in (None, "inside"):
+            places.setdefault((part.parent, part.side), []).append(part)
+    for (parent_id, side), group in places.items():
+        parent = by_id[parent_id]
+        width, height, _ = _half(product, parent)
+        if side not in ("top", "bottom"):
+            # Drawers and doors named onto the middle of one face go one above another.
+            same = [
+                p
+                for p in group
+                if p.slide == [0.0, 0.0] and _half(product, p)[1] <= height
+            ]
+            for n, part in enumerate(same if len(same) > 1 else []):
+                part.slide = [0.0, round(1 - 2 * n / (len(same) - 1), 3)]
+            continue
+        around = [p for p in group if _half(product, p)[0] > 1.5 * width]
+        if side == "top" and parent.shape != "box" and parent.axis == "upright":
+            for part in around:
+                if part.shape == "ring":  # a hoop over a post lies flat
+                    part.axis = "upright"
+        if height > 2 * width and len(around) > 1:
+            # The last one named, such as a lamp over the trays, stays at the top.
+            for part in around:
+                part.axis = "upright"
+            for n, part in enumerate(around[:-1]):
+                part.side, part.slide = "inside", [0.0, -0.8 + 1.5 * n / len(around)]
+            around[-1].slide = [0.0, 0.0]
+            group = [p for p in group if p not in around]
+        taken = [p.slide for p in group]
+        edges = ([0.0, 1.0], [1.0, 0.0], [-1.0, 0.0], [0.0, -1.0])
+        free = [edge for edge in edges if edge not in taken]
+        for n, part in enumerate(group):
+            if any(part.slide == other.slide for other in group[:n]) and free:
+                part.slide = free.pop(0)
+
+
+_BESIDE = ("left", "right", "front", "back")
+_ROOF = re.compile(r"\b(roof|canopy|awning)\b", re.I)
+_SEAT = re.compile(r"\b(seat|bench)\b", re.I)
+_HEADROOM = 2200.0  # mm from the floor to a roof people stand up under
+_RAIL = 60.0  # mm, a common square tube
+_FRAME = re.compile(r"\b(frame|(bench|chair|desk|seat|stool|table) base)$", re.I)
+
+
+def _hold_up_roof(parts: list[AssemblyPart]) -> list[AssemblyPart]:
+    """A roof over a seat needs posts and room for a head under it. The model sometimes
+    fixes it straight to the seat, or to posts no taller than the back of a chair."""
+    by_name = {p.name.casefold(): p for p in parts}
+    at = next((n for n, p in enumerate(parts) if _ROOF.search(p.name)), None)
+    base = next((p for p in parts if not p.attached_to), None)
+    if at is None or base is None or not any(_SEAT.search(p.name) for p in parts):
+        return parts
+    under, seen = parts[at], set()
+    while under and under.name not in seen:
+        if _POST.search(under.name):
+            room = _HEADROOM - (base.height if under.side == "top" else 0)
+            if under.axis == "upright" and under.height < room:
+                tall = under.model_copy(update={"height": room})
+                return [tall if p is under else p for p in parts]
+            return parts
+        seen.add(under.name)
+        under = by_name.get((under.attached_to or "").casefold())
+    if parts[at] is base:
+        return parts
+    post = base.model_copy(
+        update={
+            "name": "Roof support", "shape": "cylinder", "width": _RAIL, "depth": _RAIL,
+            "height": max(1200.0, _HEADROOM - base.height), "attached_to": base.name,
+            "side": "top", "placement": "corners", "count": 1, "bottom_diameter": None,
+            "axis": "upright", "tilt_forward": 0, "tilt_sideways": 0, "joint": "bolted",
+        }
+    )  # fmt: skip
+    roof = parts[at].model_copy(
+        update={
+            "shape": "box", "height": min(parts[at].height, _RAIL), "side": "top",
+            "attached_to": post.name, "placement": "center", "count": 1,
+        }
+    )  # fmt: skip
+    return [*parts[:at], post, roof, *parts[at + 1 :]]
+
+
+def _open_frames(product: Product) -> None:
+    """A frame is a rail on four legs. Drawn as the box around it, a bench becomes a solid
+    block and whatever hangs under the seat ends up below the floor."""
+    for frame in list(product.parts):
+        width, depth, height = sizes(product, frame)
+        if (
+            frame.parent
+            or frame.shape != "box"
+            or not _FRAME.search(frame.name)
+            or min(width, depth) < 5 * _RAIL
+            or not 3 * _RAIL < height < 1200
+            or not any(p.parent == frame.id and p.side == "top" for p in product.parts)
+        ):
+            continue
+        frame.size[2] = _RAIL
+        for part in product.parts:  # what is on its sides stays where it was
+            if part.parent == frame.id and part.side == "inside":
+                part.side = "bottom"
+            if part.parent == frame.id and part.side in _BESIDE:
+                part.at[1] = round(part.at[1] - (height - _RAIL) / 2, 1)
+        for slide in ([-1.0, -1.0], [1.0, -1.0], [-1.0, 1.0], [1.0, 1.0]):
+            product.parts.append(
+                Part(
+                    id=_new_id(product),
+                    name="Leg",
+                    shape="box",
+                    size=[_RAIL, _RAIL, round(height - _RAIL, 1)],
+                    material=frame.material,
+                    color=frame.color,
+                    step=frame.step,
+                    parent=frame.id,
+                    side="bottom",
+                    slide=slide,
+                    joint="welded",
+                    explode=_outward("bottom", frame.step),
+                )
+            )
+
+
+def _thicken_rods(product: Product) -> None:
+    """A rod that carries something, and its twins, are at least a 25th of their length
+    across: a draft once held a charging outlet on a 9 mm rod."""
+    held = {p.parent for p in product.parts}
+    carries = {p.name for p in product.parts if p.id in held}
+    for rod in product.parts:
+        across, _, length = sizes(product, rod)
+        if rod.shape == "cylinder" and rod.name in carries and across < length / 40:
+            rod.size[0] = rod.size[1] = round(length / 25, 1)
+
+
+def _stand_beside_posts(product: Product) -> list[Part]:
+    """A pot cannot stand where a post runs through its tray: four smaller ones stand around
+    the post, each with whatever was on the first. Returns the parts standing in trays."""
+    by_id = {p.id: p for p in product.parts}
+    standing: list[Part] = []
+    for part in list(product.parts):
+        tray = by_id.get(part.parent)
+        post = by_id.get(tray.parent) if tray else None
+        if post is None or tray.side != "inside" or tray.shape != "tray":
+            continue
+        if part.side not in ("top", "inside") or part.slide != [0.0, 0.0]:
+            continue
+        room = _half(product, tray)[0] - _half(product, post)[0]
+        ratio = min(1.0, 0.85 * room / (2 * _half(product, part)[0]))
+        if room <= 0 or len(product.parts) > 150:
+            continue
+        family = [part]
+        for other in family:
+            family += [p for p in product.parts if p.parent == other.id]
+        for member in family:
+            member.size = [round(float(s) * ratio, 1) for s in member.size]
+        part.side = "top"
+        for slide in ([1.0, 1.0], [-1.0, 1.0], [1.0, -1.0]):
+            new_ids: dict[str, str] = {}
+            for member in family:
+                copy = member.model_copy(deep=True, update={"id": _new_id(product)})
+                new_ids[member.id] = copy.id
+                copy.parent = new_ids.get(member.parent, member.parent)
+                product.parts.append(copy)
+                if member is part:
+                    copy.slide = slide
+                    standing.append(copy)
+        part.slide = [-1.0, -1.0]
+        standing.append(part)
+    return standing
+
+
+_POST = re.compile(r"(column|mast|pillar|pole|post|support|stem|leg|legs)$", re.I)
+_SHEET = re.compile(r"\b(panel|roof|canopy|board|shelf|top)$", re.I)
+_VESSEL = re.compile(r"\b(pot|planter|bowl|bucket)$", re.I)
+_TRAY = re.compile(r"\btray$", re.I)
+_GREENERY = re.compile(r"\b(plants?|foliage|herbs?|seedlings?|leaves|greenery)$", re.I)
+
+
+def _readable(name: str) -> str:
+    """ "planting_tray" as a person would write it."""
+    words = name.replace("_", " ").strip()
+    return words[:1].upper() + words[1:] if "_" in name else name
+
+
+def _sentence(text: str) -> str:
+    text = re.sub(r"\b(usb|led)\b", lambda m: m[0].upper(), _readable(text), flags=re.I)
+    return text[:1].upper() + text[1:]
+
+
+def draft(brief: Brief) -> Product:
+    """The starter with its part names written as headings, ready for a person to read."""
+    product = starter(brief)
+    for part in product.parts:
+        part.name = _sentence(part.name)
+    return product
+
+
 def _is_open_vessel(name: str) -> bool:
     return any(word in name.casefold() for word in ("shade", "cup", "bowl", "funnel"))
+
+
+def _spanned(product: Product, parents: list, spec: AssemblyPart):
+    """Where one roof or top sits across several posts, measured from the first post, and the
+    width and depth that reach them all; None when each post carries its own copy. Copies
+    wider than half the gap would run into each other, so those are one part too."""
+    if len(parents) < 2 or spec.side != "top" or len(_slides(spec)) > 1:
+        return None
+    boxes = bounds(product)
+    centres = [[sum(boxes[p.id][k]) / 2 for k in (0, 2)] for p in parents]
+    gaps = [max(c[k] for c in centres) - min(c[k] for c in centres) for k in (0, 1)]
+    if not any(gaps) or spec.width < gaps[0] / 2 or spec.depth < gaps[1] / 2:
+        return None
+    x, z = (sum(c[k] for c in centres) / len(centres) - centres[0][k] for k in (0, 1))
+    reach = [
+        max(own, gap) for own, gap in zip((spec.width, spec.depth), gaps, strict=True)
+    ]
+    return [round(x, 1), 0.0, round(z, 1)], reach
+
+
+def _lift(product: Product, parent: Part, spec: AssemblyPart) -> float:
+    """How far to raise an upright part fixed to the side of a shorter one, so that both
+    stand on the same level instead of the taller going through the floor."""
+    if spec.side in ("top", "bottom", "inside") or spec.axis != "upright":
+        return 0.0
+    if spec.tilt_forward or spec.tilt_sideways or not _POST.search(spec.name):
+        return 0.0
+    return round(max(0.0, (spec.height - sizes(product, parent)[2]) / 2), 1)
 
 
 def _copies(product: Product, spec: AssemblyPart, made: dict, step: int) -> list[Part]:
     """Add the parts one proposed kind stands for: its pattern, on every copy of its parent."""
     added = []
     shape, width = spec.shape, spec.width
+    if shape == "tray" and _SHEET.search(_readable(spec.name)):
+        shape = "box"  # a tray is round; a panel or roof is a flat rectangle
     depth = spec.depth if shape == "box" else width
-    if shape == "cylinder" and spec.bottom_diameter:
+    if _GREENERY.search(_readable(spec.name)):
+        # Leaves, not a ball; one plant fills a pot that has no room for a row of them.
+        shape = "plant"
+        spec = spec.model_copy(
+            update={"count": 1, "placement": "center"} if spec.count > 1 else {}
+        )
+    if _VESSEL.search(_readable(spec.name)) or (
+        shape != "box" and _TRAY.search(_readable(spec.name))
+    ):
+        shape = "tray"
+    if shape in _TAPERED and spec.bottom_diameter:
         depth = spec.bottom_diameter
     elif shape == "cone" and _is_open_vessel(spec.name):
         # The model often draws a shade or cup as a pointed cone; these are truncated.
         shape, width, depth = "cylinder", spec.width * 0.4, spec.width
-    for parent in made.get((spec.attached_to or "").casefold(), [None]):
-        for slide in _slides(spec) if parent else [(0, 0)]:
+    parents = made.get((spec.attached_to or "").casefold(), [None])
+    middle = None
+    if spanned := _spanned(product, parents, spec):
+        middle, (width, depth) = spanned
+    for parent in parents[:1] if middle else parents:
+        slides = _slides(spec) if parent else [(0, 0)]
+        lift = _lift(product, parent, spec) if parent else 0.0
+        if lift:  # it runs past the whole face, so there is no upper and lower copy
+            slides = list(dict.fromkeys((across, 0) for across, _ in slides))
+        for slide in slides:
             if len(product.parts) >= 200:
                 raise ValueError("The suggestion has too many parts. Ask for fewer.")
             part = Part(
                 id=_new_id(product),
-                name=spec.name,
+                name=_readable(spec.name),
                 shape=shape,
                 size=[width, depth, spec.height],
-                axis=spec.axis,
+                # A post that something stands on is never lying down.
+                axis="upright"
+                if shape in ("tray", "plant") or _POST.search(spec.name)
+                else spec.axis,
                 material=spec.material,
+                color=spec.color,
                 step=step,
             )
             if parent is not None:
-                part.rotate = [spec.tilt_forward, 0, -spec.tilt_sideways]
+                # Resting on several equal posts, it lies flat; tilted, they pierce it.
+                if not middle:
+                    part.rotate = [spec.tilt_forward, 0, -spec.tilt_sideways]
                 part.parent, part.side = parent.id, spec.side
                 part.slide, part.joint = list(slide), spec.joint
                 part.explode = _outward(spec.side, step - 1)
+                part.at = middle or [0.0, lift, 0.0]
             product.parts.append(part)
             added.append(part)
     return added
@@ -732,6 +1261,15 @@ def overall(product: Product) -> list[float]:
     return [span[0], span[2], span[1]]
 
 
+def _sizes_along(part: Part, axis: int) -> tuple[int, ...]:
+    """Which of a part's sizes run along the product's width (0), depth (1) or height (2).
+    Round parts stay round, so both diameters change together."""
+    if part.shape == "box":
+        return (axis,)
+    lengthwise = {"left_right": 0, "front_back": 1}.get(part.axis, 2)
+    return (2,) if axis == lengthwise else (0, 1)
+
+
 def _fit_stated_sizes(product: Product, brief: Brief) -> None:
     """Scale part sizes until the whole matches the overall sizes the person gave. Mated
     parts stay in contact, so only sizes change. A few passes settle tilted parts."""
@@ -742,10 +1280,10 @@ def _fit_stated_sizes(product: Product, brief: Brief) -> None:
                 continue
             ratio = target / overall(product)[axis]
             for part in product.parts:
-                # Round parts stay round: width and depth are both diameters.
-                round_part = part.shape != "box" and axis < 2
-                for k in (0, 1) if round_part else (axis,):
-                    part.size[k] = round(part.size[k] * ratio, 1)
+                for k in _sizes_along(part, axis):
+                    part.size[k] = max(1.0, round(part.size[k] * ratio, 1))
+                across = (0, 2, 1)[axis]  # a roof's offset to the middle of its posts
+                part.at[across] = round(part.at[across] * ratio, 1)
 
 
 def _name_overall_sizes(product: Product) -> None:

@@ -13,6 +13,7 @@ export const TOOL_LABELS: Record<string, string> = {
   forget_fact: "Forget an item",
   plan_finances: "Finance plan",
   what_if: "What-if",
+  update_finance: "Finance plan change",
   saved_plans: "Saved plans",
   area_evidence: "Area evidence",
   search_publications: "Publications",
@@ -168,7 +169,6 @@ export function CapabilityList({ capabilities, guide = null, onPick }: { capabil
             >
               <span className="block font-semibold text-forge-accent">{t(c.title)}</span>
               {starters[c.key] && <span className="mt-1 block text-forge-3 text-forge-text">{t(starters[c.key])}</span>}
-              <span className="mt-1 line-clamp-2">{c.summary}</span>
             </button>
           </li>
         ))}

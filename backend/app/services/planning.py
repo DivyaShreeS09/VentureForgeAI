@@ -20,6 +20,7 @@ from app.schemas.venture_plans import (
     VersionInfo,
 )
 from app.services import documents, guidance
+from app.services.auth_service import audit
 
 
 def load_procurement(db: Session, startup_id: uuid.UUID) -> ProcurementDocument | None:
@@ -44,6 +45,9 @@ def finance_result(
             "procurement_included": {
                 **plan["totals"],
                 "needs_a_quote": plan["needs_a_quote"],
+                "counted_twice": procurement.counted_twice(
+                    document.inputs, procured.items
+                ),
             }
         }
     return {**financial_model.plan(inputs), **result_extra}
@@ -56,10 +60,24 @@ def _versions(rows: list[VentureDocument]) -> list[VersionInfo]:
     ]
 
 
+# How such a venture usually earns, until the founder picks something else in Finance.
+_USUALLY_EARNS = {"digital_product": "subscription", "service": "service"}
+
+
+def _first_finance(db: Session, startup_id: uuid.UUID) -> FinanceDocument:
+    document = FinanceDocument()
+    evidence = db.get(Startup, startup_id).market_evidence or {}
+    kind = (evidence.get("discovery") or {}).get("venture_type")
+    document.inputs.revenue_model = _USUALLY_EARNS.get(kind, "sale")
+    return document
+
+
 def finance_view(db: Session, startup_id: uuid.UUID) -> PlanView:
     saved = documents.current(db, startup_id, "finance")
     document = (
-        FinanceDocument.model_validate(saved.data) if saved else FinanceDocument()
+        FinanceDocument.model_validate(saved.data)
+        if saved
+        else _first_finance(db, startup_id)
     )
     result = finance_result(document, load_procurement(db, startup_id))
     versions = documents.history(db, startup_id, "finance")
@@ -70,6 +88,22 @@ def finance_view(db: Session, startup_id: uuid.UUID) -> PlanView:
         summary=financial_model.summarize(result),
         versions=_versions(versions),
     )
+
+
+def save_finance(
+    db: Session, startup_id: uuid.UUID, document: FinanceDocument, user_id: uuid.UUID
+) -> PlanView:
+    result = finance_result(document, load_procurement(db, startup_id))
+    documents.save(
+        db,
+        startup_id,
+        "finance",
+        document.model_dump(mode="json"),
+        financial_model.summarize(result),
+        user_id,
+    )
+    audit(db, "finance.saved", user_id, "startup", startup_id)
+    return finance_view(db, startup_id)
 
 
 def procurement_view(db: Session, startup_id: uuid.UUID) -> PlanView:
@@ -160,7 +194,7 @@ def _allocation(inputs, capital: dict, currency: str, based_on: dict) -> dict:
 
 def _feasibility(capital: dict) -> tuple[str, str]:
     have, need = capital["available"], capital["total"]
-    if have <= 0:
+    if have is None:
         return (
             "needs_more_cost_info",
             f"Your own figures say you need about {rupees_text(need)}. Enter the money you "
@@ -218,7 +252,7 @@ def apply_documents(
     if be and be["available"]:
         money["break_even"] = {
             "available": True,
-            "text": f"Break-even: {be['units_per_month']:,} sales a month (about "
+            "text": f"Break-even: {be['units_per_month']:,} {result['words']['volume']} (about "
             f"{rupees_text(be['revenue_per_month'])} revenue), from your price and costs.",
         }
     else:
@@ -257,7 +291,9 @@ def apply_documents(
     return plan
 
 
-def venture_checkup(db: Session, startup_id: uuid.UUID) -> list[dict]:
+def venture_checkup(
+    db: Session, startup_id: uuid.UUID, demand: dict | None = None
+) -> list[dict]:
     """Rule-based findings over this venture's saved records; never a score or a prediction."""
     view = finance_view(db, startup_id)
     saved_execution = documents.current(db, startup_id, "execution")
@@ -286,4 +322,5 @@ def venture_checkup(db: Session, startup_id: uuid.UUID) -> list[dict]:
         saved,
         needs=guidance.described(db, startup).get("needs"),
         budget=answers.budget if answers else None,
+        demand=demand,
     )

@@ -4,6 +4,7 @@ Each mode supplies its model, checks and typed operations; this module supplies 
 
 import json
 import uuid
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -13,10 +14,10 @@ from sqlalchemy.orm import Session
 from app.analysis import design_product as product
 from app.analysis import design_software as software
 from app.analysis import execution
-from app.assistant.llm import ChatModel
+from app.assistant.llm import ChatModel, ModelUnavailable
 from app.models.startup import Startup
 from app.models.user import User
-from app.services import documents
+from app.services import documents, planning
 from app.services.design import StaleProposal, known_facts_text
 
 
@@ -35,6 +36,8 @@ class Mode:
     extra: Callable = field(default=lambda doc, db, startup_id: {})
     # Checks a model-written brief against the person's own words.
     ground: Callable = field(default=lambda brief, text: brief)
+    # What a brief left out that is worth asking for once more.
+    missing: Callable = field(default=lambda brief: [])
     # The stored document kind, when it is not design_<name>.
     kind: str = ""
 
@@ -55,6 +58,7 @@ SOFTWARE = Mode(
     apply=software.apply_operations,
     starter=software.starter,
     describe=software.describe,
+    missing=software.bare_screens,
     operation_list=software.OperationList,
     brief_prompt=(
         "Fill in a software product brief from what the person wrote. Use only what they "
@@ -63,30 +67,99 @@ SOFTWARE = Mode(
         "action (at most 6). summary is one sentence on what the app does for a person. "
         "sample_entries are up to three realistic example rows for its lists, in the app's "
         "own subject (a tutoring app: 'Algebra revision, 45 min'); never invent people, "
-        "prices or statistics."
+        "prices or statistics. records are the things the app keeps (at most 4, the main one "
+        "first), each a singular name with 2 to 6 short field names a person would fill in "
+        "('Appointment': patient name, phone, date, time).\n"
+        "screens are 6 to 10 screens that together let people do every feature, designed for "
+        "this app and nobody else's. role is who uses the screen, in one or two words, "
+        "singular; when two kinds of people use the app (a customer and the staff who serve "
+        "them) give each their own screens, the public first. Each role's first screen is "
+        "what that person needs most when they open the app, never a list of links. shows: "
+        "status for where one thing stands now, list to pick from, form to fill in, record "
+        "for one item in full, figures for totals. facts are 'Label: value' with a "
+        "believable example value, most important first (a clinic patient: 'Your place: 4th "
+        "in line', 'Expected wait: about 25 min', 'Now seeing: token 17'). entries are 3 to 5 "
+        "example rows 'title, detail, detail', with days such as 'Tue' and no years. columns and rows make a table, cells split by "
+        "|. fields are what a person types or picks, a pick as 'Doctor: Dr Rao, Dr Iyer'; "
+        "never ask for something the app already knows or decides, such as a status. actions "
+        "are 1 to 3 buttons with goes_to naming another screen of the same role; a form's "
+        "first action sends it. when_empty, when_it_fails and when_done are the exact words "
+        "shown: what happened and what to do now. Give a form a when_done with the details "
+        "it confirms. Never leave a status, record or figures screen without facts, a list "
+        "without entries or rows, or a form without fields.\n"
+        "Example of three screens for a bicycle repair shop. {name: My repair, role: "
+        "customer, shows: status, facts: ['Status: waiting for a brake cable', 'Ready by: "
+        "Thu, 5 pm', 'Cost so far: Rs 450'], entries: ['Mon, bike received', 'Tue, brakes "
+        "checked'], actions: [Ask a question]}. {name: Book a repair, role: customer, shows: "
+        "form, fields: ['What is wrong: Brakes, Puncture, Gears, Not sure', 'Drop-off day', "
+        "'Phone'], when_done: 'Repair booked. Bring the bike on Tuesday before 6 pm; your "
+        "job number is 214.', when_it_fails: 'That day just filled up. Pick another day.'}. "
+        "{name: Job card, role: mechanic, shows: record, facts: ['Job: 214', 'Bike: red "
+        "roadster', 'Problem: brakes', 'Promised: Thu, 5 pm'], entries: ['Tue, new cable "
+        "ordered'], actions: [Mark as ready]}.\n"
+        "All example values are invented placeholders; use short names like "
+        "'Meena R.'."
     ),
     edit_prompt=(
         "Turn the request into editing operations on the app design. Use only screen and "
         "component ids that appear below. To make a button open a screen, add it with a "
-        "target or use link_component. Return no operation for something you cannot do.\n\n"
+        "target or use link_component. state 'empty' or 'error' is only for words shown when "
+        "there is nothing yet or something failed. Return no operation for something you cannot do.\n\n"
     ),
 )
+
+
+def _prices(db: Session, startup_id: uuid.UUID) -> dict[str, dict]:
+    """The price each on the purchase list, by lower-case name, where one is bought."""
+    saved = planning.load_procurement(db, startup_id)
+    found = {}
+    for item in planning.procurement_result(saved)["items"] if saved else []:
+        chosen = item["chosen"]
+        if chosen and chosen["kind"] != "rent" and chosen["goods"]:
+            found[item["name"].strip().casefold()] = {
+                "name": item["name"],
+                "quantity": item["quantity"],
+                "price": chosen["goods"] / item["quantity"],
+                "source": "quote" if chosen["source"] == "quote" else "estimate",
+            }
+    return found
+
+
+def _product_extra(doc: product.Product, db: Session, startup_id: uuid.UUID) -> dict:
+    saved = planning.load_procurement(db, startup_id)
+    needs = product.needs(
+        doc,
+        [i.name for i in saved.items] if saved else [],
+        db.get(Startup, startup_id).description,
+    )
+    prices = _prices(db, startup_id)
+    shown = product.priced(doc, prices)
+    listed = {n["name"].casefold() for n in needs if n["state"] == "on_list"}
+    return {
+        "bill": product.bill(shown, [prices[n] for n in prices if n in listed]),
+        "needs": needs,
+        "issues": [i.model_dump() for i in product.check(shown)],
+    }
+
+
 PRODUCT = Mode(
     name="product",
     doc_model=product.Product,
     brief_model=product.Brief,
     check=product.check,
     apply=product.apply_operations,
-    starter=product.starter,
-    ground=product.keep_stated_sizes,
+    starter=product.draft,
+    ground=product.keep_stated,
     describe=product.describe,
     operation_list=product.OperationList,
-    extra=lambda doc, db, startup_id: {"bill": product.bill(doc)},
+    extra=_product_extra,
     brief_prompt=(
         "Design the requested physical product as a concept assembly of simple shapes: box, "
-        "cylinder, sphere, cone. name is a short product name. stated_width, stated_depth and "
+        "cylinder, sphere, cone, tray (an open-topped round pot, planter, bowl or bin), ring "
+        "(a round frame or hoop) and plant (greenery growing in a pot). name is a short product name. stated_width, stated_depth and "
         "stated_height are the overall sizes in millimetres the person gave, else null. List "
-        "2 to 8 kinds of part that make the product recognisable from outside; leave out "
+        "2 to 8 kinds of part that make the product recognisable from outside, including "
+        "every part the person named, under the name they used; leave out "
         "screws, threads, gaskets and labels. The main body or base comes first with "
         "attached_to null. Every other part names an earlier part in attached_to and the side "
         "of it that it touches: top, bottom, left, right, front, back, or inside for shelves. "
@@ -97,15 +170,22 @@ PRODUCT = Mode(
         "height is its length along axis: upright, left_right for wheels and axles of "
         "something that rolls forward, front_back for a lens or a pipe pointing at the "
         "viewer. bottom_diameter is null unless the cylinder tapers. A shade, cup or bowl is a "
-        "tapered cylinder; use cone only for something that ends in a point. A flat panel on the "
-        "front has a small depth. Tilt, in degrees, only parts that lean. Parts on a "
-        "repeated part repeat with it.\n"
+        "tapered cylinder or a tray; use cone only for something that ends in a point. A flat panel on the "
+        "front has a small depth. color is a hex colour that suits the part, so that "
+        "neighbouring parts can be told apart and the whole looks like one product. Tilt, in degrees, only parts that lean. Parts on a "
+        "repeated part repeat with it. needs lists 3 to 8 things this product must have to do "
+        "its job that the outside shape does not show: kind component for what is bought or "
+        "made (a battery, a hinge spring, a filter), kind check for what must be tested or "
+        "calculated (load, heat, leaks). why is one short plain reason for this product.\n"
         "Examples. Chair: seat box 420x420x40; leg 40x40x430 on seat bottom, corners; "
         "backrest box 420x30x450 on seat top, back. Desk lamp: base cylinder 160x160x20; stem "
         "cylinder 15x15x300 on base top; arm cylinder 12x12x200 on stem top, tilt_sideways "
         "60; shade cylinder 60x60x110 with bottom_diameter 150 on arm top. Cabinet: body box "
         "800x400x1800; door box 390x18x1750 on body front, left_and_right; handle 12x20x150 "
-        "on door front, center; shelf box 760x360x18 inside body, stack, count 3. Bottle: "
+        "on door front, center; shelf box 760x360x18 inside body, stack, count 3. Garden "
+        "tower: base tray 360x360x180; post cylinder 60x60x900 on base top; planter tray "
+        "340x340x110 on post, inside, stack, count 3; plant 200x200x140 on planter top; lamp "
+        "ring 320x320x25, material light, on post top. Bottle: "
         "body cylinder 75x75x200; neck cylinder 28x28x25 on body top; cap cylinder 32x32x20 "
         "on neck top. Toy car: body box 80x180x40; axle cylinder 6x6x90 left_right on body "
         "bottom, front; wheel cylinder 30x30x12 left_right on axle left and on axle right.\n"
@@ -280,6 +360,14 @@ def propose_start(mode: Mode, db, startup_id, user, brief, instruction: str) -> 
     doc = mode.starter(brief)
     if mode.name == "execution":
         applied = ["Drafted a first execution record"]
+        saved = current(mode, db, startup_id)
+        kept = saved[0] if saved else execution.Execution()
+        if not kept.tasks and not kept.milestones:
+            # A test result or a remark may be saved before there is any plan: keep it.
+            drafted = ("tasks", "milestones", "risks", "legal")
+            doc = kept.model_copy(
+                update={n: getattr(doc, n) for n in drafted if not getattr(kept, n)}
+            )
     else:
         label, items = (
             ("Screens", doc.screens)
@@ -288,7 +376,11 @@ def propose_start(mode: Mode, db, startup_id, user, brief, instruction: str) -> 
         )
         applied = [
             f"Drafted {doc.name}",
-            f"{label}: {', '.join(i.name for i in items)}",
+            f"{label}: "
+            + ", ".join(
+                f"{name} ×{n}" if n > 1 else name
+                for name, n in Counter(i.name for i in items).items()
+            ),
         ]
     return _store(
         mode, db, startup_id, user, doc, kind="starter", instruction=instruction,
@@ -334,20 +426,39 @@ def _close(mode: Mode, db, startup_id, user, proposal: dict, status: str) -> Non
 
 
 async def brief_from_text(mode: Mode, model: ChatModel, text: str, known: str):
-    raw = await model.complete_json(
-        [
-            {"role": "system", "content": mode.brief_prompt},
+    messages = [
+        {"role": "system", "content": mode.brief_prompt},
+        {
+            "role": "user",
+            "content": f"Confirmed facts:\n{known}\n\nRequest: {text}",
+        },
+    ]
+    brief, raw = await _brief(mode, model, messages)
+    left_out = mode.missing(brief) if brief else []
+    if left_out:
+        messages += [
+            {"role": "assistant", "content": raw},
             {
                 "role": "user",
-                "content": f"Confirmed facts:\n{known}\n\nRequest: {text}",
+                "content": "Return the whole answer again with these filled in: "
+                + "; ".join(left_out),
             },
-        ],
-        mode.brief_model.model_json_schema(),
-    )
+        ]
+        try:
+            fuller, _ = await _brief(mode, model, messages)
+        except ModelUnavailable:
+            fuller = None
+        if fuller and len(mode.missing(fuller)) < len(left_out):
+            brief = fuller
+    return mode.ground(brief, text) if brief else None
+
+
+async def _brief(mode: Mode, model: ChatModel, messages: list[dict]):
+    raw = await model.complete_json(messages, mode.brief_model.model_json_schema())
     try:
-        return mode.ground(mode.brief_model.model_validate(json.loads(raw)), text)
+        return mode.brief_model.model_validate(json.loads(raw)), raw
     except (ValueError, ValidationError):
-        return None
+        return None, raw
 
 
 async def operations_from_text(

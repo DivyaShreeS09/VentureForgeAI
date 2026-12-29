@@ -18,3 +18,10 @@ def home(
     db: Session = Depends(get_db),
 ) -> dict:
     return role_home.home(db, user, role)
+
+
+@router.get("/history")
+def history(
+    user: User = Depends(current_user), db: Session = Depends(get_db)
+) -> list[dict]:
+    return role_home.history(db, user)

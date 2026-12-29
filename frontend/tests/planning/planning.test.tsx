@@ -12,6 +12,8 @@ import * as api from "../../src/services/api";
 import type { FinanceResult, LocationResult } from "../../src/types/planning";
 
 // Maps are not drawn in tests: the map component needs a real browser (WebGL).
+import { POSITION } from "../testUtils/positionFixture";
+
 vi.mock("../../src/components/planning/PlacesMap", () => ({ default: () => <div>map</div> }));
 vi.mock("../../src/services/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/services/api")>()),
@@ -79,13 +81,12 @@ describe("FinancePanel", () => {
     wrap(<FinancePanel startupId="s1" canWrite />);
     await screen.findByText(/₹1,50,000/);
     fireEvent.change(screen.getByLabelText("Price per sale (₹)"), { target: { value: "120" } });
-    fireEvent.click(screen.getByRole("button", { name: "Recalculate" }));
-    await waitFor(() => expect(mocked.calculateFinance).toHaveBeenCalled());
+    await waitFor(() => expect(mocked.calculateFinance).toHaveBeenCalled(), { timeout: 2000 });
     expect(mocked.calculateFinance.mock.calls[0][1].inputs.price_per_unit).toBe(120);
     expect(mocked.saveFinance).not.toHaveBeenCalled();
   });
 
-  it("saves a version, and a viewer can calculate but sees no save button", async () => {
+  it("saves a version, and a viewer sees no save button", async () => {
     mocked.saveFinance.mockResolvedValue({ saved: { version: 2, created_at: "2026-01-01T00:00:00Z", summary: "" }, document: { inputs: {} as never, include_procurement: true }, result: RESULT, summary: "", versions: [] });
     const { unmount } = wrap(<FinancePanel startupId="s1" canWrite />);
     await screen.findByText(/₹1,50,000/);
@@ -95,15 +96,14 @@ describe("FinancePanel", () => {
     wrap(<FinancePanel startupId="s1" canWrite={false} />);
     await screen.findByText(/₹1,50,000/);
     expect(screen.queryByRole("button", { name: "Save this version" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Recalculate" })).toBeEnabled();
   });
 
   it("shows a server error instead of failing silently", async () => {
     mocked.calculateFinance.mockRejectedValue(new api.ApiError(422, "Price must be above zero."));
     wrap(<FinancePanel startupId="s1" canWrite />);
     await screen.findByText(/₹1,50,000/);
-    fireEvent.click(screen.getByRole("button", { name: "Recalculate" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Price must be above zero.");
+    fireEvent.change(screen.getByLabelText("Price per sale (₹)"), { target: { value: "0" } });
+    expect(await screen.findByRole("alert", {}, { timeout: 2000 })).toHaveTextContent("Price must be above zero.");
   });
 });
 
@@ -218,7 +218,7 @@ describe("LocationPanel", () => {
     fireEvent.change(screen.getByLabelText("Add a kind of place: Competitors"), { target: { value: "cafe" } });
     fireEvent.click(screen.getByRole("button", { name: "Search the map" }));
     await screen.findByText(/What is mapped in each area/);
-    fireEvent.click(screen.getByText(/T Nagar: mapped competitors/));
+    fireEvent.click(screen.getByText(/Mapped competitors: 1/));
     fireEvent.change(screen.getByLabelText("Price note for Kaapi"), { target: { value: "about 120 per cup" } });
     fireEvent.click(screen.getByRole("button", { name: "Search the map" }));
     await waitFor(() => expect(mocked.searchLocations).toHaveBeenCalledTimes(2));
@@ -275,7 +275,7 @@ describe("ResearchPanel", () => {
 describe("WorkspacePage", () => {
   it("opens on the overview and switches workspaces and sections", async () => {
     mocked.listVentures.mockResolvedValue([{ id: "s1", name: "Campus cafe", description: "", access: "owner" } as never]);
-    mocked.getCheckup.mockResolvedValue({ checks: [], note: "These rules read your own saved records. They are not a prediction of success." });
+    mocked.getCheckup.mockResolvedValue({ position: POSITION, checks: [], note: "These rules read your own saved records. They are not a prediction of success." });
     mocked.getStartup.mockResolvedValue({ description: "A cafe near a college." } as never);
     mocked.getProcurement.mockResolvedValue({ saved: null, document: { items: [], horizon_months: 12 }, result: { items: [], totals: { one_time: 0, monthly: 0, essential_one_time: 0, optional_one_time: 0 }, needs_a_quote: [], note: "" }, summary: "", versions: [] });
     render(
@@ -292,7 +292,7 @@ describe("WorkspacePage", () => {
     expect(within(tabs).getAllByRole("tab").map((x) => x.textContent)).toEqual(["Overview", "Research", "Design studio", "Finance", "Network", "Launch plan"]);
     expect(within(tabs).getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByText("A cafe near a college.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Next step" })).toBeInTheDocument();
+    expect(screen.getByText("Ask ten people")).toBeInTheDocument();
     fireEvent.click(within(tabs).getByRole("tab", { name: "Finance" }));
     expect(within(tabs).getByRole("tab", { name: "Finance" })).toHaveAttribute("aria-selected", "true");
     fireEvent.click(screen.getByRole("button", { name: "Procurement" }));

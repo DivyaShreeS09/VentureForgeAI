@@ -183,7 +183,7 @@ await step("create a venture and land in its assistant with a fresh conversation
   await create.click();
   await A.page.waitForURL(/\/ventures\/[0-9a-f-]{36}\/assistant/);
   ventureId = A.page.url().match(/ventures\/([0-9a-f-]{36})/)[1];
-  await A.page.getByText(/Tell me about your idea in your own words/).waitFor();
+  await A.page.getByText(/I can read what you have saved for this venture/).waitFor();
   await A.page.getByText("Ready", { exact: true }).waitFor({ timeout: 20_000 });
   // The empty state says honestly what is and is not built.
   await A.page.getByText("I can help with:").waitFor({ timeout: 10_000 });
@@ -353,7 +353,7 @@ await step("the owner shares as viewer; the viewer reads memory but cannot chat 
 
   await B.page.goto(`${FRONT}/ventures`);
   await B.page.getByText("Shared with you, view only").waitFor();
-  await B.page.getByRole("link", { name: "Open the assistant" }).first().click();
+  await B.page.getByRole("link", { name: "Assistant", exact: true }).first().click();
   await B.page.getByText(/view-only access to this venture/).waitFor();
   await openSide(B.page);
   await memoryRow(B.page, "budget (₹)").waitFor();

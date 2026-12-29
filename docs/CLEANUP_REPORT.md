@@ -16,11 +16,27 @@ Decisions, defects and measurements that the code does not show. Current status 
 | Spatial index | Core PostgreSQL GiST on `point(lon, lat)`, without PostGIS | Avoided changing the image under existing data |
 | Machine learning | Committed artifacts are fixed baselines. No retraining | No licensed, outcome-labelled Indian data was found (`ml/ML_AUDIT.md`) |
 | Stored names | `student3_outputs`, `gemini_*`, `judge_summary` and the migration IDs keep their names | Renaming them would break existing records. Tests and comments use current names |
+| One document | The Venture Blueprint is the only consolidated document. The separate report page and its headline scores were removed | Two documents disagreed, and the scores implied a precision the rules do not have |
+| Evidence words | Seven labels everywhere: verified calculation, source-backed, user-provided, unverified claim, assumption, AI suggestion, unknown | An idea the founder typed could read as verified |
 | Hosting | Vercel, Render, Neon and Cloudflare free plans, with limits that stop before each plan's own | No unexpected charges ([DEPLOYMENT.md](DEPLOYMENT.md)) |
 
 Removed on purpose: MongoDB, the earlier cloud model provider, the public translation call, the earlier geographic scoring endpoint, fixed budget tables, placeholder prices, and four images whose source could not be established.
 
 ## Defects found and fixed
+
+**Product refinement (2026-12-26 and 27)**
+- A budget range chosen in discovery was treated as money in hand. It is now a stated limit; only a confirmed amount counts as funds.
+- A cost entered in both Finance and Procurement was counted twice without a warning. It is now pointed out, as are other saved records that disagree.
+- History was kept in the browser and vanished on another device. It now lists saved versions from the server (`GET /history`).
+- The assistant answered from general advice when the saved plan held the answer. It now receives the current gaps, contradictions, location comparison and customer comments, worked out by code.
+- The assistant could describe a finance change but not make it. It now shows the effect and saves only on approval (`update_finance`).
+- A membership fee could be read as the price of one sale, and a follow-up question lost the figures of the one before.
+- Tamil, Telugu and Hindi messages could be answered in English. The reply now follows the script of the message.
+- Tight headings overlapped in Tamil, Telugu and Hindi, and the page language was not announced to screen readers.
+- An investor whose request was accepted was told they had not contacted a founder.
+- Break-even read "0 sales a month" before any monthly cost was entered. It now asks for the costs.
+- A budget told to the assistant could differ from Finance without a word. The difference is now pointed out.
+- The printed Blueprint included the application's own navigation.
 
 **Data and calculations**
 - Default prices were read as dollars and inflated about 29 times for ventures in India. Reports saved earlier keep their old figures until run again.
@@ -52,6 +68,14 @@ Removed on purpose: MongoDB, the earlier cloud model provider, the public transl
 - On the Location page the description could start as "a physical business", which suggested no kinds of place. It now starts with the idea, and the suggestions also use the discovery answers.
 - The public assistant page told visitors to run a local script for voice typing. It now uses the browser's own recognition, or says that voice typing is not available.
 
+## Second pass, 2026-12-27
+
+- The Blueprint now shows what would hurt most (10% sensitivity), cheaper ways to start and what to cut if money is short, all from saved figures.
+- Equipment the 3D library does not have was silently dropped. It now appears as a labelled stand-in, or is named as left out.
+- A refused calculation no longer asks for a figure already answered, and the assistant no longer names a button that does not exist.
+- On phones, Blueprint sections fold and the object list starts closed. The printed page no longer shows "Skip to content".
+- The old report page's pitch deck, roadmap, improvement ideas, things to learn and growth ideas are back inside the Blueprint and Launch plan. Its scores and browser-stored history stay removed. It never had a layout arranging tool (an earlier note said it did); "Arrange the room" is new.
+
 ## Measurements
 
 | Measure | Result |
@@ -67,13 +91,46 @@ Removed on purpose: MongoDB, the earlier cloud model provider, the public transl
 
 ## Changes to tests
 
-Expectations changed only with intended behaviour: Indian digit grouping, reworded messages, advice that is no longer software-specific, and new navigation. No assertion was weakened to make a check pass.
+Expectations changed only with intended behaviour: Indian digit grouping, reworded messages, advice that is no longer software-specific, and new navigation. No assertion was weakened to make a check pass. In the browser journeys, the founder home is expected to offer two actions instead of three, because two were removed from it.
+
+## Refinement, 2026-12-27
+
+- New endpoints: `POST /startups/{id}/blueprint/ideas` and `POST /startups/{id}/design/arrange` (both need edit access). New fields: Blueprint `roadmap` and `deck`; location role `substitutes`.
+- Money questions, rent-or-buy, vague openers and requests to state unproven claims are answered by code.
+- Tests removed with the old report page covered scores and browser history (removed on purpose) and content now in the Blueprint, which has tests for the deck, roadmap, ideas and missing-information list.
+
+## Final correction, 2026-12-29
+
+Root causes, and what replaced them. Everything is on the local branch `product-refinement`; the starting point is the branch `baseline-before-final-correction`.
+
+| Defect | Root cause | Resolution |
+| --- | --- | --- |
+| "Nothing needs attention", and finished tasks read as proof | Each page judged the venture for itself, by counting records | One calculation (`analysis/position.py`) reads the saved records. Home, Overview, Blueprint, pitch deck and assistant all show it |
+| The same test suggested again after a mixed result | The next step looked only at whether payment was proven | A mixed result asks why people hesitated, and quotes the result |
+| A real problem read as people wanting the product | Any supportive test counted as interest | Tests about the problem, interest and payment are kept apart |
+| Blueprint said "no initial budget" beside ₹2,00,000 | The first answer was never compared with Finance | Finance is shown, with the first answer beside it |
+| Template growth advice for unproven ventures | Stored analysis text was always printed | Shown only once people have paid |
+| An unexplained 2% inside the margin | The fee was folded into the cost | A named line wherever the margin is shown |
+| Costs counted twice, or a price for each sale read as monthly | Amounts saved from a message were added to the same message | Sources skip facts quoted from the message; costs of one sale have their own key |
+| Assistant refused, or listed what it had not been told | Advice, comparisons and what-ifs shared one route | Money is calculated by code (`assistant/money.py`, `analysis/ledger.py`); advice is asked for a decision, a reason and a test |
+| Purchase list kept parts and sizes of an earlier design | Synchronising only added items and quantities | Removed parts are offered for removal and changed sizes are updated. Prices and words a person typed are kept |
+| The solar bench: solid block, roof through its posts, no battery | The model's boxes were drawn as given | Frames stand on legs, one roof lies across its posts with headroom, and what makes it work is listed apart from the model |
+| Every app had the same screens | One template for each kind of app | Screens are drafted for each role with their own content, empty and error states |
+| Bicycle stands drawn as cabinets | No model in the library, and a default size | A stand holding a bicycle |
+| Drafting a launch plan could drop a saved test result | A draft replaced the whole record | Results saved before there is a plan are kept |
+
+New serialized fields: position, `needs` and purchase-list prices on a product design; `bears_on`, `stance` and `kept_on` on kept sources; `goods`, `delivery` and `deposit` on purchase options; change type `remove`; `areas` on a layout; ledger `options` and `flat_or_each`. No endpoint or database revision was removed.
+
+Test expectations changed with intended behaviour: the software draft limit is 4,096 tokens (ten-screen drafts were cut off at 2,048), and purchase totals now include what makes a product work.
 
 ## Remaining limitations
 
-- New requests are answered less reliably than known ones: 25/30 on the newest unseen set and 13/16 on its critical scenarios, both with the local model.
-- Suggested kinds of place come from fixed keywords and the founder's answers. An idea that names no known kind gets no suggestion, and the person chooses the kinds.
-- Voice typing online uses the visitor's own browser. It works only where the browser offers it, and the browser may send the audio to its provider; the page says so.
-- Per-address limits cannot stop someone who really controls many addresses. The per-account limits still apply.
-- One request in the hosted evaluation lost its connection once and passed when repeated. The cause was not found.
-- No independent security review, native-speaker review, load test, or test on Safari, Firefox or a real phone.
+- Hosted model, 24 unseen questions: 24/24 on the automatic checks, 21/24 read by hand. The three failures (rent-or-buy wording, an unproven health claim, leaked model tags) were fixed and pass when re-asked, so that set is no longer unseen. It was written after the answering code and was not run on the local model.
+- Replies in Indian languages were relevant in the hosted run; no native speaker has reviewed them.
+- Unusual rooms use general recipes. Items the library cannot draw appear as labelled stand-ins or are listed as left out.
+- A drafted product can still have unrealistic proportions, and each redraft differs.
+- Sentences written by the server stay mostly in English.
+- Indirect competitors and other kinds of place come from fixed keywords. Mapped counts are not demand.
+- Voice typing online uses the visitor's own browser, which may send the audio to its provider; the page says so.
+- Per-address limits cannot stop someone who controls many addresses. Per-account limits still apply.
+- No independent security review, native-speaker review, load test, real-user test, or test on Safari, Firefox or a real phone.

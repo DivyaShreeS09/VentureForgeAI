@@ -2,7 +2,8 @@
 
 This is decision support, not a prediction. No score and no probability of success is made:
 each check states what it read, what it found and what to do next, and a venture with no
-record for an area is "not started", never "failing"."""
+record for an area is "not started", never "failing". A saved file, design or list is
+"recorded": work exists, and nothing about its quality has been checked."""
 
 from datetime import date
 
@@ -18,13 +19,17 @@ LOW_CONTRIBUTION_MARGIN = 0.2
 
 # Why each area matters and which saved record it reads, shown beside every finding.
 _REASON = {
+    "Demand": (
+        "Money and designs cannot make up for customers who do not want this.",
+        "Recorded experiments, feedback and actual sales in the Launch plan.",
+    ),
     "Finance": ("The other checks need these numbers.", "Your saved finance inputs."),
     "Funding": (
         "A venture that cannot pay its opening costs stalls before it earns.",
         "Opening cash and startup costs in Finance.",
     ),
     "Break-even": (
-        "Below break-even, every extra sale still loses money.",
+        "Below break-even, a month ends with a loss.",
         "Planned units, price and costs in Finance.",
     ),
     "Cash in the cautious case": (
@@ -71,6 +76,10 @@ def _check(area: str, status: str, found: str, next_step: str, tab: str) -> dict
     }
 
 
+def _volume(result: dict) -> str:
+    return (result.get("words") or {}).get("volume", "sales a month")
+
+
 def _finance_checks(inputs: dict, result: dict) -> list[dict]:
     if result["missing_inputs"]:
         return [
@@ -84,14 +93,24 @@ def _finance_checks(inputs: dict, result: dict) -> list[dict]:
         ]
     checks = []
     capital = result["capital"]
-    if capital["surplus_or_shortfall"] < 0:
+    if capital["available"] is None:
+        checks.append(
+            _check(
+                "Funding",
+                "not_started",
+                f"Funding not yet confirmed. {rupees_text(capital['total'])} is needed.",
+                "Enter the money you have in Finance, even if it is nothing yet.",
+                "finance",
+            )
+        )
+    elif capital["surplus_or_shortfall"] < 0:
         checks.append(
             _check(
                 "Funding",
                 "gap",
                 f"{rupees_text(capital['total'])} is needed and {rupees_text(capital['available'])} is "
                 f"available: short by {rupees_text(-capital['surplus_or_shortfall'])}.",
-                "Use the fit-to-budget steps in Finance, or raise the opening cash.",
+                "Start smaller or price cheaper options before cutting your reserves.",
                 "finance",
             )
         )
@@ -100,8 +119,9 @@ def _finance_checks(inputs: dict, result: dict) -> list[dict]:
             _check(
                 "Funding",
                 "ok",
-                f"{rupees_text(capital['available'])} covers the {rupees_text(capital['total'])} needed.",
-                "Keep the opening cash figure current.",
+                f"{rupees_text(capital['available'])} covers the {rupees_text(capital['total'])} needed, "
+                "if your cost figures hold.",
+                "Replace estimates with quotes. Enough money does not show there is demand.",
                 "finance",
             )
         )
@@ -116,10 +136,9 @@ def _finance_checks(inputs: dict, result: dict) -> list[dict]:
             _check(
                 "Break-even",
                 status,
-                f"Planned {planned:g} units a month against {needed:g} needed to break even.",
-                "Test the planned volume with real customers before spending on it."
-                if status != "ok"
-                else "Check the planned volume against early sales.",
+                f"You plan {planned:,.0f} {_volume(result)}; {needed:,.0f} cover the costs. "
+                "The planned number has not been observed.",
+                "Test the planned volume with real customers before spending on it.",
                 "finance",
             )
         )
@@ -206,7 +225,11 @@ def _execution_check(execution: Execution, today: str) -> dict:
             "execution",
         )
     return _check(
-        "Execution", "ok", f"{found}.", "Keep the next dated task moving.", "execution"
+        "Execution",
+        "recorded",
+        f"{found}. None is overdue.",
+        "Record what each finished task showed, not only that it is done.",
+        "execution",
     )
 
 
@@ -219,21 +242,35 @@ def run(
     today: str | None = None,
     needs: dict | None = None,
     budget: Budget | None = None,
+    demand: dict | None = None,
 ) -> list[dict]:
     """`saved` names the areas that have a saved record (design, procurement and so on).
     An area the venture does not need is left out unless something is saved there."""
     checks = _finance_checks(finance_inputs, finance_result)
+    if demand:
+        checks.append(
+            _check(
+                "Demand",
+                {"paid": "ok", "against": "gap", "untested": "gap"}.get(
+                    demand["status"], "watch"
+                ),
+                demand["title"] + ".",
+                demand["does_not_show"],
+                "launch",
+            )
+        )
     checks += _budget_check(finance_result, budget)
     checks.append(_execution_check(execution, today or date.today().isoformat()))
     checks.append(
         _check(
             "Evidence",
-            "ok" if evidence_files else "gap",
-            f"{evidence_files} file(s) attached."
+            "recorded" if evidence_files else "gap",
+            f"{evidence_files} file{'s' if evidence_files != 1 else ''} attached. Nobody has "
+            "checked what they show."
             if evidence_files
             else "No file is attached to support what the plan assumes.",
             "Attach quotes, interviews or test results to the record they support.",
-            "research",
+            "evidence",
         )
     )
     for area, kind, tab in (
@@ -247,8 +284,10 @@ def run(
         checks.append(
             _check(
                 area,
-                "ok" if has else "not_started",
-                f"A saved {area.lower()} record exists."
+                "recorded" if has else "not_started",
+                "A list is saved. Its prices are the ones you entered."
+                if has and area == "Procurement"
+                else "A concept is saved. That does not show it can be built or approved."
                 if has
                 else f"No {area.lower()} record is saved.",
                 "Check its costs against quotes." if has else f"Start it in {area}.",

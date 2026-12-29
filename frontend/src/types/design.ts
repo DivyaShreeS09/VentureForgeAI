@@ -146,11 +146,12 @@ export interface Brief {
   seats: number;
   kitchen: boolean;
   min_aisle_m: number;
+  include?: string[];
 }
 
 export interface ProcurementChange {
   item: string;
-  action: "add" | "update" | "unchanged";
+  action: "add" | "update" | "unchanged" | "remove";
   scene_quantity: number;
   saved_quantity: number | null;
   unit_price: number | null;

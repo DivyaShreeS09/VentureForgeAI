@@ -101,6 +101,9 @@ def test_totals_split_essential_from_optional_and_one_time_from_monthly():
         "monthly": 1500,
         "essential_one_time": 42000,
         "optional_one_time": 9000,
+        "goods": 49000,
+        "delivery": 0,
+        "deposit": 2000,
     }
 
 
@@ -156,3 +159,56 @@ def test_the_plan_is_deterministic_and_says_prices_are_unverified():
 def test_invalid_items_are_rejected(bad):
     with pytest.raises(ValidationError):
         Item(**bad)
+
+
+def test_a_price_of_zero_still_needs_a_price():
+    item = Item(name="oven", options=[opt("new", 0), opt("used", 9000)], chosen="new")
+    result = pr.plan([item])
+    assert result["needs_a_quote"] == ["oven"] and result["totals"]["one_time"] == 0
+    # Not choosing lets the priced option stand.
+    free = pr.plan([item.model_copy(update={"chosen": None})])
+    assert free["totals"]["one_time"] == 9000
+
+
+def test_the_cheaper_of_two_quotes_of_one_kind_is_used():
+    item = Item(name="oven", options=[opt("new", 8000), opt("new", 9000)], chosen="new")
+    assert pr.plan([item])["totals"]["one_time"] == 8000
+
+
+def test_a_cost_entered_in_finance_and_procurement_is_pointed_out():
+    inputs = fm.FinanceInputs(
+        one_time_costs=[
+            fm.CostLine(name="Espresso machines", amount=1),
+            fm.CostLine(name="Rent deposit", amount=1),
+        ]
+    )
+    items = [Item(name="espresso machine", options=[opt("new", 5)]), Item(name="rent")]
+    assert pr.counted_twice(inputs, items) == [
+        {"cost": "Espresso machines", "item": "espresso machine"}
+    ]
+
+
+def test_a_redesigned_part_updates_its_size_but_not_the_words_a_person_wrote():
+    from app.analysis import design_product as dp
+    from app.analysis import procurement
+    from app.schemas.venture_plans import ProcurementDocument
+    from app.services import design_procurement as sync
+
+    def seat(width):
+        part = dp.Part(id="part-1", name="Seat", shape="box", size=[width, 400, 40])
+        return sync.product_lines(dp.Product(name="Stool", parts=[part]))
+
+    first = sync.proposal(seat(400), None, "product")["document"]
+    first.items[0].options = [procurement.Option(kind="new", unit_price=900)]
+    changed = sync.proposal(seat(600), first, "product")
+    row = next(c for c in changed["changes"] if c["item"] == "Seat")
+    item = changed["document"].items[0]
+    assert row["action"] == "update"
+    assert item.specification.startswith("600 x 400 x 40 mm")
+    assert item.options[0].unit_price == 900
+
+    own = ProcurementDocument(
+        items=[procurement.Item(name="Seat", specification="teak, from my uncle")]
+    )
+    kept = sync.proposal(seat(600), own, "product")
+    assert kept["document"].items[0].specification == "teak, from my uncle"

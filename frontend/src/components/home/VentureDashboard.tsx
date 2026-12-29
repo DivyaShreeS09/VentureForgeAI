@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { PLACES, placeUrl } from "../../app/places";
 import type { CurrentVenture } from "../../app/currentVenture";
 import { useLanguage } from "../../context/LanguageContext";
 import { Icon } from "../../primitives/Icon";
@@ -92,23 +91,22 @@ export function VentureDashboard({ venture, detail }: { venture: CurrentVenture;
   const share = tasks.length ? tasks.filter((x) => x.status === "done").length / tasks.length : 0;
   const next = [...open].sort((a, b) => String(a.due ?? "9999").localeCompare(String(b.due ?? "9999"))).slice(0, 5);
   const saved = plan?.saved ? plan.result : null;
-  // The workspaces this venture is likely to need come first; the rest stay one press away.
-  const fits = (id: string) => !guide?.workspaces.length || guide.workspaces.includes(id);
-  const places = [...PLACES].sort((a, b) => Number(fits(b.id)) - Number(fits(a.id)));
   const link = (tab: string) => `/ventures/${venture.id}/plan?tab=${tab}`;
 
   return (
     <div className="stagger space-y-5">
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <section aria-label={t("Continue your venture")} className={`${CARD} lit-panel flex flex-col gap-5 !p-4 sm:flex-row`}>
-          <VentureCover id={venture.id} name={venture.name} className="h-44 w-full shrink-0 rounded-forge-md sm:w-64" />
+          <VentureCover id={venture.id} name={venture.name} className="h-32 w-full shrink-0 rounded-forge-md sm:h-auto sm:w-40" />
           <div className="flex min-w-0 flex-1 flex-col py-1">
             <h2 className="text-forge-2 text-forge-text-secondary">{t("Continue your venture")}</h2>
-            <p className="mt-1 line-clamp-2 text-forge-5 font-bold leading-tight tracking-tight text-forge-text first-letter:uppercase">{venture.name}</p>
+            <p className="mt-1 text-balance text-forge-5 font-bold leading-tight tracking-tight text-forge-text first-letter:uppercase">{venture.name}</p>
             {detail && <p className="mt-2 line-clamp-2 text-forge-2 text-forge-text-secondary">{detail}</p>}
-            <Link to={link("overview")} aria-label={`${t("Open venture")}: ${venture.name}`} className="metal-gold ml-auto mt-auto grid h-12 w-12 place-items-center rounded-full transition-transform hover:translate-x-1">
-              <Icon name="arrow" />
-            </Link>
+            <div className="mt-auto flex flex-wrap gap-2 pt-4">
+              <Link to={link("overview")} aria-label={`${t("Open venture")}: ${venture.name}`} className="metal-gold inline-flex min-h-[44px] items-center rounded-full px-5 text-forge-2 font-semibold">{t("Open venture")}</Link>
+              <Link to={link("blueprint")} className="metal-silver inline-flex min-h-[44px] items-center rounded-full px-5 text-forge-2 font-medium">{t("Blueprint")}</Link>
+              <Link to={`/ventures/${venture.id}/assistant`} className="metal-silver inline-flex min-h-[44px] items-center gap-2 rounded-full pl-2 pr-5 text-forge-2 font-medium"><Orb className="h-8 w-8" />{t("Assistant")}</Link>
+            </div>
           </div>
         </section>
         <section aria-label={t("Venture progress")} className={`${CARD} flex flex-wrap items-center gap-x-8 gap-y-4`}>
@@ -132,17 +130,7 @@ export function VentureDashboard({ venture, detail }: { venture: CurrentVenture;
 
       <NextSteps startupId={venture.id} guide={guide} />
 
-      <nav aria-label={t("Workspaces")} className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 2xl:grid-cols-10">
-        {places.map((p) => (
-          <Link key={p.id} to={placeUrl(venture.id, p)} className={`metal-panel hover-lift ${fits(p.id) ? "" : "opacity-60 hover:opacity-100"} flex min-h-[112px] flex-col items-center justify-center gap-3 rounded-forge-lg px-2 text-center text-forge-2 font-medium text-forge-text`}>
-            <span className="icon-seat h-11 w-11"><Icon name={p.icon} className="h-6 w-6" /></span>
-            {t(p.label)}
-            {!fits(p.id) && <span className="-mt-2 text-forge-1 font-normal text-forge-text-secondary">{t("Optional")}</span>}
-          </Link>
-        ))}
-      </nav>
-
-      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1.15fr)_minmax(0,0.8fr)]">
+      <div className="grid gap-5 lg:grid-cols-2">
         <section aria-label={t("Financial snapshot")} className={`${CARD} flex flex-col`}>
           <h2 className="mb-4 text-forge-3 font-semibold">{t("Financial snapshot")}</h2>
           {saved ? (
@@ -165,7 +153,7 @@ export function VentureDashboard({ venture, detail }: { venture: CurrentVenture;
               {next.map((x) => (
                 <li key={String(x.id)} className="flex min-h-[48px] items-center gap-3 py-2 text-forge-2">
                   <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: "var(--metal-gold)" }} />
-                  <span className="min-w-0 flex-1 truncate text-forge-text">{String(x.title)}</span>
+                  <span className="min-w-0 flex-1 text-forge-text">{String(x.title)}</span>
                   {Boolean(x.priority) && <Pill tone={x.priority === "high" ? "warn" : "neutral"}>{t(String(x.priority))}</Pill>}
                   <span className={`w-24 text-right text-forge-1 tabular-nums ${x.due && String(x.due) < today ? "font-semibold text-forge-risk" : "text-forge-text-secondary"}`}>{x.due ? new Date(String(x.due)).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : t("no date")}</span>
                 </li>
@@ -175,12 +163,6 @@ export function VentureDashboard({ venture, detail }: { venture: CurrentVenture;
             <p className="flex-1 text-forge-2 text-forge-text-secondary">{t(execution ? "Nothing is due. Tasks you add or approve appear here in date order." : "Loading…")}</p>
           )}
           <Link to={link("launch")} className={`${MORE} mt-3`}>{t("Open launch plan")} <Icon name="arrow" className="h-4 w-4" /></Link>
-        </section>
-        <section aria-label={t("Assistant")} className={`${CARD} flex flex-col items-center text-center lg:col-span-2 xl:col-span-1`}>
-          <h2 className="self-start text-forge-3 font-semibold">{t("Assistant")}</h2>
-          <Orb className="my-1 h-40 w-40" />
-          <p className="max-w-xs text-forge-2 text-forge-text-secondary">{t("Ask, analyse, design or plan your next step.")}</p>
-          <Link to={`/ventures/${venture.id}/assistant`} className="metal-gold mt-4 inline-flex min-h-[48px] w-full max-w-sm items-center justify-center gap-3 rounded-full px-6 text-forge-2 font-semibold">{t("Start a conversation")} <Icon name="arrow" className="h-4 w-4" /></Link>
         </section>
       </div>
     </div>

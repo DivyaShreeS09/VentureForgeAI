@@ -194,3 +194,18 @@ def test_a_supplier_follows_a_quote_into_procurement(people):  # noqa: F811
     founder.post(f"{N}/requests/{rid}/to-procurement", json={"procurement_version": 0})
     detail = home(supplier)["Accepted quotes"][0]["detail"]
     assert "₹450 each" in detail and "In their procurement plan" in detail
+
+
+def test_history_lists_what_was_saved_in_the_persons_own_ventures(people):  # noqa: F811
+    founder, other = people["founder"], people["supplier"]
+    sid = venture(founder)
+    for price in (100, 120):
+        inputs = {**PLAN["inputs"], "price_per_unit": price}
+        founder.put(url(sid, "finance"), json={"inputs": inputs})
+    rows = founder.get("/api/v1/history").json()
+    assert [(r["what"], r["version"]) for r in rows] == [
+        ("Finance plan", 2),
+        ("Finance plan", 1),
+    ]
+    assert rows[0]["to"] == f"/ventures/{sid}/plan?tab=finance"
+    assert other.get("/api/v1/history").json() == []

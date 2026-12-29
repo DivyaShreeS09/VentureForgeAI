@@ -1,3 +1,4 @@
+import { useLanguage } from "../../context/LanguageContext";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Raycaster, Vector2, Vector3, type DirectionalLight } from "three";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
@@ -12,6 +13,8 @@ import type { Handle } from "./edit";
 export type ViewMode = "3d" | "front" | "top" | "walk";
 
 export interface ViewportProps {
+  /** Drawn once to be read back as a picture. */
+  still?: boolean;
   scene: Scene;
   selectedId: string | null;
   problems: Set<string>;
@@ -534,12 +537,13 @@ function Scene3D({ scene, selectedId, problems, mode, measuring, measuringNow, r
 /** The WebGL viewport. Loaded lazily so the 3D libraries only download when the Design
  * Studio is opened. */
 export default function Viewport3D(props: ViewportProps) {
+  const { t } = useLanguage();
   const stage = useStageColour();
   // The canvas redraws after the page does, so on a busy computer a click can arrive in between.
   const measuringNow = useRef(props.measuring);
   measuringNow.current = props.measuring;
   return (
-    <Canvas shadows="soft" dpr={[1, 2]} gl={{ antialias: true, powerPreference: "high-performance" }} aria-label="3D view of the design">
+    <Canvas shadows="soft" dpr={[1, 2]} gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: props.still }} aria-label={t("3D view of the design")}>
       <color attach="background" args={[stage]} />
       <Scene3D {...props} measuringNow={measuringNow} />
     </Canvas>

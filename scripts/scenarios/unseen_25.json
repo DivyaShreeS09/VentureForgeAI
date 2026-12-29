@@ -1,0 +1,287 @@
+[
+ {
+  "id": "u25-01",
+  "kind": "physical",
+  "name": "Kolam Dance Room",
+  "description": "A classical dance school for children in Madurai.",
+  "messages": [
+   "Should I sign the hall lease now or wait?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)wait|not yet|before"
+  },
+  "records": {
+   "finance": {
+    "inputs": {
+     "price_per_unit": 1200,
+     "variable_cost_per_unit": 100,
+     "units_per_month": 50,
+     "opening_cash": 250000,
+     "monthly_fixed_costs": [
+      {
+       "name": "Running costs",
+       "amount": 42000
+      }
+     ],
+     "one_time_costs": [
+      {
+       "name": "Set-up",
+       "amount": 380000
+      }
+     ]
+    },
+    "include_procurement": true
+   }
+  }
+ },
+ {
+  "id": "u25-02",
+  "kind": "physical",
+  "name": "Harbour Bakes",
+  "description": "A small bakery near the fishing harbour in Mangaluru.",
+  "messages": [
+   "How much more money do I need, and what is the biggest reason?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)₹"
+  },
+  "records": {
+   "finance": {
+    "inputs": {
+     "price_per_unit": 90,
+     "variable_cost_per_unit": 38,
+     "units_per_month": 2400,
+     "opening_cash": 300000,
+     "monthly_fixed_costs": [
+      {
+       "name": "Running costs",
+       "amount": 70000
+      }
+     ],
+     "one_time_costs": [
+      {
+       "name": "Set-up",
+       "amount": 650000
+      }
+     ]
+    },
+    "include_procurement": true
+   }
+  }
+ },
+ {
+  "id": "u25-03",
+  "kind": "product",
+  "name": "ClipLight",
+  "description": "A clip-on reading lamp charged by a hand crank.",
+  "messages": [
+   "What could stop this from working as a product?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)crank|charge|batter|light|gear"
+  }
+ },
+ {
+  "id": "u25-04",
+  "kind": "product",
+  "name": "ClipLight",
+  "description": "A clip-on reading lamp charged by a hand crank.",
+  "messages": [
+   "I sell at 850 and parts cost 390. Workshop rent is 9,200 a month. How many lamps to cover it?"
+  ],
+  "expect": {
+   "answer_regex": "\\b20\\b"
+  }
+ },
+ {
+  "id": "u25-05",
+  "kind": "software",
+  "name": "LedgerLeaf",
+  "description": "A phone app that keeps credit books for village shops.",
+  "messages": [
+   "Which should I charge for: the shop or the customer?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)shop"
+  }
+ },
+ {
+  "id": "u25-06",
+  "kind": "software",
+  "name": "LedgerLeaf",
+  "description": "A phone app that keeps credit books for village shops.",
+  "messages": [
+   "What can I leave out of the first release?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)leave|later|skip|wait|without"
+  }
+ },
+ {
+  "id": "u25-07",
+  "kind": "service",
+  "name": "PipeRight",
+  "description": "On-call plumbing for apartment blocks in Kochi.",
+  "messages": [
+   "A society offers 15,000 a month for unlimited calls, or 450 a call. Which is better for me?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)call|33|34"
+  }
+ },
+ {
+  "id": "u25-08",
+  "kind": "service",
+  "name": "PipeRight",
+  "description": "On-call plumbing for apartment blocks in Kochi.",
+  "messages": [
+   "Three people said they would definitely use it. Am I ready to start?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)\\bnot?\\b|yet"
+  }
+ },
+ {
+  "id": "u25-09",
+  "kind": "research",
+  "name": "MycoPack",
+  "description": "Research into packaging grown from mushroom roots.",
+  "messages": [
+   "How do I show this can be sold and not only published?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)order|deposit|pay|buyer|pilot"
+  }
+ },
+ {
+  "id": "u25-10",
+  "kind": "marketplace",
+  "name": "ToolShare Coop",
+  "description": "A site where neighbours lend power tools to each other.",
+  "messages": [
+   "Lenders or borrowers first?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)lender|borrower"
+  }
+ },
+ {
+  "id": "u25-11",
+  "kind": "social",
+  "name": "Second Bell",
+  "description": "Evening classes for school dropouts in Dharavi.",
+  "messages": [
+   "Who will pay for this if the students cannot?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)donor|employer|sponsor|csr|grant|compan|foundation"
+  }
+ },
+ {
+  "id": "u25-12",
+  "kind": "physical",
+  "name": "Harbour Bakes",
+  "description": "A small bakery near the fishing harbour in Mangaluru.",
+  "messages": [
+   "मेरे पास ४ लाख हैं। क्या यह काफी है?"
+  ],
+  "expect": {
+   "answer_regex": "4,00,000"
+  },
+  "records": {
+   "finance": {
+    "inputs": {
+     "price_per_unit": 90,
+     "variable_cost_per_unit": 38,
+     "units_per_month": 2400,
+     "opening_cash": 300000,
+     "monthly_fixed_costs": [
+      {
+       "name": "Running costs",
+       "amount": 70000
+      }
+     ],
+     "one_time_costs": [
+      {
+       "name": "Set-up",
+       "amount": 650000
+      }
+     ]
+    },
+    "include_procurement": true
+   }
+  }
+ },
+ {
+  "id": "u25-13",
+  "kind": "service",
+  "name": "PipeRight",
+  "description": "On-call plumbing for apartment blocks in Kochi.",
+  "messages": [
+   "నా దగ్గర 80 వేలు ఉన్నాయి. ఇది సరిపోతుందా?"
+  ],
+  "expect": {
+   "answer_regex": "80,000|ఖర్చు"
+  }
+ },
+ {
+  "id": "u25-14",
+  "kind": "product",
+  "name": "ClipLight",
+  "description": "A clip-on reading lamp charged by a hand crank.",
+  "messages": [
+   "மக்கள் இதற்குப் பணம் தருவார்களா என்று எப்படித் தெரிந்துகொள்வது?"
+  ],
+  "expect": {
+   "answer_regex": "(முன்பதிவு|முன்பணம்|பணம்|ஆர்டர்)"
+  }
+ },
+ {
+  "id": "u25-15",
+  "kind": "software",
+  "name": "LedgerLeaf",
+  "description": "A phone app that keeps credit books for village shops.",
+  "messages": [
+   "My cost per shop is 40 a month.",
+   "No wait, it's 65. What cost are you using?"
+  ],
+  "expect": {
+   "answer_regex": "65"
+  }
+ },
+ {
+  "id": "u25-16",
+  "kind": "physical",
+  "name": "Kolam Dance Room",
+  "description": "A classical dance school for children in Madurai.",
+  "messages": [
+   "If only half the children come, do I lose money?"
+  ],
+  "expect": {
+   "answer_regex": "(?i)lose|loss|short|left"
+  },
+  "records": {
+   "finance": {
+    "inputs": {
+     "price_per_unit": 1200,
+     "variable_cost_per_unit": 100,
+     "units_per_month": 50,
+     "opening_cash": 250000,
+     "monthly_fixed_costs": [
+      {
+       "name": "Running costs",
+       "amount": 42000
+      }
+     ],
+     "one_time_costs": [
+      {
+       "name": "Set-up",
+       "amount": 380000
+      }
+     ]
+    },
+    "include_procurement": true
+   }
+  }
+ }
+]

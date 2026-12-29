@@ -28,7 +28,7 @@ describe("execution record edits", () => {
     let doc = blank();
     doc = { ...doc, tasks: [blank("tasks", doc)] };
     doc = { ...doc, tasks: [...doc.tasks, blank("tasks", doc)] };
-    doc = setCell(doc, "tasks", 1, "depends_on", "task-1", "list");
+    doc = setCell(doc, "tasks", 1, "depends_on", ["task-1"], "tasks");
     expect(doc.tasks.map((t) => t.id)).toEqual(["task-1", "task-2"]);
     expect(removeRow(doc, "tasks", 0).tasks[0].depends_on).toEqual([]);
   });

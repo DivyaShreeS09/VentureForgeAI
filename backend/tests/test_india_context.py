@@ -6,17 +6,8 @@ from app.ai.grounding_validator import find_track_violation
 from app.ai.india_context import (
     do_not_block,
     forbidden_terms_for_track,
-    format_inr,
     venture_facts_block,
 )
-
-
-def test_format_inr_uses_lakh_and_crore_conventions():
-    assert format_inr(50000) == "₹50,000"
-    assert format_inr(150000) == "₹1.5 lakh"
-    assert format_inr(1000000) == "₹10 lakh"
-    assert format_inr(10000000) == "₹1 crore"
-    assert format_inr(None) is None
 
 
 def test_venture_facts_block_never_mentions_usd_and_states_currency_explicitly():
@@ -26,7 +17,7 @@ def test_venture_facts_block_never_mentions_usd_and_states_currency_explicitly()
         city="Chennai",
         state_region="Tamil Nadu",
         location_context="Near an engineering college",
-        budget_amount=50000,
+        budget="₹50,000",
         stage="idea",
     )
     assert "India" in block

@@ -5,6 +5,7 @@ from app.api.v1 import (
     assistant,
     auth,
     basemap,
+    blueprint,
     design,
     evidence,
     execution,
@@ -32,6 +33,7 @@ api_router.include_router(auth.router)
 api_router.include_router(assistant.router)
 api_router.include_router(startups.router)
 api_router.include_router(planning.router)
+api_router.include_router(blueprint.router)
 api_router.include_router(location.router)
 api_router.include_router(research.router)
 api_router.include_router(design.router)

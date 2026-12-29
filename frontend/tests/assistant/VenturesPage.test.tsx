@@ -40,7 +40,7 @@ describe("VenturesPage", () => {
     expect(await screen.findByText("Campus Cafe")).toBeInTheDocument();
     expect(screen.getByText("Yours", { selector: "span" })).toBeInTheDocument();
     expect(screen.getByText("Shared with you, view only")).toBeInTheDocument();
-    const open = screen.getAllByRole("link", { name: "Open the assistant" });
+    const open = screen.getAllByRole("link", { name: "Assistant" });
     expect(open.map((a) => a.getAttribute("href"))).toEqual(["/ventures/a/assistant", "/ventures/b/assistant"]);
   });
 

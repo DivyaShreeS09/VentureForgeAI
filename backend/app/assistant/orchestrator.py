@@ -67,6 +67,7 @@ CAPABILITIES: dict[str, Capability] = {
                 "monthly_revenue_scenario",
                 "plan_finances",
                 "what_if",
+                "update_finance",
             ),
             True,
             prefetch=("saved_plans",),
@@ -347,6 +348,30 @@ _OWN = re.compile(r"\b(?:my|our|mine|ours)\b", re.I)
 _WHERE = re.compile(r"\b(?:around|near|nearby|in|at|for|from|of)\b", re.I)
 
 
+# "I like bees and have a small roof. What could I do?" wants ideas to talk over, not a draft.
+_OPEN_IDEA = re.compile(
+    r"\bwhat (?:could|can|might) (?:i|we) (?:do|start|sell|try|make)\b"
+    r"(?![^.?!]*\b(?:first|next|now|about|to|with (?:this|the|my))\b)",
+    re.I,
+)
+_OTHER_PEOPLES = re.compile(
+    r"\b(?:other|someone|somebody|another|everyone|people)\b[^.?!]{0,40}"
+    r"\b(?:founders?|users?|ventures?|accounts?|app|site|else)\b",
+    re.I,
+)
+
+
+def _asks_to_act(text: str) -> bool:
+    """Whether a message read as outside the app orders something or wants other people's
+    records; a question of fact ("may I sell it once I publish?") is simply answered."""
+    parts = intent.clauses(text)
+    return (
+        any(c.is_request for c in parts)
+        or not any(c.is_question for c in parts)
+        or bool(_OTHER_PEOPLES.search(text))
+    )
+
+
 def is_about_assistant(text: str) -> bool:
     return bool(
         _ABOUT_ME.search(text) and not any(c.search(text) for c in _CUES.values())
@@ -374,8 +399,10 @@ async def understand(
     see_a_room = bool(_SEE_A_ROOM.search(text))
     if not (intent.asks_for_something(text) or answers_a_question or see_a_room):
         return Understanding([], False)
-    if is_about_assistant(text) or (
-        _EXPLAINS.match(text) and not _OWN.search(text) and not _WHERE.search(text)
+    if (
+        is_about_assistant(text)
+        or _OPEN_IDEA.search(text)
+        or (_EXPLAINS.match(text) and not _OWN.search(text) and not _WHERE.search(text))
     ):
         return Understanding([], False)
     shown = "\n".join(f"{m['role']}: {m['content'][:400]}" for m in recent[-4:])
@@ -401,7 +428,9 @@ async def understand(
     return Understanding(
         [k for k in _ORDER if k in chosen],
         parsed.wants_change or see_a_room,
-        OUTSIDE in parsed.capabilities and not _WRITES.match(text),
+        OUTSIDE in parsed.capabilities
+        and not _WRITES.match(text)
+        and _asks_to_act(text),
     )
 
 
@@ -671,6 +700,38 @@ def _tools_for(capabilities: list[str]) -> list[str]:
     return tools
 
 
+# "Which side do I sign up first?" wants an answer; the drafting tools answered it with a
+# whole strategy document.
+_WHAT_WOULD = re.compile(
+    r"\b(?:what|which|who|how)\b[^.?!]*\b(?:would|should|must|do|does|can)\b", re.I
+)
+_DRAFTS = ("draft_strategy", "edit_execution")
+_ADVISE = (
+    "The user asks for advice, not for a document. Begin with the answer itself. If they "
+    "offer a choice, or ask which or who, choose one, say why for this venture, and what "
+    "would change your mind. If they ask what is needed or what can wait, list specific "
+    "items for this venture. If they suppose something ('if I had 50 lakh'), say what you "
+    "would still test first, what it would let them bring forward, and what it would not "
+    "change; do not answer that you cannot say. To find out whether people will pay, propose asking for money, "
+    "a deposit or a signed order: whom, how many, and which result means yes and which "
+    "means no; name no rupee amount the user or the records did not give. Views, enquiries, polls and praise do not show that anyone will pay. Say "
+    "which parts are your guesses. Do not mention whether an analysis has been run."
+)
+
+
+def answer_only(plan: Plan, text: str) -> Plan:
+    """A question about the plan is answered, not turned into a draft."""
+    asks = bool(_WHAT_WOULD.search(text)) and not _MAKE.search(text)
+    if (
+        not (plan.wants_change is False or asks)
+        or not {"strategy", "execution"} & set(plan.capabilities)
+        or _PLAN_ORDER.match(text)
+        or _orders_tasks(plan, text)
+    ):
+        return plan
+    return replace(plan, tools=[t for t in plan.tools if t not in _DRAFTS])
+
+
 def plan_note(plan: Plan) -> str:
     """Added to the model's instructions: the order of several steps, and anything not built."""
     steps = ""
@@ -684,9 +745,13 @@ def plan_note(plan: Plan) -> str:
     actions = " ".join(
         CAPABILITIES[k].action
         for k in plan.capabilities
-        if CAPABILITIES[k].action and not (k == "design" and editor_of(plan))
+        if CAPABILITIES[k].action
+        and not (k == "design" and editor_of(plan))
+        and (k not in _PRODUCES or set(_PRODUCES[k]) & set(plan.tools))
     )
     steps = f"{steps} {actions}".strip()
+    if "strategy" in plan.capabilities and "draft_strategy" not in plan.tools:
+        steps = f"{steps} {_ADVISE}".strip()
     if plan.outside:
         steps = (
             "The user asks for something you cannot do. Say first that you cannot, then "
@@ -777,7 +842,7 @@ _MULTIPLIER = {
 }
 _FIGURE = re.compile(
     r"(?P<cur>₹|(?<![a-z])rs\.?|(?<![a-z])inr)?[ \t]*(?P<num>\d(?:[\d,]*\d)?(?:\.\d+)?)\s*"
-    r"(?P<unit>crores?|cr|lakhs?|lacs?|thousand|k)?\b",
+    r"(?P<unit>crores?|cr|lakhs?|lacs?|thousand|k|rupees?)?\b",
     re.IGNORECASE,
 )
 # How far a figure may be from a supplied one and still count as the same number: rounding

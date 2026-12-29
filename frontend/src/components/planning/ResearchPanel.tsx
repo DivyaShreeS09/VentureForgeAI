@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as api from "../../services/api";
 import { Button } from "../../primitives/Button";
 import { useLanguage } from "../../context/LanguageContext";
@@ -6,6 +6,8 @@ import type { PublicationSearch } from "../../types/planning";
 import { Field, Notice, describeError, inputClass } from "./ui";
 import { PatentSearch } from "./PatentSearch";
 import { ReadinessPanel } from "./ReadinessPanel";
+import { KeepButton, KeptSources, useSources } from "./Sources";
+import { useGuide } from "../../hooks/useGuide";
 
 /** One research tool, chosen in the workspace's section row. */
 export function ResearchPanel({ startupId, canWrite, isOwner = false, tool = "publications" }: { startupId: string; canWrite: boolean; isOwner?: boolean; tool?: "publications" | "patents" | "readiness" }) {
@@ -17,6 +19,10 @@ export function ResearchPanel({ startupId, canWrite, isOwner = false, tool = "pu
 function Publications({ startupId, canWrite }: { startupId: string; canWrite: boolean }) {
   const { t } = useLanguage();
   const [query, setQuery] = useState("");
+  const kept = useSources(startupId);
+  // What the venture is makes a fair first topic; it is only searched when asked.
+  const topic = useGuide(startupId)?.label;
+  useEffect(() => { if (topic) setQuery((q) => q || topic); }, [topic]);
   const [found, setFound] = useState<PublicationSearch | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +44,7 @@ function Publications({ startupId, canWrite }: { startupId: string; canWrite: bo
     <section aria-labelledby="research-heading" className="space-y-4">
       <h2 id="research-heading" className="font-semibold tracking-tight text-forge-4 text-forge-text">{t("Research publications")}</h2>
       <p className="text-forge-1 text-forge-text-tertiary">
-        {t("Searches OpenAlex, an open index of scholarly work, or Crossref if OpenAlex cannot answer. Only your search words are sent. Results are real records with their DOI; they are not a review of the evidence, and nothing here says an idea is patentable or safe to sell.")}
+        {t("Finds published studies on a topic. Only your search words are sent. A study on a similar topic does not show that your own idea works: read it, then note what it tells you.")}
       </p>
       <form onSubmit={search} className="flex flex-wrap items-end gap-3 rounded-forge-lg metal-panel p-5">
         <Field label={t("Topic")} className="min-w-[16rem] flex-1">
@@ -46,6 +52,7 @@ function Publications({ startupId, canWrite }: { startupId: string; canWrite: bo
         </Field>
         <Button type="submit" disabled={busy || query.trim().length < 3 || !canWrite}>{busy ? t("Searching…") : t("Search publications")}</Button>
       </form>
+      <KeptSources kept={kept} canWrite={canWrite} />
       {!canWrite && <Notice>{t("Viewers cannot run searches.")}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
       {found && (
@@ -56,7 +63,8 @@ function Publications({ startupId, canWrite }: { startupId: string; canWrite: bo
           </p>
           <ul className="space-y-3">
             {found.publications.map((p) => (
-              <li key={p.url} className="rounded-forge-lg metal-panel p-4 text-forge-1 text-forge-text-secondary">
+              <li key={p.url} className="flex flex-wrap items-start justify-between gap-3 rounded-forge-lg metal-panel p-4 text-forge-1 text-forge-text-secondary">
+                <div className="min-w-0 flex-1 basis-80">
                 <p className="text-forge-2 text-forge-text">{p.title}</p>
                 <p>{p.authors.slice(0, 3).join(", ")}{p.authors.length > 3 ? " et al." : ""} · {p.year ?? "n.d."} · {p.venue || t("venue not listed")}</p>
                 <p><strong>{p.kind}</strong> — {p.peer_review_note}</p>
@@ -64,6 +72,8 @@ function Publications({ startupId, canWrite }: { startupId: string; canWrite: bo
                   {t("Cited")} {p.cited_by} {t("times")}
                   {p.doi && <> · <a className="underline underline-offset-4 text-forge-text" href={p.doi} target="_blank" rel="noreferrer">DOI</a></>}
                 </p>
+                </div>
+                {canWrite && <KeepButton kept={kept} source={{ title: p.title, url: p.doi ?? p.url, origin: [p.kind, p.venue].filter(Boolean).join(", ").slice(0, 200), year: p.year }} />}
               </li>
             ))}
           </ul>

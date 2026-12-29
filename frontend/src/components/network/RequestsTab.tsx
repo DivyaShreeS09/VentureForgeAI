@@ -3,7 +3,7 @@ import * as api from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
 import type { Feedback, NetMessage, NetRequest } from "../../types/network";
 import type { VentureSummary } from "../../types/assistant";
-import { describeError, inputClass, inr, primaryButton, quietButton } from "../planning/ui";
+import { describeError, inputClass, inr, primaryButton, quietButton, shortDate } from "../planning/ui";
 import { EmptyState, Loading, Pill } from "../../primitives/Workspace";
 import { KIND_LABEL } from "./shared";
 import { ReviewPack } from "./ReviewPack";
@@ -82,7 +82,7 @@ function Thread({ r, role, ventures, reload }: { r: NetRequest; role: string; ve
               <p><strong>{t("Strengths")}:</strong> {f.strengths}</p><p><strong>{t("Concerns")}:</strong> {f.concerns}</p><p><strong>{t("Next steps")}:</strong> {f.next_steps}</p>
               {!received ? (
                 <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={Boolean(f.acted_on_at)} onChange={(e) => void run(() => api.markFeedback(r.id, f.id, e.target.checked), e.target.checked ? "Marked as acted on." : "Marked as not yet acted on.")} />{t("I acted on this")}</label>
-              ) : <p className="text-forge-1 text-forge-text-tertiary">{f.acted_on_at ? `${t("Acted on")} ${new Date(f.acted_on_at).toLocaleDateString()}` : t("Not marked as acted on yet")}</p>}
+              ) : <p className="text-forge-1 text-forge-text-tertiary">{f.acted_on_at ? `${t("Acted on")} ${shortDate(f.acted_on_at)}` : t("Not marked as acted on yet")}</p>}
             </div>
           ))}
           {received && r.status === "accepted" && (

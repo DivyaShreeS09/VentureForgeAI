@@ -20,6 +20,7 @@ from app.geo import categories
 
 ROLE_TITLES = {
     "competitors": "mapped competitors",
+    "substitutes": "mapped indirect competitors",
     "complements": "mapped complementary businesses",
     "demand": "mapped customer sources",
     "access": "mapped transport and access points",
@@ -33,6 +34,7 @@ DEFAULT_WEIGHTS = {
     "access": 0.5,
     "suppliers": 0.5,
     "competitors": -1.0,
+    "substitutes": -0.5,
 }
 
 MEASUREMENT_NOTE = (
@@ -65,6 +67,7 @@ class Signals(BaseModel):
     """Which map categories play which part for this venture."""
 
     competitors: list[str] = Field(default_factory=list)
+    substitutes: list[str] = Field(default_factory=list)
     complements: list[str] = Field(default_factory=list)
     demand: list[str] = Field(default_factory=list)
     access: list[str] = Field(default_factory=list)
@@ -108,6 +111,9 @@ def _address(tags: dict[str, str]) -> str:
     return ", ".join(dict.fromkeys(p for p in parts if p))
 
 
+TO_CHECK = "check it still exists"
+
+
 def listing_source(place: MappedPlace) -> dict:
     """Where a listing comes from and how far to trust it."""
     tags = place.tags
@@ -122,7 +128,7 @@ def listing_source(place: MappedPlace) -> dict:
     sure = float(tags.get("confidence", 0))
     return {
         "source": f"Overture Maps ({tags.get('listed_by', 'open data')})",
-        "confidence": "high confidence" if sure >= 0.8 else "check it still exists",
+        "confidence": "high confidence" if sure >= 0.8 else TO_CHECK,
         # Overture has no page for a single place, so this shows the spot on a map.
         "url": f"https://www.openstreetmap.org/?mlat={place.lat}&mlon={place.lon}"
         f"#map=18/{place.lat}/{place.lon}",
@@ -201,8 +207,10 @@ def profile(
             for c in sorted(wanted)
         }
         nearest = min(hits, key=lambda h: (h[1], h[0].id), default=None)
+        unsure = sum(listing_source(p)["confidence"] == TO_CHECK for p, _ in hits)
         roles[role] = {
             "count": len(hits),
+            "to_check": unsure,
             "per_km2": round(len(hits) / km2, 1),
             "by_category": by_category,
             "nearest": (

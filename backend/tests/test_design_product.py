@@ -249,3 +249,276 @@ def test_a_shade_drawn_as_a_cone_becomes_a_truncated_cylinder():
     tip = next(p for p in product.parts if p.name == "tip")
     assert shade.shape == "cylinder" and shade.size[0] < shade.size[1] == 150
     assert tip.shape == "cone"  # a pointed part stays pointed
+
+
+def test_parts_named_onto_one_spot_are_given_their_own_places():
+    """The model often puts every tier of a tower on top of the same post."""
+    tiers = [spec(f"tier {n}", "tray", (300, 300, 90), "post") for n in range(3)]
+    product = build(
+        spec("base", "tray", (380, 380, 200)),
+        spec("post", "cylinder", (60, 60, 900), "base"),
+        spec("pump", "cylinder", (50, 50, 80), "base"),
+        *tiers,
+        spec("lamp", "ring", (300, 300, 25), "post", material="light"),
+        stated_width=380,
+        stated_height=1200,
+    )
+    at = {p.name: dp.absolute_positions(product)[p.id] for p in product.parts}
+    heights = [at[f"tier {n}"][1] for n in range(3)]
+    assert heights[0] + 90 < heights[1] and heights[1] + 90 < heights[2]
+    assert at["lamp"][1] > heights[2] + 90
+    assert at["pump"] != at["post"] and at["pump"][2] > 0
+    assert dp.overall(product) == pytest.approx([380, 380, 1200], abs=2)
+    assert {i.code for i in dp.check(product)} == {"no_cost"}
+
+
+def test_parts_in_the_same_place_are_pointed_out():
+    product = build(
+        spec("board", size=(400, 400, 20)),
+        spec("motor", size=(80, 80, 80), to="board"),
+        spec("battery", size=(80, 80, 80), to="board"),
+    )
+    assert "overlap" not in {i.code for i in dp.check(product)}
+    product.parts[2].slide = product.parts[1].slide
+    assert "overlap" in {i.code for i in dp.check(product)}
+
+
+def test_drawers_named_onto_one_face_go_one_above_another():
+    drawers = [
+        spec(f"drawer {n}", size=(580, 20, 240), to="body", side="front")
+        for n in range(3)
+    ]
+    product = build(spec("body", size=(600, 400, 800)), *drawers)
+    heights = [dp.absolute_positions(product)[p.id][1] for p in product.parts[1:]]
+    assert heights[0] - heights[1] >= 240 and heights[1] - heights[2] >= 240
+    assert "overlap" not in {i.code for i in dp.check(product)}
+
+
+def test_stated_sizes_also_fit_a_product_with_parts_lying_down():
+    product = build(
+        spec("base", size=(300, 200, 40)),
+        spec("roller", "cylinder", (50, 50, 280), "base", axis="left_right"),
+        spec("centre_column", "cylinder", (40, 40, 500), "base", axis="front_back"),
+        stated_width=600,
+        stated_height=900,
+    )
+    assert product.parts[2].axis == "upright"
+    assert dp.overall(product)[0] == pytest.approx(600, abs=2)
+    assert dp.overall(product)[2] == pytest.approx(900, abs=2)
+
+
+def test_pots_stand_around_the_post_that_runs_through_their_tray():
+    product = build(
+        spec("base", "tray", (380, 380, 200)),
+        spec("post", "cylinder", (60, 60, 900), "base"),
+        spec("tier", "tray", (340, 340, 110), "post", "inside", placement="stack", count=2),
+        spec("pot", "tray", (200, 200, 140), "tier"),
+        spec("herbs", "sphere", (180, 180, 120), "pot"),
+    )  # fmt: skip
+    pots = [p for p in product.parts if p.name == "pot"]
+    herbs = [p for p in product.parts if p.name == "herbs"]
+    assert len(pots) == 8 and len(herbs) == 8
+    assert {h.parent for h in herbs} == {p.id for p in pots}
+    at = dp.absolute_positions(product)
+    post = next(p for p in product.parts if p.name == "post")
+    for pot in pots:
+        gap = abs(at[pot.id][0] - at[post.id][0]) + abs(at[pot.id][2] - at[post.id][2])
+        assert gap > 60
+    assert {i.code for i in dp.check(product)} == {"no_cost"}
+
+
+def test_a_drawn_solar_bench_still_lacks_what_makes_it_work():
+    product = dp.Product(
+        name="Solar charging bench",
+        parts=[
+            dp.Part(id="p1", name="Seat"),
+            dp.Part(id="p2", name="Lithium battery"),
+        ],
+        needs=[
+            dp.Need(name="Battery", why="stores power"),
+            dp.Need(name="USB outlets", why="charges phones"),
+        ],
+    )
+    state = {n["name"]: n["state"] for n in dp.needs(product, ["Charge controllers"])}
+    assert state["Battery"] == "modelled"  # said twice, listed once
+    assert state["Charge controller"] == "on_list"
+    assert state["Fuse or circuit protection"] == "missing"
+    assert state["USB outlets"] == "missing"
+    # Drawing a seat does not show that it carries anyone.
+    assert state["Load strength"] == "to_test"
+
+
+def test_a_plain_product_is_not_given_electrical_needs():
+    names = {n["name"] for n in dp.needs(dp.Product(name="Water bottle"))}
+    assert names == set()
+
+
+def test_a_box_for_a_battery_is_not_a_battery():
+    product = dp.Product(
+        name="Solar lamp", parts=[dp.Part(id="p1", name="Battery box")]
+    )
+    states = {n["name"]: n["state"] for n in dp.needs(product)}
+    assert states["Battery"] == "missing"
+
+
+@pytest.mark.parametrize("wide", [None, 1200])
+def test_one_roof_rests_on_all_its_posts_and_posts_stand_on_the_ground(wide):
+    def part(name, size, to, side, placement):
+        w, d, h = size
+        return dp.AssemblyPart(
+            name=name, shape="box", width=w, depth=d, height=h, bottom_diameter=None,
+            axis="upright", material="steel", attached_to=to, side=side,
+            placement=placement, count=1, tilt_forward=0, tilt_sideways=0, joint="fixed",
+        )  # fmt: skip
+
+    product = dp.starter(
+        dp.Brief(
+            names_a_physical_object=True, name="Shelter", question="",
+            stated_width=wide, stated_depth=None, stated_height=None,
+            parts=[
+                part("bench base", (1800, 500, 450), None, "top", "center"),
+                part("roof post", (60, 60, 2200), "bench base", "back", "corners"),
+                part("solar roof", (1900, 900, 40), "roof post", "top", "center"),
+            ],
+        )
+    )  # fmt: skip
+    names = [p.name for p in product.parts]
+    assert names.count("roof post") == 2 and names.count("solar roof") == 1
+    boxes = {p.id: dp.bounds(product)[p.id] for p in product.parts}
+    base, post, _, roof = (boxes[p.id] for p in product.parts)
+    assert abs(base[1][0] - post[1][0]) < 1
+    assert abs(sum(roof[0]) - sum(base[0])) < 2
+    assert dp.overall(product)[0] == pytest.approx(wide or 1900, abs=2)
+    assert not [i for i in dp.check(product) if i.code in ("overlap", "loose")]
+
+
+def test_what_the_product_is_for_adds_needs_nobody_drew():
+    bench = dp.Product(name="Solar bench")
+    said = "Its solar roof charges a battery so people can charge a phone."
+    plain = {n["name"] for n in dp.needs(bench)}
+    full = {n["name"] for n in dp.needs(bench, purpose=said)}
+    assert "Charging sockets" in full - plain
+
+
+def test_a_test_is_done_not_bought():
+    product = dp.Product(
+        name="Bench",
+        needs=[dp.Need(name="Load test", why="It holds", kind="component")],
+    )
+    state = {n["name"]: n["state"] for n in dp.needs(product)}
+    assert state["Load test"] == "to_test"
+
+
+@pytest.mark.parametrize("posts", [False, True])
+def test_a_roof_over_a_seat_stands_on_posts_with_headroom(posts):
+    def part(name, size, to, side, placement="center"):
+        w, d, h = size
+        return dp.AssemblyPart(
+            name=name, shape="box", width=w, depth=d, height=h, bottom_diameter=None,
+            axis="upright", material="steel", attached_to=to, side=side,
+            placement=placement, count=1, tilt_forward=0, tilt_sideways=0, joint="fixed",
+        )  # fmt: skip
+
+    product = dp.starter(
+        dp.Brief(
+            names_a_physical_object=True, name="Bench", question="",
+            stated_width=None, stated_depth=None, stated_height=None,
+            parts=[
+                part("bench base", (1800, 600, 450), None, "top"),
+                part("seat", (1700, 500, 50), "bench base", "top"),
+                *([part("roof support", (40, 40, 750), "bench base", "top", "corners")]
+                  if posts else []),
+                part("roof frame", (1800, 800, 20),
+                     "roof support" if posts else "bench base", "top" if posts else "back"),
+                part("solar panel", (1700, 800, 10), "roof frame", "top"),
+            ],
+        )
+    )  # fmt: skip
+    boxes = dp.bounds(product)
+    named = {p.name: boxes[p.id] for p in product.parts}
+    assert sum(p.name.lower() == "roof support" for p in product.parts) == 4
+    assert named["roof frame"][1][0] - named["seat"][1][1] > 1400
+    assert named["solar panel"][1][0] >= named["roof frame"][1][1] - 1
+    assert not [i for i in dp.check(product) if i.code in ("overlap", "loose")]
+
+
+@pytest.mark.parametrize(
+    ("base", "held"), [("bench frame", "bottom"), ("bench base", "inside")]
+)
+def test_a_frame_stands_on_legs_with_the_battery_box_under_the_seat(base, held):
+    def part(name, size, to, side, placement="center", tilt=0):
+        w, d, h = size
+        return dp.AssemblyPart(
+            name=name, shape="box", width=w, depth=d, height=h, bottom_diameter=None,
+            axis="upright", material="steel", attached_to=to, side=side,
+            placement=placement, count=1, tilt_forward=tilt, tilt_sideways=0, joint="fixed",
+        )  # fmt: skip
+
+    product = dp.starter(
+        dp.Brief(
+            names_a_physical_object=True, name="Bench", question="",
+            stated_width=None, stated_depth=None, stated_height=None,
+            parts=[
+                part(base, (1800, 500, 450), None, "top"),
+                part("seat", (1800, 500, 40), base, "top"),
+                part("battery box", (400, 300, 200), base, held),
+                part("roof post", (60, 60, 2200), base, "back", "corners"),
+                part("solar roof", (1700, 300, 30), "roof post", "top", tilt=10),
+            ],
+        )
+    )  # fmt: skip
+    boxes = dp.bounds(product)
+    at = {p.name: boxes[p.id] for p in product.parts}
+    floor = min(b[1][0] for b in boxes.values())
+    legs = [boxes[p.id] for p in product.parts if p.name == "Leg"]
+    assert len([p for p in product.parts if p.name == "solar roof"]) == 1
+    assert [p.rotate for p in product.parts if p.name == "solar roof"] == [[0, 0, 0]]
+    assert len(legs) == 4 and all(abs(b[1][0] - floor) < 1 for b in legs)
+    assert at["battery box"][1][0] > floor + 100
+    assert abs(at["roof post"][1][0] - floor) < 1
+    assert abs(at["seat"][1][1] - floor - 490) < 1
+    assert not [i for i in dp.check(product) if i.code in ("overlap", "loose")]
+
+
+def test_a_rod_that_carries_something_is_not_a_wire():
+    rod = dp.Part(id="part-1", name="armrest", shape="cylinder", size=[10, 10, 450])
+    socket = dp.Part(
+        id="part-2", name="outlet", shape="box", size=[47, 30, 50], parent="part-1"
+    )
+    twin = rod.model_copy(deep=True, update={"id": "part-3"})
+    dp._thicken_rods(dp.Product(name="Bench", parts=[rod, socket, twin]))
+    assert rod.size == twin.size == [18, 18, 450]
+
+
+def test_a_price_on_the_purchase_list_prices_the_part_and_what_is_inside():
+    seat = dp.Part(
+        id="part-1", name="Seat", shape="box", size=[400, 400, 40], quantity=2
+    )
+    product = dp.Product(name="Stool", parts=[seat])
+    prices = {"seat": {"price": 900, "source": "quote"}}
+    inside = [{"name": "Battery", "quantity": 1, "price": 2600, "source": "estimate"}]
+    shown = dp.priced(product, prices)
+    assert "no_cost" in [i.code for i in dp.check(product)]
+    assert "no_cost" not in [i.code for i in dp.check(shown)]
+    assert dp.bill(shown, inside)["total"] == 2 * 900 + 2600
+    assert product.parts[0].unit_cost is None  # the saved design is not changed
+
+
+def test_a_clay_product_is_drawn_in_clay_and_its_needs_are_found():
+    box = spec("Outer box", material="steel")
+    foot = spec("Foot", to="Outer box", side="bottom", material="steel")
+    asked = dp.Brief.model_validate(brief(box, foot))
+
+    def drawn(text: str) -> set[str]:
+        return {p.material for p in dp.keep_stated(asked, text).parts}
+
+    assert drawn("A clay box that keeps vegetables cool") == {"ceramic"}
+    assert drawn("A box, cheaper than a plastic or wooden one") == {"steel"}
+    product = dp.starter(dp.keep_stated(asked, "A clay box"))
+    product.needs = [
+        dp.Need(name=n, why="It works", kind="component")
+        for n in ("Feet", "Clay material", "Lid")
+    ]
+    state = {n["name"]: n["state"] for n in dp.needs(product)}
+    assert (state["Feet"], state["Clay material"]) == ("modelled", "modelled")
+    assert state["Lid"] == "missing"

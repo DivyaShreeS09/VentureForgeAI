@@ -1,5 +1,5 @@
 /** Browser storage is shared by everyone who uses this browser, so anything saved for a venture
- * (history, the in-progress idea draft) is keyed by the signed-in account. Signed-out use gets its
+ * (the open venture, the in-progress idea draft) is keyed by the signed-in account. Signed-out use gets its
  * own "anonymous" bucket that no account can read. The owner is set by AuthProvider. */
 let owner: string | null = null;
 

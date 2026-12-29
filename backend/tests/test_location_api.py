@@ -291,6 +291,7 @@ def test_categories_and_suggestions_come_from_fixed_lists(client):
     assert {"id": "cafe", "label": "Cafe"} in listed["categories"]
     assert listed["roles"] == [
         "competitors",
+        "substitutes",
         "complements",
         "demand",
         "access",
@@ -300,6 +301,11 @@ def test_categories_and_suggestions_come_from_fixed_lists(client):
         url(sid, "suggest"), json={"description": "a bakery near a college"}
     ).json()
     assert suggestion["signals"]["competitors"] == ["bakery"]
+    cafe = client.post(url(sid, "suggest"), json={"description": "a cafe"}).json()
+    # Indirect competitors never repeat a kind already used for something else.
+    assert "tea_shop" in cafe["signals"]["substitutes"]
+    assert "bakery" not in cafe["signals"]["substitutes"]
+    assert "bakery" in cafe["signals"]["suppliers"]
     nothing = client.post(
         url(sid, "suggest"), json={"description": "interplanetary freight"}
     ).json()
@@ -426,7 +432,7 @@ def test_kinds_of_place_come_from_the_idea_and_the_answers(
     assert found["signals"]["competitors"] == competitors
     assert found["signals"]["demand"] == demand
     makes = "manufacturing" in discovery["operating"]
-    assert bool(found["signals"]["suppliers"]) is makes
+    assert ("industrial" in found["signals"]["suppliers"]) is makes
 
 
 def test_an_edited_description_is_used_as_written(client):

@@ -140,7 +140,7 @@ def run_and_save(
         startup_id,
         "location_search",
         {"request": body.model_dump(mode="json"), "snapshot": snapshot},
-        f"{len(snapshot['areas'])} areas compared; {best} scored highest on the chosen factors.",
+        f"{len(snapshot['areas'])} areas compared; {best} comes first on the factors chosen.",
         user.id,
         key=name,
     )

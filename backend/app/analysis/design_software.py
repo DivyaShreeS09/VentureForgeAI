@@ -7,6 +7,7 @@ applied, and the checks name problems a designer would care about (links to nowh
 nobody can reach, inputs without labels) without claiming the design is usable or accessible.
 """
 
+import re
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, ValidationError
@@ -27,9 +28,13 @@ ComponentType = Literal[
     "navbar",
     "sidebar",
     "dialog",
+    # A figure that matters at a glance: text names it, items hold its value and a note.
+    "stat",
 ]
 Width = Literal["full", "half", "third"]
 Style = Literal["primary", "secondary", "plain"]
+# When a component shows: always (""), or only while the screen is empty or has failed.
+State = Literal["", "empty", "error"]
 
 
 class Component(BaseModel):
@@ -38,8 +43,12 @@ class Component(BaseModel):
     # The visible words: a heading, a paragraph, a button label, an input's label, alt text.
     text: str = Field(default="", max_length=300)
     placeholder: str = Field(default="", max_length=120)
-    # List entries, table columns, tab names.
+    # List entries, table columns, tab names, the choices of an input, a figure and its note.
     items: list[Annotated[str, Field(max_length=80)]] = Field(
+        default_factory=list, max_length=12
+    )
+    # Example rows of a table, with cells separated by "|".
+    rows: list[Annotated[str, Field(max_length=200)]] = Field(
         default_factory=list, max_length=12
     )
     # The screen a click or tap goes to (a button, a card, a list entry's screen).
@@ -47,12 +56,15 @@ class Component(BaseModel):
     width: Width = "full"
     style: Style = "primary"
     required: bool = False
+    state: State = ""
 
 
 class Screen(BaseModel):
     id: str = Field(min_length=1, max_length=40)
     name: str = Field(min_length=1, max_length=60)
     route: str = Field(default="", max_length=80)
+    # Who uses it; empty for everybody. The menu shows a person only their own screens.
+    role: str = Field(default="", max_length=30)
     components: list[Component] = Field(default_factory=list, max_length=40)
 
 
@@ -63,7 +75,7 @@ class NavItem(BaseModel):
 
 class Navigation(BaseModel):
     kind: Literal["none", "top", "tabs"] = "top"
-    items: list[NavItem] = Field(default_factory=list, max_length=8)
+    items: list[NavItem] = Field(default_factory=list, max_length=20)
 
 
 class Journey(BaseModel):
@@ -139,14 +151,21 @@ def links(screen: Screen) -> set[str]:
     return {c.target for c in screen.components if c.target}
 
 
+def menu(doc: SoftwareDoc, screen: Screen) -> set[str]:
+    """Screens the menu offers on `screen`: everybody's, and those of the same role."""
+    if doc.navigation.kind == "none":
+        return set()
+    role = {s.id: s.role for s in doc.screens}
+    return {
+        i.screen
+        for i in doc.navigation.items
+        if role.get(i.screen, "") in ("", screen.role)
+    }
+
+
 def reachable(doc: SoftwareDoc) -> set[str]:
     """Screens a person can get to from the start screen by tapping links or navigation."""
     known = {s.id: s for s in doc.screens}
-    nav = (
-        {i.screen for i in doc.navigation.items}
-        if doc.navigation.kind != "none"
-        else set()
-    )
     start = (
         doc.start
         if doc.start in known
@@ -157,7 +176,7 @@ def reachable(doc: SoftwareDoc) -> set[str]:
     seen, queue = {start}, [start]
     while queue:
         here = queue.pop()
-        for nxt in (links(known[here]) | nav) & known.keys():
+        for nxt in (links(known[here]) | menu(doc, known[here])) & known.keys():
             if nxt not in seen:
                 seen.add(nxt)
                 queue.append(nxt)
@@ -186,6 +205,22 @@ def check(doc: SoftwareDoc) -> list[Issue]:
     for s in doc.screens:
         if not s.components:
             add("warning", "empty_screen", f"{s.name} has nothing on it yet.", [s.id])
+        states = {c.state for c in s.components}
+        kinds = {c.type for c in s.components}
+        if "list" in kinds and "empty" not in states:
+            add(
+                "warning",
+                "no_empty_state",
+                f"{s.name} does not say what people see before there is anything to list.",
+                [s.id],
+            )
+        if "input" in kinds and "error" not in states:
+            add(
+                "warning",
+                "no_error_state",
+                f"{s.name} takes input but does not say what happens when it fails.",
+                [s.id],
+            )
         for c in s.components:
             if c.target is not None and c.target not in screens:
                 add(
@@ -249,10 +284,7 @@ def check(doc: SoftwareDoc) -> list[Issue]:
             )
             continue
         for a, b in zip(j.steps, j.steps[1:]):
-            via_nav = doc.navigation.kind != "none" and any(
-                i.screen == b for i in doc.navigation.items
-            )
-            if b not in links(screens[a]) and not via_nav:
+            if b not in links(screens[a]) | menu(doc, screens[a]):
                 add(
                     "warning",
                     "journey_gap",
@@ -330,6 +362,8 @@ class AddComponent(BaseModel):
     target: str | None = Field(default=None, max_length=40)
     width: Width = "full"
     style: Style = "primary"
+    required: bool = False
+    state: State = ""
     index: int | None = Field(default=None, ge=0, le=40)
 
 
@@ -345,6 +379,7 @@ class UpdateComponent(BaseModel):
     width: Width | None = None
     style: Style | None = None
     required: bool | None = None
+    state: State | None = None
 
 
 class MoveComponent(BaseModel):
@@ -491,6 +526,11 @@ def _slug(name: str) -> str:
     )
 
 
+COMPONENT_EDITS = (
+    "text", "placeholder", "items", "width", "style", "required", "state",
+)  # fmt: skip
+
+
 def _apply(doc: SoftwareDoc, op) -> str:
     if isinstance(op, AddScreen):
         if len(doc.screens) >= 30:
@@ -538,7 +578,7 @@ def _apply(doc: SoftwareDoc, op) -> str:
         return f"Added a {made.type} to {screen.name}."
     if isinstance(op, UpdateComponent):
         comp = _component(_screen(doc, op.screen), op.id)
-        for key in ("text", "placeholder", "items", "width", "style", "required"):
+        for key in COMPONENT_EDITS:
             value = getattr(op, key)
             if value is not None:
                 setattr(comp, key, value)
@@ -685,11 +725,15 @@ def apply_operations(doc: SoftwareDoc, raw: list) -> Outcome:
 def describe(doc: SoftwareDoc) -> str:
     lines = [f"App: {doc.name} ({doc.platform}). Start: {doc.start}."]
     for s in doc.screens:
-        lines.append(f"{s.id}: {s.name}")
+        lines.append(f"{s.id}: {s.name}" + (f" (for {s.role})" if s.role else ""))
         for c in s.components:
-            bits = [c.text or ", ".join(c.items)]
+            bits = [c.text if c.type != "stat" else f"{c.text}: {' '.join(c.items)}"]
+            if not c.text:
+                bits = [", ".join(c.items)]
             if c.target:
                 bits.append(f"-> {c.target}")
+            if c.state:
+                bits.append(f"(only when {c.state})")
             lines.append(f"  {c.id} {c.type}: {' '.join(b for b in bits if b)}")
     for r in doc.requirements:
         lines.append(
@@ -714,7 +758,7 @@ def describe(doc: SoftwareDoc) -> str:
 HOURS = {
     "heading": 0.25, "text": 0.25, "button": 0.5, "input": 0.75, "image": 1.0,
     "list": 3.0, "card": 2.0, "table": 4.0, "form": 4.0, "tabs": 2.0, "navbar": 3.0,
-    "sidebar": 3.0, "dialog": 2.0,
+    "sidebar": 3.0, "dialog": 2.0, "stat": 1.0,
 }  # fmt: skip
 SCREEN_HOURS = 3.0  # layout, routing and state for each screen
 TESTING_SHARE = 0.25  # of the build hours, for testing and fixing
@@ -815,6 +859,77 @@ def plan_operations(plan: dict) -> list[dict]:
 
 # ---- a first structure from a short brief -------------------------------------------------
 
+
+class Record(BaseModel):
+    """A thing the app keeps, such as an appointment, and what is known about each one."""
+
+    name: str = Field(min_length=1, max_length=40)
+    fields: list[Annotated[str, Field(max_length=40)]] = Field(max_length=6)
+
+
+class Action(BaseModel):
+    label: str = Field(min_length=1, max_length=40)
+    goes_to: str = Field(default="", max_length=60)
+
+
+class ScreenBrief(BaseModel):
+    """One screen for one kind of user, with example content in the app's own subject."""
+
+    name: str = Field(min_length=1, max_length=40)
+    role: str = Field(default="", max_length=30)
+    shows: Literal["status", "list", "form", "record", "figures"] = "list"
+    says: str = Field(default="", max_length=160)
+    # "Label: value", the most important first.
+    facts: list[Annotated[str, Field(max_length=80)]] = Field(
+        default_factory=list, max_length=6
+    )
+    # List rows, "title, detail, detail".
+    entries: list[Annotated[str, Field(max_length=80)]] = Field(
+        default_factory=list, max_length=6
+    )
+    columns: list[Annotated[str, Field(max_length=30)]] = Field(
+        default_factory=list, max_length=5
+    )
+    rows: list[Annotated[str, Field(max_length=160)]] = Field(
+        default_factory=list, max_length=6
+    )
+    # A field to fill in; "Doctor: Dr Rao, Dr Iyer" is a choice.
+    fields: list[Annotated[str, Field(max_length=160)]] = Field(
+        default_factory=list, max_length=8
+    )
+    actions: list[Action] = Field(default_factory=list, max_length=3)
+    when_empty: str = Field(default="", max_length=160)
+    when_it_fails: str = Field(default="", max_length=160)
+    # A form's words once it has worked: what was done, and what happens next.
+    when_done: str = Field(default="", max_length=200)
+
+    # The model has to answer every one, or it leaves out what makes a screen worth opening.
+    model_config = {
+        "json_schema_extra": lambda schema: schema.update(
+            required=list(schema["properties"])
+        )
+    }
+
+
+# What a screen is nothing without.
+_CONTENT = {
+    "status": ("facts",),
+    "figures": ("facts",),
+    "record": ("facts",),
+    "list": ("entries", "rows"),
+    "form": ("fields",),
+}
+
+
+def bare_screens(brief: "Brief") -> list[str]:
+    """Screens that show nothing of what they say they show, as things to ask for."""
+    return [
+        f"{s.name} ({s.shows}) needs {' or '.join(_CONTENT[s.shows])}"
+        for s in brief.screens
+        if not any(getattr(s, field) for field in _CONTENT[s.shows])
+    ]
+
+
 AppKind = Literal["marketplace", "booking", "dashboard", "content", "generic"]
 
 
@@ -835,13 +950,330 @@ class Brief(BaseModel):
     sample_entries: list[Annotated[str, Field(max_length=60)]] = Field(
         default_factory=list, max_length=3
     )
+    records: list[Record] = Field(default_factory=list, max_length=4)
+    screens: list[ScreenBrief] = Field(default_factory=list, max_length=12)
 
 
 def _c(doc, screen, type_, **fields):
     screen.components.append(Component(id=_next(doc, "c"), type=type_, **fields))
 
 
+_ENTRY = re.compile(
+    r"\b(add|apply|ask|book|build|buy|create|donate|enter|invite|join|log|make|order|pay|"
+    r"plan|post|publish|record|register|rent|report|request|reserve|schedule|sell|send|"
+    r"share|submit|swap|upload|write)\b",
+    re.I,
+)
+_BROWSE = re.compile(
+    r"\b(browse|check|compare|find|read|search|see|track|view)\b", re.I
+)
+_FIGURES = re.compile(
+    r"\b(analytics|dashboard|figures|insights|reports|trends)\b", re.I
+)
+_MESSAGES = re.compile(r"\b(alert|message|notif\w*|remind\w*|sms|whatsapp)", re.I)
+_PAYMENTS = re.compile(r"\b(buy|checkout|donate|pay\w*|subscri\w*)", re.I)
+DETAIL = {
+    "marketplace": "Item details",
+    "booking": "Booking",
+    "dashboard": "Record details",
+    "content": "Article",
+}
+
+
+def _words(text: str) -> set[str]:
+    """Words that can match a feature to a record, without plural endings."""
+    return {w.rstrip("s") for w in re.findall(r"[a-z]{3,}", text.lower())}
+
+
+def _record_for(feature: str, records: list[Record]) -> Record | None:
+    """The record a feature is about: the one named in it, or the main one."""
+    named = [r for r in records if _words(r.name) & _words(feature)]
+    return (named or records or [None])[0]
+
+
+def _field_type(name: str) -> str:
+    words = _words(name)
+    for kind, signs in (
+        ("date", {"date", "day", "birthday"}),
+        ("time", {"time", "hour"}),
+        ("decimal", {"price", "amount", "cost", "fee", "total"}),
+        ("integer", {"age", "count", "number", "quantity", "seat", "stock"}),
+    ):
+        # A phone number is digits to read out, not a quantity.
+        if words & signs and not words & {"phone", "mobile"}:
+            return kind
+    return "text"
+
+
+def _draw_entry(doc, page: Screen, feature: str, record: Record | None, done: Screen):
+    _c(doc, page, "heading", text=feature)
+    fields = record.fields if record and record.fields else ["Name", "Details"]
+    for name in fields:
+        needed = not _words(name) & {"comment", "detail", "note", "photo", "reason"}
+        _c(doc, page, "input", text=name.capitalize(), required=needed)
+    _c(
+        doc,
+        page,
+        "text",
+        text="This was not saved. Check the details above and try again.",
+        state="error",
+    )
+    _c(doc, page, "button", text=feature, target=done.id)
+
+
+def _draw_figures(doc, page: Screen, feature: str, record: Record | None):
+    _c(doc, page, "heading", text=feature)
+    _c(doc, page, "tabs", items=["This week", "This month", "All time"])
+    _c(
+        doc,
+        page,
+        "table",
+        text=f"{record.name if record else 'Entries'} by period",
+        items=["Period", "Count", "Change"],
+    )
+    _c(doc, page, "text", text="Figures appear after the first entry.", state="empty")
+
+
+def _draw_browse(doc, page: Screen, feature: str, label: str, samples, detail: Screen):
+    _c(doc, page, "heading", text=feature)
+    _c(doc, page, "input", text="Search", placeholder=f"Search {label.lower()}")
+    _c(doc, page, "list", text=label, items=samples, target=detail.id)
+    _c(doc, page, "text", text=f"Nothing in {label.lower()} yet.", state="empty")
+    _c(
+        doc,
+        page,
+        "text",
+        text=f"{label} could not be loaded. Check the connection and try again.",
+        state="error",
+    )
+
+
+def _plural(name: str) -> str:
+    if name.endswith("s"):
+        return name
+    if name.endswith("y") and name[-2:-1] not in "aeiou":
+        return f"{name[:-1]}ies"
+    return f"{name}s"
+
+
+def _fact(text: str) -> tuple[str, str]:
+    label, _, value = text.partition(":")
+    return label.strip(), value.strip()
+
+
+def _named(wanted: str, among: list[Screen]) -> Screen | None:
+    """The screen an action names, exactly or by the words they share."""
+    for s in among:
+        if s.name.lower() == wanted.strip().lower():
+            return s
+    best = max(among, key=lambda s: len(_words(s.name) & _words(wanted)), default=None)
+    return best if best and _words(best.name) & _words(wanted) else None
+
+
+def _fill(doc, page: Screen, plan: ScreenBrief, record: Screen | None) -> None:
+    """What a person reads and fills in on the screen, by what the screen is for."""
+    _c(doc, page, "heading", text=plan.name)
+    facts = [f for f in map(_fact, plan.facts) if all(f)]
+    if plan.shows == "status" and all(_fact(plan.says)):
+        facts.insert(0, _fact(plan.says))
+    elif plan.says:
+        _c(doc, page, "text", text=plan.says)
+    if plan.shows in ("status", "figures"):
+        for n, (label, value) in enumerate(facts):
+            width = "full" if n == 0 and plan.shows == "status" else "half"
+            _c(doc, page, "stat", text=label, items=[value], width=width)
+    else:
+        for label, value in facts:
+            _c(doc, page, "text", text=f"{label}: {value}", width="half")
+    # The same rows are often given both ways; the list is the one that opens a record.
+    if plan.columns and plan.rows and not plan.entries:
+        _c(doc, page, "table", text="", items=plan.columns, rows=plan.rows)
+    if plan.entries:
+        target = record.id if record and record is not page else None
+        _c(doc, page, "list", items=plan.entries, target=target)
+    for field in plan.fields:
+        label, choices = _fact(field)
+        options = [c.strip() for c in choices.split(",") if c.strip()][:12]
+        optional = _words(label) & {"comment", "detail", "note", "optional", "photo"}
+        _c(
+            doc,
+            page,
+            "input",
+            text=label or field,
+            items=options if len(options) > 1 else [],
+            required=not optional,
+        )
+    empty = plan.when_empty or f"Nothing in {plan.name.lower()} yet."
+    failed = plan.when_it_fails or (
+        "This was not saved. Your entries are still here; check them and try again."
+        if plan.fields
+        else f"{plan.name} could not be loaded. Check the connection and try again."
+    )
+    if plan.entries or plan.rows:
+        _c(doc, page, "text", text=empty, state="empty")
+    _c(doc, page, "text", text=failed, state="error")
+
+
+def _upper(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
+def _by_role(brief: Brief) -> SoftwareDoc:
+    """An app drawn for the people who use it: each role has its own first screen, menu and
+    ways through, and every form ends on a confirmation that leads on."""
+    doc = SoftwareDoc(name=brief.name, platform=brief.platform)
+    taken: set[str] = set()
+
+    def screen(name: str, role: str = "") -> Screen:
+        route = base = _slug(name)
+        while route in taken:
+            route = f"{base}-{len(taken)}"
+        taken.add(route)
+        s = Screen(id=_next(doc, "screen"), name=name[:60], route=route, role=role)
+        doc.screens.append(s)
+        return s
+
+    roles: dict[str, list[tuple[ScreenBrief, Screen]]] = {}
+    welcome = None
+    if len({p.role.strip().lower() for p in brief.screens}) > 1:
+        welcome = screen("Welcome")
+    for plan in brief.screens:
+        key = next((r for r in roles if r.lower() == plan.role.strip().lower()), None)
+        key = plan.role.strip() if key is None else key
+        roles.setdefault(key, []).append((plan, screen(plan.name, key)))
+    if welcome:
+        _c(doc, welcome, "heading", text=brief.name)
+        if brief.summary:
+            _c(doc, welcome, "text", text=brief.summary)
+    for n, (role, made) in enumerate(roles.items()):
+        home = made[0][1]
+        pages = [page for _, page in made]
+        if welcome:
+            entry = home
+            if n:  # The first role is the public; the others work with its data.
+                entry = screen(f"{_upper(role or 'team')} sign in")
+                _c(doc, entry, "heading", text=entry.name)
+                _c(doc, entry, "input", text="Email", required=True)
+                _c(doc, entry, "input", text="Password", required=True)
+                _c(
+                    doc,
+                    entry,
+                    "text",
+                    text="That email and password do not match. Try again.",
+                    state="error",
+                )
+                _c(doc, entry, "button", text="Sign in", target=home.id)
+                _c(
+                    doc,
+                    entry,
+                    "button",
+                    text="Back",
+                    target=welcome.id,
+                    style="plain",
+                )
+            _c(
+                doc,
+                welcome,
+                "card",
+                text=f"Continue as {role.lower() or 'team'}",
+                target=entry.id,
+            )
+        record = next((p for b, p in made if b.shows == "record"), None)
+        in_menu = [p for b, p in made if b.shows != "record"][:5]
+        doc.navigation.items += [NavItem(label=p.name, screen=p.id) for p in in_menu]
+        for plan, page in made:
+            _fill(doc, page, plan, record)
+            others = [p for p in pages if p is not page]
+            moves = [
+                (a.label, _named(a.goes_to or a.label, others)) for a in plan.actions
+            ]
+            if plan.fields:
+                label, after = moves[0] if moves else (plan.name, None)
+                after = after or home
+                done = screen(f"{plan.name} done"[:60], role)
+                _c(doc, page, "button", text=label, target=done.id)
+                first, _, rest = (plan.when_done or "Saved.").partition(". ")
+                _c(doc, done, "heading", text=first.rstrip("."))
+                if rest:
+                    _c(doc, done, "text", text=rest)
+                _c(doc, done, "button", text=f"Go to {after.name}", target=after.id)
+                steps = [home, page, done, after]
+                steps = [
+                    s for i, s in enumerate(steps) if not i or s is not steps[i - 1]
+                ]
+                doc.journeys.append(
+                    Journey(
+                        id=_next(doc, "journey"),
+                        name=_upper(f"{role}: {plan.name}".strip(": "))[:80],
+                        steps=[s.id for s in steps],
+                    )
+                )
+                moves = moves[1:]
+            for i, (label, to) in enumerate((x for x in moves if x[1])):
+                style = "primary" if i == 0 and not plan.fields else "secondary"
+                _c(doc, page, "button", text=label, target=to.id, style=style)
+            if page is record or (page is not home and page not in in_menu):
+                source = next((p for b, p in made if b.entries and p is not page), home)
+                _c(
+                    doc,
+                    page,
+                    "button",
+                    text=f"Back to {source.name}",
+                    target=source.id,
+                    style="plain",
+                )
+                if record is page and source is not page:
+                    doc.journeys.append(
+                        Journey(
+                            id=_next(doc, "journey"),
+                            name=_upper(
+                                f"{role}: open {page.name.lower()}".strip(": ")
+                            )[:80],
+                            steps=list(dict.fromkeys([home.id, source.id, page.id])),
+                        )
+                    )
+        # A screen nothing leads to is offered on the role's first screen.
+        led_to = {t for p in pages for t in links(p)} | {p.id for p in in_menu}
+        for page in pages:
+            if page is not home and page.id not in led_to:
+                _c(doc, home, "card", text=page.name, target=page.id, width="half")
+        if welcome:
+            _c(doc, home, "button", text="Leave", target=welcome.id, style="plain")
+    doc.journeys = doc.journeys[:10]
+    doc.start = doc.screens[0].id
+    doc.navigation.kind = "tabs" if brief.platform == "mobile" else "top"
+    planned = [p for made in roles.values() for p in made]
+    wanted = brief.features or [p.name for p, _ in planned]
+    for n, feature in enumerate(wanted, 1):
+        # A feature no screen covers stays without one, and the checks say so.
+        fits = [
+            page.id
+            for plan, page in planned
+            if _words(feature)
+            & _words(" ".join([plan.name, plan.says, *(a.label for a in plan.actions)]))
+        ]
+        doc.requirements.append(
+            Requirement(
+                id=f"req-{n}",
+                title=feature[0].upper() + feature[1:],
+                priority="must" if n <= 3 else "should",
+                screens=fits[:3],
+            )
+        )
+    _plan_system(doc, brief)
+    return doc
+
+
 def starter(brief: Brief) -> SoftwareDoc:
+    """The screens the brief describes for each kind of user or, when it holds only
+    features, a plain outline of them."""
+    return _by_role(brief) if len(brief.screens) > 2 else _outline(brief)
+
+
+def _outline(brief: Brief) -> SoftwareDoc:
+    """Screens for each feature by what a person does there: fill something in, look things
+    up or read figures. Every screen is linked, and lists and forms say what happens when
+    they are empty or fail."""
     doc = SoftwareDoc(name=brief.name, platform=brief.platform)
 
     def screen(name: str, route: str = "") -> Screen:
@@ -849,17 +1281,24 @@ def starter(brief: Brief) -> SoftwareDoc:
         doc.screens.append(s)
         return s
 
-    home = screen("Home", "/")
-    sign_in = screen("Sign in")
-    features = [screen(f) for f in brief.features]
+    written = (f.strip() for f in brief.features)
+    names = list(dict.fromkeys(f[0].upper() + f[1:] for f in written if f))
+    figures = [f for f in names if _FIGURES.search(f)]
+    entries = [
+        f
+        for f in names
+        if f not in figures and _ENTRY.search(f) and not _BROWSE.match(f)
+    ]
+    browse = [f for f in names if f not in figures and f not in entries]
+
+    home, sign_in = screen("Home", "/"), screen("Sign in")
+    pages = {f: screen(f) for f in names}
+    done = screen("Confirmation") if entries else None
+    main = brief.records[0] if brief.records else None
     detail = screen(
-        {
-            "marketplace": "Item details",
-            "booking": "Booking",
-            "dashboard": "Report",
-            "content": "Article",
-        }.get(brief.kind, "Details")
+        f"{main.name} details" if main else DETAIL.get(brief.kind, "Details")
     )
+
     _c(doc, home, "heading", text=brief.name)
     _c(
         doc,
@@ -867,11 +1306,19 @@ def starter(brief: Brief) -> SoftwareDoc:
         "text",
         text=brief.summary or "Add one sentence about what this app does.",
     )
-    first = features[0] if features else detail
-    _c(doc, home, "button", text=f"Start: {first.name}", target=first.id)
-    _c(doc, home, "button", text="Sign in", target=sign_in.id, style="secondary")
+    first = pages[(entries or names)[0]] if names else detail
+    _c(doc, home, "button", text=first.name, target=first.id)
+    for page in pages.values():
+        if page is not first:
+            _c(doc, home, "card", text=page.name, target=page.id, width="half")
+    samples = brief.sample_entries or ["Sample entry 1", "Sample entry 2"]
+    if not browse:
+        # Nothing else lists what was saved, so Home does.
+        label = _plural(main.name) if main else "Latest entries"
+        _c(doc, home, "list", text=label, items=samples, target=detail.id)
+        _c(doc, home, "text", text=f"{label} appear here once saved.", state="empty")
+    _c(doc, home, "button", text="Sign in", target=sign_in.id, style="plain")
     _c(doc, sign_in, "heading", text="Sign in")
-    _c(doc, sign_in, "form", text="Account form")
     _c(
         doc,
         sign_in,
@@ -881,84 +1328,110 @@ def starter(brief: Brief) -> SoftwareDoc:
         required=True,
     )
     _c(doc, sign_in, "input", text="Password", required=True)
+    _c(
+        doc,
+        sign_in,
+        "text",
+        text="That email and password do not match. Try again.",
+        state="error",
+    )
     _c(doc, sign_in, "button", text="Continue", target=home.id)
-    list_label = {
-        "marketplace": "Items",
-        "booking": "Available times",
-        "dashboard": "Key figures",
-        "content": "Latest",
-    }.get(brief.kind, "Entries")
-    for f in features:
-        _c(doc, f, "heading", text=f.name)
-        _c(
-            doc,
-            f,
-            "list",
-            text=list_label,
-            items=brief.sample_entries or ["Sample entry 1", "Sample entry 2"],
-            target=detail.id,
-        )
-        _c(doc, f, "button", text="Back to home", target=home.id, style="secondary")
-    _c(doc, detail, "heading", text=detail.name)
-    _c(doc, detail, "image", text="Picture of the item")
+
+    for name, page in pages.items():
+        record = _record_for(name, brief.records)
+        if name in figures:
+            _draw_figures(doc, page, name, record)
+        elif name in entries:
+            _draw_entry(doc, page, name, record, done)
+        else:
+            label = _plural(record.name) if record else "Entries"
+            _draw_browse(doc, page, name, label, samples, detail)
+    _c(doc, detail, "heading", text=samples[0])
+    if brief.kind in ("marketplace", "content"):
+        _c(doc, detail, "image", text="Picture of the item")
+    for name in main.fields if main else ["Details"]:
+        _c(doc, detail, "text", text=f"{name.capitalize()}: —", width="half")
+    if entries:
+        page = pages[entries[0]]
+        _c(doc, detail, "button", text=page.name, target=page.id)
+    back = pages[browse[0]] if browse else home
     _c(
         doc,
         detail,
-        "text",
-        text=f"Shown here: the {detail.name.lower()} of the chosen item.",
+        "button",
+        text=f"Back to {back.name}",
+        target=back.id,
+        style="secondary",
     )
-    _c(doc, detail, "button", text="Back to home", target=home.id, style="secondary")
+    if done:
+        _c(doc, done, "heading", text="Done")
+        _c(doc, done, "text", text="Saved. Say here what happens next, and by when.")
+        after = pages[browse[0]] if browse else home
+        _c(doc, done, "button", text=after.name, target=after.id)
+
     doc.start = home.id
-    items = [NavItem(label=s.name, screen=s.id) for s in [home, *features][:5]]
+    items = [
+        NavItem(label=s.name[:40], screen=s.id) for s in [home, *pages.values()][:5]
+    ]
     doc.navigation = Navigation(
         kind="tabs" if brief.platform == "mobile" else "top", items=items
     )
-    if features:
-        doc.journeys.append(
-            Journey(
-                id=_next(doc, "journey"),
-                name=f"{features[0].name}",
-                steps=[home.id, features[0].id, detail.id],
-            )
-        )
-    for n, f in enumerate(features, 1):
+    for name in names[:10]:  # the most journeys a design holds
+        end = done if name in entries else detail if name in browse else None
+        steps = [home.id, pages[name].id, *([end.id] if end else [])]
+        doc.journeys.append(Journey(id=_next(doc, "journey"), name=name, steps=steps))
+    for n, name in enumerate(names, 1):
+        end = done if name in entries else detail if name in browse else None
         doc.requirements.append(
             Requirement(
                 id=f"req-{n}",
-                title=f.name,
+                title=name,
                 priority="must" if n <= 3 else "should",
-                screens=[f.id],
+                screens=[pages[name].id, *([end.id] if end else [])],
             )
         )
-    # A common starting shape, to be edited: the app, an API it calls and a database.
+    _plan_system(doc, brief)
+    return doc
+
+
+def _plan_system(doc: SoftwareDoc, brief: Brief) -> None:
+    """What the app stores and is made of, from its records and what its features need."""
+    if brief.records:
+        owned = [EntityLink(to=f"entity-{n + 2}") for n in range(len(brief.records))]
+        user = ["name: text", "email: text"]
+        doc.entities = [Entity(id="entity-1", name="User", fields=user, links=owned)]
+    for n, record in enumerate(brief.records):
+        fields = [f"{name}: {_field_type(name)}" for name in record.fields]
+        doc.entities.append(
+            Entity(id=f"entity-{n + 2}", name=record.name, fields=fields)
+        )
+    said = " ".join([*brief.features, brief.summary])
+    front = "React" if brief.platform != "mobile" else "React Native"
     doc.services = [
-        Service(
-            id="service-1",
-            name="App",
-            kind="app",
-            tech="React" if brief.platform != "mobile" else "React Native",
-            uses=["service-2"],
-        ),
+        Service(id="service-1", name="App", kind="app", tech=front, uses=["service-2"]),
         Service(
             id="service-2", name="API", kind="api", tech="FastAPI", uses=["service-3"]
         ),
         Service(id="service-3", name="Database", kind="database", tech="PostgreSQL"),
     ]
+    for name, sign in (("Message sender", _MESSAGES), ("Payment provider", _PAYMENTS)):
+        if sign.search(said):
+            made = Service(id=_next_service(doc), name=name, kind="external")
+            doc.services.append(made)
+            doc.services[1].uses.append(made.id)
     doc.stack = [
         StackChoice(
-            layer="Frontend",
-            choice=doc.services[0].tech,
+            layer=layer,
+            choice=choice,
             why="Default suggestion; change it to what your team knows.",
-        ),
-        StackChoice(
-            layer="Backend",
-            choice="FastAPI",
-            why="Default suggestion; change it to what your team knows.",
-        ),
-        StackChoice(
-            layer="Database",
-            choice="PostgreSQL",
-            why="Default suggestion; change it to what your team knows.",
-        ),
+        )
+        for layer, choice in (
+            ("Frontend", front),
+            ("Backend", "FastAPI"),
+            ("Database", "PostgreSQL"),
+        )
     ]
-    return doc
+
+
+def _next_service(doc: SoftwareDoc) -> str:
+    return f"service-{len(doc.services) + 1}"

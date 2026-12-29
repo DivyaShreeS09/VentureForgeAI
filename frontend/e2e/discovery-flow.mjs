@@ -75,6 +75,8 @@ async function create(name) {
 const titles = (guide) => guide.next_steps.map((s) => s.title).join(" | ");
 async function blueprint(id) {
   await page.goto(`${FRONT}/ventures/${id}/plan?tab=blueprint`);
+  // The parts open folded; the answers are in the first.
+  await page.getByRole("button", { name: "What you are building" }).click();
   await page.getByText("Your direction").first().waitFor();
   await page.getByText("Startup budget").first().waitFor();
 }
@@ -135,7 +137,7 @@ await step("software sold online with an exact dollar budget: no place is asked 
   check(!saas.guide.workspaces.includes("location") && saas.guide.workspaces.includes("software"), `workspaces: ${saas.guide.workspaces}`);
   check(!/Look at the area/.test(titles(saas.guide)), titles(saas.guide));
   await blueprint(saas.id);
-  await page.getByText("$12,000").first().waitFor();
+  await page.getByText(/USD 12,000/).first().waitFor();
 });
 
 await step("making things, comparing two places, unsure of the budget: places compared, costs offered, no figure invented", async () => {

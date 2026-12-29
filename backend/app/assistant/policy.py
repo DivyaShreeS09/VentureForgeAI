@@ -97,6 +97,14 @@ def is_someone_elses(clause: intent.Clause | None) -> bool:
     )
 
 
+_BACK_TO_FACT = re.compile(
+    r"[.!?]\s+(?=(?:(?:in reality|in fact|actually|really)[, ]+(?:i|we|my|our)|"
+    r"(?:i|we) (?:actually|really) (?:have|pay|charge|sell|need)|"
+    r"(?:my|our) (?:actual|real))\b)",
+    re.I,
+)
+
+
 def user_fact_refusal(
     text: str, quote: str, stance: str, not_for_keeping: Sequence[str] = ()
 ) -> str | None:
@@ -116,7 +124,8 @@ def user_fact_refusal(
         return "the user asked for it not to be saved"
     end = text.lower().find(quote.lower())
     seen = text if end < 0 else text[: end + len(quote)]
-    if intent.FRAME.search(seen):
+    # "What if I had 10 lakh? I actually have 4." comes back to what is true.
+    if intent.FRAME.search(_BACK_TO_FACT.split(seen)[-1]):
         return "it follows a hypothetical frame"
     clause = intent.clause_of(text, quote)
     if clause is not None and (clause.is_question or clause.is_hypothetical):
