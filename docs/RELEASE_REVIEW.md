@@ -1,6 +1,6 @@
 # Release review
 
-What was wrong before this release candidate, what was done about it, and what has and has not been checked. Recorded on 29 December 2026 on the branch `product-refinement`. The public site and its database have not been changed.
+What was wrong before this release candidate, what was done about it, and what has and has not been checked. Recorded on 29 December 2026 on the branch `product-refinement`. This work has not been released to the public site; see [what the public site runs now](#what-the-public-site-runs-now).
 
 ## Defect register
 
@@ -33,7 +33,7 @@ Each row was reproduced before it was corrected. "Test" is an automated regressi
 | A task could be due after its own milestone, or before the task it waits for | Dates were never compared | Both are pointed out in the launch plan | Test `test_execution.py` |
 | Labels such as "Price per customer per month" stayed in English | The check could not see text chosen while running | Translated, and the check now reads both choices | Test `i18n.test.ts` |
 | Publication search began with "Manufacturing / Hardware" | A broad trade was used as the topic | Left empty, with an example, unless the description was actually read | Test `test_discovery.py` |
-| Home first asked for the founder's page for every role | It did not wait for the account | It waits | Test `HomePage.test.tsx` |
+| The Ventures page asked for a founder's page for every role and was refused | It did not look at the person's roles | It asks only for founders | Test `VenturesPage.test.tsx` |
 | On a phone, the studio tools covered the top of the model | They float over the drawing | They stand above it on a phone | Seen at 390 px |
 | The Tamil Overview could scroll sideways | Long words could not wrap | They wrap | Measured at 1280, 1024 and 390 px |
 | An open Blueprint kept redrawing its 3D picture, about 40 times a second. Memory grew by some 3 MB a second and a page crashed in a long test | The picture's 3D scene was never closed, and both studios drew without pause | The scene is removed once the picture is taken; the studios draw only when something changes | Measured: no drawing while idle and steady memory |
@@ -98,6 +98,11 @@ All people, prices and plans are fictional. Mapped businesses and publications a
 | Branch | `preview/refinement`: the same application as `product-refinement`, plus the preview's address, seed data and `render.preview.yaml` |
 | Data | Loaded from `scripts/preview_seed.json.gz` when the database is empty |
 | Sign-in | Six fictional accounts, one for each role. The details are given privately, not in this repository |
-| Production | https://ventureforgeai-app.vercel.app on `main`: unchanged. It needs the owner's approval |
+
+### What the public site runs now
+
+On 29 December at 11:11 (IST) pull request 3 merged that morning's preview branch into `main`. Render then deployed that build to the production API. The public website did not follow, because the preview's settings turn automatic deployment off, so it is still the version of 24 December. Between the two no API route was removed and no database migration was added.
+
+`main` also holds the preview's own `vercel.json`, which sends `/api` to the preview. **Do not build the public website from `main` as it stands.** `product-refinement` already contains `main` and restores the public address.
 
 To release after approval: merge `product-refinement` into `main`. Render applies any pending migration when it starts, and Vercel builds the site. Take a Neon backup branch first; to go back, redeploy the previous commit.

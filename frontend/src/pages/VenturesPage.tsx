@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { VentureCover } from "../components/brand/VentureCover";
 import { inputClass } from "../components/planning/ui";
+import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { Button } from "../primitives/Button";
 import { Loading, EmptyState, PageHeader, Panel, Pill, Segmented } from "../primitives/Workspace";
@@ -22,6 +23,7 @@ function taskShare(detail: string | undefined): number | null {
 export function VenturesPage() {
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const isFounder = useAuth().user?.roles.includes("founder") ?? false;
   const [ventures, setVentures] = useState<VentureSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -42,6 +44,7 @@ export function VenturesPage() {
 
   useEffect(() => {
     void load();
+    if (!isFounder) return; // only founders have a page listing their progress
     api.getHome("founder").then(
       (home) => {
         const entries = home.sections.find((x) => x.title === "Your ventures")?.entries ?? [];
@@ -52,7 +55,7 @@ export function VenturesPage() {
       },
       () => undefined,
     );
-  }, [load]);
+  }, [load, isFounder]);
 
   async function create(event: FormEvent) {
     event.preventDefault();
