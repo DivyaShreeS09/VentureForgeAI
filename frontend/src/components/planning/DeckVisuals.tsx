@@ -59,14 +59,19 @@ const NO_PROBLEMS = new Set<string>();
  * outside the slides: a hidden slide has no size, so nothing would be drawn there. */
 export function Still({ scene, product, onImage }: Pick<DeckRecords, "scene" | "product"> & { onImage: (image: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
+  // Once the picture is taken the 3D scene goes, or it would hold the graphics card for as long as the page is open.
+  const [taken, setTaken] = useState(false);
   useEffect(() => {
+    setTaken(false);
     const timer = setTimeout(() => {
       const canvas = box.current?.querySelector("canvas");
       // A canvas that was never laid out has no picture in it.
       if (canvas?.clientWidth) onImage(canvas.toDataURL());
+      setTaken(true);
     }, scene ? 6000 : 2500);
     return () => clearTimeout(timer);
   }, [scene, product, onImage]);
+  if (taken) return null;
   return (
     <div ref={box} aria-hidden="true" className="fixed -left-[10000px] top-0 h-[540px] w-[720px] print:hidden">
       {/* Without 3D there is no still, and the slides keep their floor plan or drawing. */}

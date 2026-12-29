@@ -543,7 +543,7 @@ export default function Viewport3D(props: ViewportProps) {
   const measuringNow = useRef(props.measuring);
   measuringNow.current = props.measuring;
   return (
-    <Canvas shadows="soft" dpr={[1, 2]} gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: props.still }} aria-label={t("3D view of the design")}>
+    <Canvas frameloop={props.mode === "walk" ? "always" : "demand"} shadows="soft" dpr={[1, 2]} gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: props.still }} aria-label={t("3D view of the design")}>
       <color attach="background" args={[stage]} />
       <Scene3D {...props} measuringNow={measuringNow} />
     </Canvas>
