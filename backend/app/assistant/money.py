@@ -55,7 +55,9 @@ _HOW_MANY_COVER = re.compile(
     r"\bhow many\b[^.?!]{0,60}\b(?:break[- ]?even|cover|pay for)\b", re.I
 )
 # "Compare charging parents 60 with charging the school 6000": ways to earn, not two incomes.
-_COMPARES = re.compile(r"\bcompar\w+\b|\bversus\b|\bvs\b|\binstead of\b|\bbetter\b", re.I)
+_COMPARES = re.compile(
+    r"\bcompar\w+\b|\bversus\b|\bvs\b|\binstead of\b|\bbetter\b", re.I
+)
 _EACH = re.compile(r"\b(?:each|every|per|an?|one|apiece|to make)\b", re.I)
 _PAID_AHEAD = re.compile(r"\b(?:advance|deposit|first|upfront|months?)\b", re.I)
 # "Rent went up from 18000 to 21000": the first figure no longer holds.
@@ -571,7 +573,9 @@ def check(book: ledger.Ledger, src: Sources) -> dict:
         flat = [e for e in incomes if e.per == "month" and e.count is None]
         each = [e for e in incomes if e.per == "sale" and e.count is None]
         if len(incomes) == 2 and flat and each:
-            own = [e.amount for e in book.entries if e.kind == "cost" and e.per == "sale"]
+            own = [
+                e.amount for e in book.entries if e.kind == "cost" and e.per == "sale"
+            ]
             result["flat_or_each"] = {
                 "flat": flat[0].amount,
                 "each": each[0].amount,
@@ -910,7 +914,9 @@ def answers_alone(record: dict, capabilities: list[str], text: str) -> bool:
     asked = (record.get("data") or {}).get("asked")
     decided = "flat_or_each" in (record.get("data") or {})
     return (
-        capabilities == ["finance"] and text.isascii() and (decided or asked != "advice")
+        capabilities == ["finance"]
+        and text.isascii()
+        and (decided or asked != "advice")
     )
 
 

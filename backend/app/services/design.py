@@ -244,7 +244,10 @@ def _propose_areas(db, startup_id, user, brief: Brief, sides, instruction: str) 
     """A room drawn from what the venue itself needs, with what was asked for and is missing."""
     about = f"{instruction} {db.get(Startup, startup_id).description}"
     scene, info = design_zones.generate(
-        design_zones.with_bike_stands(brief.areas, about), *sides, brief.venue, brief.min_aisle_m
+        design_zones.with_bike_stands(brief.areas, about),
+        *sides,
+        brief.venue,
+        brief.min_aisle_m,
     )
     current = current_scene(db, startup_id)
     kept = design_layouts.keep_edited(scene, current[0]) if current else []

@@ -57,9 +57,7 @@ def scene_lines(scene: Scene) -> list[Line]:
     return _sorted(found)
 
 
-def product_lines(
-    product: design_product.Product, purpose: str = ""
-) -> list[Line]:
+def product_lines(product: design_product.Product, purpose: str = "") -> list[Line]:
     found: dict[str, Line] = {}
     for part in product.parts:
         name = part.name.strip()

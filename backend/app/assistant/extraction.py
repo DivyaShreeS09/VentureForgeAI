@@ -47,7 +47,8 @@ _HAVE_WORDS = re.compile(rf"\b{_HELD}\b|available", re.I)
 _RUNNING_COSTS = re.compile(r"\b(?:costs?|expenses?|overheads?|bills?)\b", re.I)
 # "My cost per shop is 40 a month" is the cost of one customer, not of the whole month.
 _COST_OF_EACH = re.compile(
-    r"\bcosts?\b[^.]{0,20}\b(?:per|each|every|for one)\s+(?!month|year|week|day)[a-z]", re.I
+    r"\bcosts?\b[^.]{0,20}\b(?:per|each|every|for one)\s+(?!month|year|week|day)[a-z]",
+    re.I,
 )
 _RENT = re.compile(r"\b(?:rent|lease|kiraya|vaadagai|vadagai)", re.I)
 _WAGES = re.compile(

@@ -766,7 +766,9 @@ def arrange(scene: Scene) -> tuple[Scene, list[str]]:
         return gap <= 0.15
 
     def move(o: SceneObject, near: tuple[float, float], to_wall: bool) -> None:
-        rest = new.model_copy(update={"objects": [x for x in new.objects if x is not o]})
+        rest = new.model_copy(
+            update={"objects": [x for x in new.objects if x is not o]}
+        )
         known = errors(check(rest))
 
         def fits(x: float, z: float, rotation: float) -> bool:

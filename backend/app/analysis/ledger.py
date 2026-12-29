@@ -624,6 +624,8 @@ def render(r: dict) -> tuple[str, float | None]:
     elif needs:
         out.append(f"To go further I need: {', '.join(needs)}.")
     elif r["missing"]:  # the question is answered; these would only add to it
-        out.append(f"I can also work out more if you tell me: {', '.join(r['missing'])}.")
+        out.append(
+            f"I can also work out more if you tell me: {', '.join(r['missing'])}."
+        )
     out += r.get("notes") or []
     return "\n\n".join(out), headline
