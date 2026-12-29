@@ -486,3 +486,40 @@ def test_readiness_is_saved_versioned_and_counts_attached_files(
     share(client, sid, "viewer@example.com", "viewer")
     assert viewer.get(path).status_code == 200
     assert viewer.put(path, json=body).status_code == 403
+
+
+# ---- subject ------------------------------------------------------------------------------
+
+BENCH = "A covered bench. Its solar roof charges a battery, so people can charge a phone."
+MIXED = {
+    "meta": {"count": 4},
+    "results": [
+        work(1, "Smart charging of electric vehicles at public charging stations"),
+        work(2, "Bench blasting with coupling charge"),
+        work(3, "Charging infrastructure planning"),
+        work(4, "Solar powered table for charging cellphones"),
+    ],
+}
+
+
+def test_a_phone_charging_venture_is_not_shown_vehicle_charging(db_session, use_map):
+    seen = use_map(openalex=MIXED)
+    found = openalex.search(db_session, "solar charging bench", about=BENCH)
+    assert [p.title for p in found.publications] == [
+        "Solar powered table for charging cellphones",
+        "Charging infrastructure planning",
+    ]
+    assert "electric vehicles" in found.set_aside[0].reason and len(found.set_aside) == 2
+    assert found.publications[0].mentions == ["charging", "solar"]
+    # What the venture is stays here; only the search words are sent.
+    assert "phone" not in str(seen)
+
+
+def test_a_vehicle_charging_venture_or_question_keeps_them(db_session, use_map):
+    use_map(openalex=MIXED)
+    for query, about in (
+        ("charging stations", "Charging points for electric vehicles"),
+        ("electric vehicle charging", BENCH),
+    ):
+        found = openalex.search(db_session, query, about=about)
+        assert any("electric vehicles" in p.title for p in found.publications)

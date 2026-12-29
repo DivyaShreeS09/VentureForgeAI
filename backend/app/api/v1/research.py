@@ -11,7 +11,7 @@ from app.api.deps import Access, current_user, require_startup, source_failure
 from app.database.session import get_db
 from app.models.user import User
 from app.research import openalex, patents
-from app.services import documents, evidence, rate_limit
+from app.services import documents, evidence, guidance, rate_limit
 from app.services.source_cache import SourceError
 
 router = APIRouter(prefix="/startups/{startup_id}/research", tags=["research"])
@@ -26,10 +26,12 @@ def publications(
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
 ) -> dict:
-    require_startup(db, startup_id, user, Access.EDITOR)
+    startup = require_startup(db, startup_id, user, Access.EDITOR)
     rate_limit.enforce(db, "research", f"user:{user.id}")
+    about = guidance.venture_text(db, startup)
     try:
-        return openalex.search(db, q, from_year, limit).model_dump(mode="json")
+        found = openalex.search(db, q, from_year, limit, about)
+        return found.model_dump(mode="json")
     except SourceError as exc:
         raise source_failure(exc) from exc
 
@@ -42,10 +44,11 @@ def patent_documents(
     db: Session = Depends(get_db),
     user: User = Depends(current_user),
 ) -> dict:
-    require_startup(db, startup_id, user, Access.EDITOR)
+    startup = require_startup(db, startup_id, user, Access.EDITOR)
     rate_limit.enforce(db, "research", f"user:{user.id}")
+    about = guidance.venture_text(db, startup)
     try:
-        return patents.search(db, q, limit).model_dump(mode="json")
+        return patents.search(db, q, limit, about).model_dump(mode="json")
     except SourceError as exc:
         error = source_failure(exc)
         error.detail["search_elsewhere"] = patents.search_pages(q)

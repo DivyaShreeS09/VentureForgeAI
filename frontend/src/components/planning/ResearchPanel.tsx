@@ -6,7 +6,7 @@ import type { PublicationSearch } from "../../types/planning";
 import { Field, Notice, describeError, inputClass } from "./ui";
 import { PatentSearch } from "./PatentSearch";
 import { ReadinessPanel } from "./ReadinessPanel";
-import { KeepButton, KeptSources, useSources } from "./Sources";
+import { KeepButton, KeptSources, Mentions, SetAsideList, useSources } from "./Sources";
 import { useGuide } from "../../hooks/useGuide";
 
 /** One research tool, chosen in the workspace's section row. */
@@ -68,6 +68,7 @@ function Publications({ startupId, canWrite }: { startupId: string; canWrite: bo
                 <p className="text-forge-2 text-forge-text">{p.title}</p>
                 <p>{p.authors.slice(0, 3).join(", ")}{p.authors.length > 3 ? " et al." : ""} · {p.year ?? "n.d."} · {p.venue || t("venue not listed")}</p>
                 <p><strong>{p.kind}</strong> — {p.peer_review_note}</p>
+                <Mentions words={p.mentions} />
                 <p>
                   {t("Cited")} {p.cited_by} {t("times")}
                   {p.doi && <> · <a className="underline underline-offset-4 text-forge-text" href={p.doi} target="_blank" rel="noreferrer">DOI</a></>}
@@ -77,6 +78,7 @@ function Publications({ startupId, canWrite }: { startupId: string; canWrite: bo
               </li>
             ))}
           </ul>
+          <SetAsideList items={found.set_aside} />
           <p className="text-forge-1 text-forge-text-tertiary">{found.license_note} {found.limitations}</p>
         </div>
       )}
