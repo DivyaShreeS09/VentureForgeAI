@@ -17,6 +17,7 @@ from app.analysis import (
     execution,
     location_evidence,
 )
+from app.analysis import position as standpoint
 from app.analysis import readiness as levels
 from app.analysis.financial_model import rupees_text
 from app.assistant import extraction, memory
@@ -105,14 +106,25 @@ def _state(version: int, problems: int) -> str:
 def standing(db: Session, startup_id: uuid.UUID) -> str:
     """Where the saved records stand, as the Overview and this document show it, in a few
     lines for the assistant. Comparisons are made here, not left to the model."""
-    lines = [
+    lines = _told(position(db, db.get(Startup, startup_id)))
+    lines += [
         f"{'Not ready' if c['status'] == 'gap' else 'To watch'}, {c['area']}: "
         f"{c['found']}"
         for c in planning.venture_checkup(db, startup_id)
         if c["status"] in ("gap", "watch")
     ]
     finance = planning.finance_view(db, startup_id)
-    if steps := (finance.result.get("fit_to_budget") or {}).get("steps"):
+    fit = finance.result.get("fit_to_budget") or {}
+    if fit.get("reduce_first"):
+        lines.append(
+            "To close the opening shortfall, first price a smaller, used or rented version "
+            "of the largest set-up costs: "
+            + ", ".join(
+                f"{x['name']} {rupees_text(x['amount'])}" for x in fit["reduce_first"]
+            )
+            + ". Cutting reserves comes last."
+        )
+    if steps := fit.get("steps"):
         lines.append(
             "What closes the opening shortfall, in order (more sales or higher prices do "
             "not, as they come after opening): "
@@ -229,7 +241,33 @@ def _conflicts(db: Session, startup_id: uuid.UUID, finance: dict | None) -> list
     return found
 
 
+def _told(p: dict) -> list[str]:
+    """The position in lines for the assistant."""
+    step = p["next"]
+    lines = [
+        f"Direction: {p['direction']['title']}. Why: "
+        + " ".join(x["text"] for x in p["direction"]["reasons"]),
+        f"What would change it: {p['direction']['changes_if']}",
+        f"Demand: {p['demand']['title']}. {p['demand']['does_not_show']}",
+        f"Next: {step['title']}. {step['why']} Done when: {step['done_when']}",
+    ]
+    lines += [f"Another way: {a['text']} {a['detail']}" for a in p["alternatives"]]
+    lines += [f"Unresolved: {x['text']} {x['detail']}" for x in p["unresolved"]]
+    return lines
+
+
+def position(db: Session, startup: Startup) -> dict:
+    """Where the venture stands, as every workspace shows it."""
+    return gather(db, startup)["position"]
+
+
 def gather(db: Session, startup: Startup) -> dict:
+    records = _records(db, startup)
+    records["position"] = standpoint.read(records)
+    return records
+
+
+def _records(db: Session, startup: Startup) -> dict:
     sid = startup.id
     guide = guidance.guide(db, startup)
     needs = guidance.described(db, startup).get("needs") or {}
@@ -287,7 +325,8 @@ def gather(db: Session, startup: Startup) -> dict:
         )
         if ready
         else None,
-        "checks": planning.venture_checkup(db, sid),
+        "needs": needs,
+        "design_gaps": [],
         "conflicts": _conflicts(db, sid, finance),
         "needs_place": bool(needs.get("location")),
         "needs_buying": bool(needs.get("procurement")),

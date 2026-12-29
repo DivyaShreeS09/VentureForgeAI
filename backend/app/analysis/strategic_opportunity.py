@@ -456,7 +456,7 @@ _GROWTH_PATHS: dict[str, tuple[str, list[tuple[str, str, str, str | None]]]] = {
         [
             (
                 "Platform",
-                "As more {domain} sites adopt this, a platform serving many sites/organizations at once becomes viable, rather than one deployment per customer.",
+                "Once several customers use it, one shared platform can serve many organisations at once instead of a separate set-up for each.",
                 "No multi-sector deployment signal yet — this is a forward-looking possibility, not a confirmed trend.",
                 "sectors",
             ),
@@ -468,7 +468,7 @@ _GROWTH_PATHS: dict[str, tuple[str, list[tuple[str, str, str, str | None]]]] = {
             ),
             (
                 "Developer API",
-                "Once {capability} is proven, exposing it as an API lets other software integrate it directly rather than requiring a full standalone product.",
+                "Once the main features are proven, opening them to other software (an API) lets partners build them into products they already sell.",
                 "Builds on {capability}, already part of this venture's capability set.",
                 None,
             ),

@@ -104,7 +104,12 @@ def _building(r: dict) -> dict:
             _block(
                 "Designs",
                 [
-                    say(d["text"], "calculation", d["detail"], f"design&studio={d['studio']}")
+                    say(
+                        d["text"],
+                        "calculation",
+                        d["detail"],
+                        f"design&studio={d['studio']}",
+                    )
                     for d in r["designs"]
                 ],
                 "",
@@ -133,12 +138,20 @@ def _worth(r: dict) -> dict:
     money = []
     finance = r["finance"]
     if finance and not finance["missing_inputs"]:
-        unit = finance["unit_economics"]
+        unit, words = finance["unit_economics"], finance["words"]
+        fee = (
+            f" − {rupees_text(unit['fee_per_unit'])} payment and other fees "
+            f"({unit['fee_share'] * 100:g}% of the price)"
+            if unit["fee_share"]
+            else ""
+        )
         money.append(
             say(
-                f"Each sale leaves {rupees_text(unit['contribution_per_unit'])} after its "
-                f"own costs ({unit['contribution_margin']:.0%} of the price).",
+                f"{words['each']} {rupees_text(unit['contribution_per_unit'])} "
+                f"({unit['contribution_margin']:.0%} of the price).",
                 "calculation",
+                f"{rupees_text(unit['price_per_unit'])} price − "
+                f"{rupees_text(unit['variable_cost_per_unit'])} own cost{fee}.",
             )
         )
         even, planned = (
@@ -148,7 +161,7 @@ def _worth(r: dict) -> dict:
         if even and planned:
             money.append(
                 say(
-                    f"You plan {planned:,.0f} sales a month; {even:,} cover the costs.",
+                    f"You plan {planned:,.0f} {words['volume']}; {even:,} cover the costs.",
                     "calculation",
                     "The planned number is yours and still has to be tested.",
                 )
@@ -187,7 +200,11 @@ def _worth(r: dict) -> dict:
             _block(
                 "Ways to improve it",
                 [
-                    say(x["idea"], "suggestion", f"{x['why']} Check: {x['test']}")
+                    say(
+                        x["idea"],
+                        "suggestion",
+                        f"{x['why'].rstrip('. ')}. Check: {x['test']}",
+                    )
                     for x in r["ideas"]["improvements"]
                 ],
                 "",
@@ -251,23 +268,30 @@ def _map_block(searches: list[dict]) -> list[dict]:
 def _support(r: dict) -> dict:
     tested = [
         say(
-            f"Tested: {e.hypothesis}",
+            f"{e.hypothesis}",
             "user",
-            f"Result: {e.result}" + (f" Decision: {e.decision}." if e.decision else ""),
+            f"Result: {e.result}"
+            + (f" You judged that this {_LEARNED[e.learned]}." if e.learned else "")
+            + (f" Decision: {e.decision}." if e.decision else ""),
         )
         for e in r["plan"].experiments
         if e.status == "finished" and e.result.strip()
     ]
-    tested += [
-        say(f"Done: {t.title}", "user", t.evidence)
+    told = {e.from_task for e in r["plan"].experiments if e.result.strip()}
+    worked = [
+        say(t.title, "user", t.evidence)
         for t in r["plan"].tasks
-        if t.status == "done" and t.evidence.strip()
+        if t.status == "done" and t.id not in told
     ]
     files = [
         say(
             f["description"] or f["filename"],
             "user",
-            " · ".join(x for x in (f["filename"], f["source"]) if x),
+            " · ".join(
+                x
+                for x in (f["filename"] if f["description"] else "", f["source"])
+                if x and x != f["description"]
+            ),
             "evidence",
         )
         for f in r["files"]
@@ -308,8 +332,11 @@ def _support(r: dict) -> dict:
             _block(
                 "What you have tested",
                 tested,
-                "Nothing is tested yet. Finish a task or experiment and record its result.",
+                "No result is recorded yet. Finish a test and write down what it showed.",
                 "launch",
+            ),
+            _block(
+                "Work done, result not recorded", worked, "", "launch", optional=True
             ),
             _block(
                 "Around your location",
@@ -334,6 +361,12 @@ def _support(r: dict) -> dict:
         ],
     )
 
+
+_LEARNED = {
+    "supports": "supports the idea",
+    "mixed": "does not settle it",
+    "against": "goes against the idea",
+}
 
 _SETBACKS = {
     ("price", -0.1): "the price has to be 10% lower",
@@ -376,14 +409,13 @@ def _uncertain(r: dict) -> dict:
         for a in r["answers"]
         if a["standing"] == "assumption"
     ]
-    untested += [
-        say(text, "suggestion") for text in r["assessment"].get("what_to_check") or []
-    ]
-    known = {
-        x.description.casefold()
-        for x in r["plan"].risks
-        if x.status in ("open", "mitigating", "accepted")
-    }
+    # The first is written about this venture; the rest are the same for every venture of
+    # its kind, and the position below reads the records instead.
+    if r["assessment"].get("venture_reasoning_source") == "llm":
+        untested += [
+            say(text, "suggestion")
+            for text in (r["assessment"].get("what_to_check") or [])[:1]
+        ]
     risks = [
         say(
             x["description"],
@@ -392,11 +424,6 @@ def _uncertain(r: dict) -> dict:
             + (f" Plan: {x['mitigation']}" if x["mitigation"] else ""),
         )
         for x in execution.risk_order(r["plan"])
-    ]
-    risks += [
-        say(x["risk"], "suggestion", x["what_you_can_do_now"], "launch")
-        for x in r["assessment"].get("risks") or []
-        if x["risk"].casefold() not in known
     ]
     return _section(
         "uncertain",
@@ -412,9 +439,9 @@ def _uncertain(r: dict) -> dict:
             _block(
                 "Needs attention",
                 [
-                    say(c["found"], "calculation", c["next"], c["tab"])
-                    for c in r["checks"]
-                    if c["status"] in ("gap", "watch")
+                    say(x["text"], "calculation", x["detail"], x["tab"])
+                    for x in r["position"]["unresolved"]
+                    if x["key"] not in ("conflict", "risk")
                 ],
                 "",
                 "",
@@ -464,13 +491,22 @@ def _other_ways(bought: dict | None) -> list[dict]:
 
 def _fit(finance: dict | None) -> list[dict]:
     fit = (finance or {}).get("fit_to_budget")
-    if not fit or not fit["steps"]:
+    if not fit or not fit["short_by"]:
         return []
     found = [
         say(
+            f"Make “{x['name']}” ({rupees_text(x['amount'])}) smaller, used or rented.",
+            "suggestion",
+            "One of the largest set-up costs. Get a price first; no saving is assumed.",
+            "procurement" if x["from_procurement"] else "finance",
+        )
+        for x in fit["reduce_first"]
+    ]
+    found += [
+        say(
             f"{x['action']}: saves {rupees_text(x['saves'])}.",
             "calculation",
-            "This leaves less room for a bad month."
+            "Last resort: this leaves less room for a bad month."
             if x["reduces_safety_margin"]
             else "",
             "finance",
@@ -497,10 +533,15 @@ def _takes(r: dict) -> dict:
         c = finance["capital"]
         money.append(
             say(
-                f"{rupees_text(c['total'])} is needed: {rupees_text(c['one_time_costs'])} to "
+                f"{rupees_text(c['total'])} is needed"
+                + (" so far" if c["provisional"] else "")
+                + f": {rupees_text(c['one_time_costs'])} to "
                 f"set up, {rupees_text(c['working_capital'])} working capital and "
                 f"{rupees_text(c['emergency_reserve'])} kept in reserve.",
                 "calculation",
+                "Provisional: some costs are not entered, so the real amount is higher."
+                if c["provisional"]
+                else "",
             )
         )
         gap = c["surplus_or_shortfall"]
@@ -588,7 +629,16 @@ def _takes(r: dict) -> dict:
 
 def _next(r: dict) -> dict:
     plan, summary = r["plan"], r["summary"]
+    now = r["position"]["next"]
     steps = [
+        say(
+            now["title"],
+            "calculation",
+            f"{now['why']} Done when: {now['done_when']}",
+            now["tab"],
+        )
+    ]
+    steps += [
         say(
             t["title"],
             "user",
@@ -596,10 +646,7 @@ def _next(r: dict) -> dict:
             "launch",
         )
         for t in summary["this_week"][:5]
-    ]
-    first = [
-        say(x["action"], "suggestion", x.get("why") or "")
-        for x in r["assessment"].get("do_this_first") or []
+        if t["title"] not in now["title"]
     ]
     held = [
         say(x["title"], "user", x["reason"].capitalize() + ".", "launch")
@@ -617,7 +664,11 @@ def _next(r: dict) -> dict:
             _block(
                 "What to learn",
                 [
-                    say(x["topic"], "suggestion", f"{x['why']} How: {x['how']}")
+                    say(
+                        x["topic"],
+                        "suggestion",
+                        f"{x['why'].rstrip('. ')}. How: {x['how']}",
+                    )
                     for x in r["ideas"]["to_learn"]
                 ],
                 "",
@@ -625,7 +676,13 @@ def _next(r: dict) -> dict:
                 optional=True,
             ),
             _block("Held up", held, "", "launch", optional=True),
-            _block("Worth considering", first, "", "", optional=True),
+            _block(
+                "Other ways to go about it",
+                r["position"]["alternatives"],
+                "",
+                "",
+                optional=True,
+            ),
             _block("Decisions made", decided, "", "launch", optional=True),
         ],
     )
@@ -659,38 +716,68 @@ def _roadmap(plan) -> list[dict]:
     return stages
 
 
-# Each slide: title, the founder's own pitch section, and where else its lines come from.
+# Each slide: title, the founder's own pitch section, and the blocks its other lines come from.
 _SLIDES = (
-    ("The problem", "problem", ()),
-    ("The solution", "solution", ("The idea", "Designs")),
+    ("The problem", "problem", ("What customers liked",)),
+    ("The solution", "solution", ("Designs",)),
     ("Who it is for", "target_market", ("Who it is for",)),
     ("Why choose it", "differentiation", ("Possible advantages",)),
     ("How it makes money", "business_model", ("What a sale leaves",)),
-    ("What we have tested", "evidence", ("What you have tested", "What customers liked")),
+    ("What the evidence shows", "evidence", ()),
     ("Progress so far", "progress", ("Decisions made",)),
-    ("Risks", "", ("Risks",)),
+    ("Risks and what we do about them", "", ()),
+    ("What it costs", "financial_assumptions", ("Money",)),
+    ("What happens next", "", ()),
     ("Team", "team", ()),
-    ("What we are asking for", "funding_ask", ("Money",)),
 )
 
 
-def _deck(sections: list[dict], pitch: dict[str, str]) -> list[dict]:
+def _deck(sections: list[dict], r: dict) -> list[dict]:
     """Slides made from the document's own statements, so the two cannot disagree. What
     the founder wrote in the Launch plan's pitch leads its slide."""
     blocks = {b["title"]: b["statements"] for s in sections for b in s["blocks"]}
+    where, plan = r["position"], r["plan"]
+    demand = where["demand"]
+    own = {
+        "What the evidence shows": [
+            say(demand["title"] + ".", "calculation"),
+            *demand["found"][:2],
+            say(demand["does_not_show"], "calculation"),
+        ],
+        "Risks and what we do about them": [
+            say(
+                x["description"],
+                "user",
+                x["mitigation"] or "No plan for this is recorded yet.",
+            )
+            for x in execution.risk_order(plan)[:4]
+        ],
+        "What happens next": [
+            say(
+                where["next"]["title"],
+                "calculation",
+                f"Done when: {where['next']['done_when']}",
+            )
+        ],
+    }
     slides = []
     for title, key, sources in _SLIDES:
-        written = (pitch.get(key) or "").strip()
+        written = (plan.pitch.get(key) or "").strip()
         lines = [say(written, "user")] if written else []
-        lines += [x for name in sources for x in blocks.get(name, [])[:3]]
-        if title == "The solution" and len(lines) > 1:
-            # The title slide already carries the idea's description.
-            lines = [x for x in lines if x not in blocks.get("The idea", [])]
-        if title == "Risks":
-            lines = [x for x in blocks.get("Risks", []) if x["basis"] == "user"][:4]
+        lines += own.get(title, [])
+        lines += [x for name in sources for x in blocks.get(name, [])[:2]]
         said = {x["text"].strip().lower(): x for x in reversed(lines)}
         lines = [x for x in lines if said[x["text"].strip().lower()] is x]
         slides.append({"title": title, "lines": lines, "written": bool(written)})
+    # The money needed is not a request. Only the founder can say they are asking for some.
+    if ask := (plan.pitch.get("funding_ask") or "").strip():
+        slides.append(
+            {
+                "title": "What we are asking for",
+                "lines": [say(ask, "user")],
+                "written": True,
+            }
+        )
     return slides
 
 
@@ -704,6 +791,7 @@ def assemble(records: dict) -> dict:
         figures = {
             **finance["capital"],
             "break_even_units": even.get("units_per_month"),
+            "volume": finance["words"]["volume"],
         }
     sections = [
         _building(records),
@@ -725,7 +813,9 @@ def assemble(records: dict) -> dict:
         "milestones": records["summary"]["milestones"],
         "sections": sections,
         "roadmap": _roadmap(plan),
-        "deck": _deck(sections, plan.pitch),
+        "deck": _deck(sections, records),
+        "position": records["position"],
+        "studios": [d["studio"] for d in records["designs"]],
     }
 
 

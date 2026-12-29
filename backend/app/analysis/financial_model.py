@@ -33,9 +33,14 @@ class CostLine(BaseModel):
     essential: bool = True
     # "quote" is a supplier's figure the person entered; "estimate" is their own guess.
     source: CostSource = "user_entered"
+    from_procurement: bool = False
 
 
 class FinanceInputs(BaseModel):
+    # What one unit is: something sold once, a customer paying every month, or a job done.
+    revenue_model: Literal["sale", "subscription", "service"] = "sale"
+    # What is counted, in the plural: "benches", "clinics". Blank uses a general word.
+    sold_as: str = Field(default="", max_length=40)
     one_time_costs: list[CostLine] = Field(default_factory=list, max_length=100)
     monthly_fixed_costs: list[CostLine] = Field(default_factory=list, max_length=100)
     price_per_unit: float | None = Field(default=None, gt=0, le=MAX_AMOUNT)
@@ -62,6 +67,27 @@ class FinanceInputs(BaseModel):
         if self.price_per_unit is not None and self.other_variable_share >= 1:
             raise ValueError("other_variable_share must be below 100%")
         return self
+
+
+_VOLUME = {
+    "sale": ("sales", "{} a month", "Each sale leaves"),
+    "subscription": (
+        "customers",
+        "paying {}",
+        "Each paying customer leaves, every month,",
+    ),
+    "service": ("jobs", "{} a month", "Each job leaves"),
+}
+
+
+def volume_words(inputs: FinanceInputs) -> dict:
+    """How to speak of the numbers sold: a subscription counts who is paying, not sales."""
+    usual, volume, each = _VOLUME[inputs.revenue_model]
+    return {
+        "model": inputs.revenue_model,
+        "volume": volume.format(inputs.sold_as.strip() or usual),
+        "each": each,
+    }
 
 
 def rupees(amount: float) -> int:
@@ -212,6 +238,8 @@ def capital_needed(inputs: FinanceInputs) -> dict:
     return {
         **parts,
         "total": total,
+        # Without set-up costs the total is only part of what is needed.
+        "provisional": not inputs.one_time_costs or not inputs.monthly_fixed_costs,
         # None: funding not yet confirmed, so there is no gap or surplus to state.
         "available": available,
         # Positive: money left over; negative: how much more is needed.
@@ -290,9 +318,11 @@ def sensitivity(inputs: FinanceInputs) -> list[dict]:
 def fit_to_budget(inputs: FinanceInputs, budget: float) -> dict:
     """Ways to bring the capital needed down to `budget`, cheapest sacrifice first.
 
-    Step 1 drops optional one-time items, largest first. Step 2 shortens the working-capital
-    and reserve cushions, which saves money but makes a bad month riskier; those steps are
-    marked so the person can refuse them."""
+    `reduce_first` names the largest set-up costs, where a smaller scope, a rented or a used
+    option should be priced before any cushion is spent. Step 1 drops optional one-time
+    items, largest first. Step 2 shortens the working-capital and reserve cushions, which
+    saves money but makes a bad month riskier; those steps are marked so the person can
+    refuse them."""
     steps: list[dict] = []
     working = inputs
     needed = capital_needed(working)["total"]
@@ -336,9 +366,26 @@ def fit_to_budget(inputs: FinanceInputs, budget: float) -> dict:
         )
         needed = new_needed
         fits = needed <= budget
+    before = capital_needed(inputs)["total"]
     return {
         "budget": rupees(budget),
-        "needed_before": capital_needed(inputs)["total"],
+        "needed_before": before,
+        "short_by": max(0, before - rupees(budget)),
+        # Where a smaller or cheaper version helps most. No saving is assumed.
+        "reduce_first": [
+            {
+                "name": l.name,
+                "amount": rupees(l.amount),
+                "from_procurement": l.from_procurement,
+            }
+            # A deposit is fixed by whoever asks for it, so it cannot be made smaller.
+            for l in sorted(
+                (l for l in inputs.one_time_costs if "deposit" not in l.name.lower()),
+                key=lambda l: -l.amount,
+            )[:3]
+        ]
+        if before > budget
+        else [],
         "steps": steps,
         "needed_after": needed,
         "fits": fits,
@@ -397,6 +444,12 @@ def plan(inputs: FinanceInputs) -> dict:
             "note": "Planning ranges from the figures entered, not forecasts or guarantees.",
         },
         "cost_sources": _sources(inputs),
+        "cost_lines": {
+            "one_time": [l.model_dump() for l in inputs.one_time_costs],
+            "monthly": [l.model_dump() for l in inputs.monthly_fixed_costs],
+        },
+        "words": volume_words(inputs),
+        "planned_units": inputs.units_per_month,
     }
     fixed = _total(inputs.monthly_fixed_costs)
     if inputs.price_per_unit is not None:
@@ -406,15 +459,25 @@ def plan(inputs: FinanceInputs) -> dict:
             inputs.variable_cost_per_unit,
             inputs.other_variable_share,
         )
+        left = contribution_per_unit(
+            inputs.price_per_unit,
+            inputs.variable_cost_per_unit,
+            inputs.other_variable_share,
+        )
         result["unit_economics"] = {
             "price_per_unit": inputs.price_per_unit,
+            "variable_cost_per_unit": inputs.variable_cost_per_unit,
+            "fee_share": inputs.other_variable_share,
+            "fee_per_unit": round(
+                inputs.price_per_unit * inputs.other_variable_share, 2
+            ),
             "gross_margin": round(
                 (inputs.price_per_unit - inputs.variable_cost_per_unit)
                 / inputs.price_per_unit,
                 4,
             ),
-            "contribution_per_unit": be.get("contribution_per_unit"),
-            "contribution_margin": be.get("contribution_margin"),
+            "contribution_per_unit": round(left, 2),
+            "contribution_margin": round(left / inputs.price_per_unit, 4),
         }
         result["break_even"] = be
         if inputs.units_per_month is not None:
@@ -428,7 +491,7 @@ def plan(inputs: FinanceInputs) -> dict:
             }
             result["sensitivity"] = sensitivity(inputs)
             result["steady_month"] = steady_month(inputs)
-    if inputs.opening_cash > 0:
+    if result["capital"]["available"] is not None:
         result["fit_to_budget"] = fit_to_budget(inputs, inputs.opening_cash)
     return result
 
@@ -463,6 +526,18 @@ def summarize(result: dict) -> str:
                 else f"{rupees_text(-gap)} short."
             )
         )
+    if unit := result.get("unit_economics"):
+        fee = (
+            f", less {unit['fee_share'] * 100:g}% payment and other fees "
+            f"({rupees_text(unit['fee_per_unit'])})"
+            if unit["fee_share"]
+            else ""
+        )
+        parts.append(
+            f"{result['words']['each']} {rupees_text(unit['contribution_per_unit'])}: "
+            f"price {rupees_text(unit['price_per_unit'])}, less its own cost "
+            f"{rupees_text(unit['variable_cost_per_unit'])}{fee}."
+        )
     if month := result.get("steady_month"):
         parts.append(
             f"A settled month: {rupees_text(month['revenue'])} in, "
@@ -472,7 +547,7 @@ def summarize(result: dict) -> str:
     be = result.get("break_even")
     if be and be["available"]:
         parts.append(
-            f"Break-even: {be['units_per_month']:,} sales a month (about "
+            f"Break-even: {be['units_per_month']:,} {result['words']['volume']} (about "
             f"{rupees_text(be['revenue_per_month'])} revenue)."
         )
     elif be:
@@ -485,7 +560,11 @@ def summarize(result: dict) -> str:
             out = f["cash_runs_out_in_month"]
             parts.append(
                 f"{name.capitalize()}: cash after {horizon} months {rupees_text(f['cash_at_end_of_horizon'])}"
-                + (f", runs out in month {out}" if out and cap["available"] is not None else "")
+                + (
+                    f", runs out in month {out}"
+                    if out and cap["available"] is not None
+                    else ""
+                )
                 + "."
             )
     if result["missing_inputs"]:

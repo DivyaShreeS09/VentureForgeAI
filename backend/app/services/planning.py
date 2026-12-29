@@ -238,7 +238,7 @@ def apply_documents(
     if be and be["available"]:
         money["break_even"] = {
             "available": True,
-            "text": f"Break-even: {be['units_per_month']:,} sales a month (about "
+            "text": f"Break-even: {be['units_per_month']:,} {result['words']['volume']} (about "
             f"{rupees_text(be['revenue_per_month'])} revenue), from your price and costs.",
         }
     else:
@@ -277,7 +277,9 @@ def apply_documents(
     return plan
 
 
-def venture_checkup(db: Session, startup_id: uuid.UUID) -> list[dict]:
+def venture_checkup(
+    db: Session, startup_id: uuid.UUID, demand: dict | None = None
+) -> list[dict]:
     """Rule-based findings over this venture's saved records; never a score or a prediction."""
     view = finance_view(db, startup_id)
     saved_execution = documents.current(db, startup_id, "execution")
@@ -306,4 +308,5 @@ def venture_checkup(db: Session, startup_id: uuid.UUID) -> list[dict]:
         saved,
         needs=guidance.described(db, startup).get("needs"),
         budget=answers.budget if answers else None,
+        demand=demand,
     )

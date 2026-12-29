@@ -40,9 +40,11 @@ def venture_checkup(
     user: User = Depends(current_user),
 ) -> dict:
     """Rule-based checks over this venture's saved records; never a score or a prediction."""
-    require_startup(db, startup_id, user, Access.VIEWER)
+    startup = require_startup(db, startup_id, user, Access.VIEWER)
+    where = blueprint.position(db, startup)
     return {
-        "checks": planning.venture_checkup(db, startup_id)
+        "position": where,
+        "checks": planning.venture_checkup(db, startup_id, where["demand"])
         + blueprint.conflict_checks(db, startup_id),
         "note": "These rules read your own saved records. They are not a prediction of success.",
     }

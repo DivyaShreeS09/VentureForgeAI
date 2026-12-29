@@ -83,6 +83,10 @@ class Experiment(BaseModel):
     status: Literal["planned", "running", "finished", "abandoned"] = "planned"
     result: Long = ""
     decision: Literal["", "adopt", "change", "drop"] = ""
+    # What question it answers and which way the result points, as the person judged it.
+    tests: Literal["", "problem", "interest", "payment", "use", "delivery"] = ""
+    learned: Literal["", "supports", "mixed", "against"] = ""
+    from_task: str | None = Field(default=None, max_length=40)
 
 
 class Decision(BaseModel):

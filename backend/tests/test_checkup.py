@@ -43,7 +43,8 @@ def test_finance_rules_report_the_figures_they_read():
     assert checks["Funding"]["status"] == "gap" and "₹500" in checks["Funding"]["found"]
     assert checks["Break-even"]["status"] == "gap"
     assert checks["Cash in the cautious case"]["found"].endswith("month 2.")
-    assert checks["Evidence"]["status"] == "ok"
+    # A file is a record that somebody attached something, not a finding.
+    assert checks["Evidence"]["status"] == "recorded"
 
 
 def test_enough_volume_and_cash_pass_and_a_thin_margin_is_watched():
@@ -58,7 +59,7 @@ def test_enough_volume_and_cash_pass_and_a_thin_margin_is_watched():
     )
     assert ok["Break-even"]["status"] == "ok"
     assert ok["Margin per sale"]["status"] == "watch"
-    assert ok["Design"]["status"] == "ok"
+    assert ok["Design"]["status"] == "recorded"
     assert ok["Evidence"]["status"] == "gap"
     assert (
         by_area(checkup.run({"units_per_month": 110}, result(), Execution(), 0, set()))[

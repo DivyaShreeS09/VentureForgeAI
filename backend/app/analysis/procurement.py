@@ -189,6 +189,7 @@ def finance_lines(result: dict) -> tuple[list[CostLine], list[CostLine]]:
                     amount=c["upfront"],
                     essential=row["essential"],
                     source=c["source"],
+                    from_procurement=True,
                 )
             )
         if c["monthly"]:
@@ -198,6 +199,7 @@ def finance_lines(result: dict) -> tuple[list[CostLine], list[CostLine]]:
                     amount=c["monthly"],
                     essential=row["essential"],
                     source=c["source"],
+                    from_procurement=True,
                 )
             )
     return one_time, monthly
