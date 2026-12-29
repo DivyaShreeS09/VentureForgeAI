@@ -49,7 +49,7 @@ function Prose({ block }: { block: BlueprintBlock }) {
         {block.statements.map((s, i) => (
           <li key={i}>
             <span>{t(s.text)}</span>{!same && <span className="ml-2"><BasisTag basis={s.basis} /></span>}
-            {s.detail && <span className="block text-[9pt] text-forge-text-secondary">{t(s.detail)}</span>}
+            {s.detail && s.detail !== block.statements[i + 1]?.detail && <span className="block text-[9pt] text-forge-text-secondary">{t(s.detail)}</span>}
             {/^https?:/.test(s.link) && <span className="block break-all text-[8pt] text-forge-text-secondary">{s.link}</span>}
           </li>
         ))}
@@ -69,6 +69,7 @@ export function BlueprintPaper({ startupId, doc, introduction, current, on }: { 
   const { finance } = records;
   const p = doc.position;
   const pictured = Boolean(records.scene || records.software || records.product);
+  const drawings = [records.scene, records.software, records.product].filter(Boolean).length;
   const flow = finance?.cash_flow;
   const status: Record<string, string> = { todo: "To do", doing: "Doing", blocked: "Blocked", done: "Done" };
   const designs = doc.sections.flatMap((s) => s.blocks).find((b) => b.title === "Designs")?.statements ?? [];
@@ -108,18 +109,18 @@ export function BlueprintPaper({ startupId, doc, introduction, current, on }: { 
         <Part title={t("The design")} fresh>
           {designs.map((d) => <p key={d.text} className="mb-1">{t(d.text)} <span className="text-forge-text-secondary">{t(d.detail)}</span></p>)}
           {[{ scene: records.scene }, { software: records.software }, { product: records.product }].map((one, i) => Object.values(one)[0] && (
-            <div key={i} className="mt-3 h-[150mm] break-inside-avoid [&>figure]:h-full"><DesignPicture records={one} still={still} /></div>
+            <div key={i} className={`${drawings > 1 ? "h-[150mm]" : "h-[92mm]"} mt-3 break-inside-avoid [&>figure]:h-full`}><DesignPicture records={one} still={still} /></div>
           ))}
           <p className="mt-2 text-[9pt] text-forge-text-secondary">{t("A concept drawing. It has not been checked by an engineer, architect or safety officer.")}</p>
         </Part>
       )}
       {finance && (
-        <Part title={t("The money")} fresh>
+        <Part title={t("The money")} fresh={drawings !== 1}>
           <div className="mb-5 grid grid-cols-2 gap-8">
             <div className="break-inside-avoid"><Head>{t("What the capital is for")}</Head><Workings result={finance} /></div>
             <div>
               {finance.unit_economics && <div className="break-inside-avoid"><Head>{t(finance.words?.model === "subscription" ? "What one customer pays for, each month" : "What one sale is made of")}</Head><UnitBreakdown result={finance} /></div>}
-              {flow && <div className="mt-5 break-inside-avoid"><Head>{t("Cash at the end of each month")}</Head><CashChart series={Object.fromEntries(Object.entries(flow).map(([k, v]) => [k, v.months.map((m) => m.cash_at_end)]))} /></div>}
+              {flow && <div className="mt-5 break-inside-avoid"><Head>{t("Cash at the end of each month")}</Head><CashChart large series={Object.fromEntries(Object.entries(flow).map(([k, v]) => [k, v.months.map((m) => m.cash_at_end)]))} /></div>}
             </div>
           </div>
           {finance.cost_lines && <><Costs title={t("Set-up costs")} lines={finance.cost_lines.one_time} total={finance.capital.one_time_costs} /><Costs title={t("Costs every month")} lines={finance.cost_lines.monthly} total={finance.capital.monthly_fixed_costs ?? 0} /></>}

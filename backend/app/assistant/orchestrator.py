@@ -714,7 +714,7 @@ _ADVISE = (
     "would still test first, what it would let them bring forward, and what it would not "
     "change; do not answer that you cannot say. To find out whether people will pay, propose asking for money, "
     "a deposit or a signed order: whom, how many, and which result means yes and which "
-    "means no. Views, enquiries, polls and praise do not show that anyone will pay. Say "
+    "means no; name no rupee amount the user or the records did not give. Views, enquiries, polls and praise do not show that anyone will pay. Say "
     "which parts are your guesses. Do not mention whether an analysis has been run."
 )
 

@@ -5,7 +5,6 @@ import { inr } from "./ui";
 const COLOURS: Record<string, string> = { conservative: "var(--chart-1)", expected: "var(--chart-2)", optimistic: "var(--chart-3)" };
 const W = 760;
 const H = 300;
-const PAD = { left: 72, right: 20, top: 16, bottom: 30 };
 
 /** Round axis values (1, 2 or 5 times a power of ten) that span the data and include zero. */
 export function axisTicks(low: number, high: number): number[] {
@@ -19,7 +18,10 @@ export function axisTicks(low: number, high: number): number[] {
 
 /** Month-end cash for each planning scenario, with the zero line marked. Pointing at a month
  * reads out its three figures; the table under the chart holds every exact value. */
-export function CashChart({ series }: { series: Record<string, number[]> }) {
+export function CashChart({ series, large }: { series: Record<string, number[]>; large?: boolean }) {
+  // On paper the chart is half as wide, so its labels are drawn twice as big.
+  const PAD = { left: large ? 132 : 72, right: 20, top: 16, bottom: large ? 40 : 30 };
+  const size = large ? 22 : 12;
   const { t } = useLanguage();
   const [month, setMonth] = useState<number | null>(null);
   const names = Object.keys(series);
@@ -54,11 +56,11 @@ export function CashChart({ series }: { series: Record<string, number[]> }) {
         {ticks.map((v) => (
           <g key={v}>
             <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} stroke="var(--chart-axis)" strokeOpacity={v === 0 ? 0.8 : 0.18} />
-            <text x={PAD.left - 10} y={y(v) + 4} textAnchor="end" fontSize="12" fill="var(--chart-axis)">{inr(v)}</text>
+            <text x={PAD.left - 10} y={y(v) + 4} textAnchor="end" fontSize={size} fill="var(--chart-axis)">{inr(v)}</text>
           </g>
         ))}
         {Array.from({ length: months }, (_, i) => i).filter((i) => i % every === 0).map((i) => (
-          <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize="12" fill="var(--chart-axis)">{i + 1}</text>
+          <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize={size} fill="var(--chart-axis)">{i + 1}</text>
         ))}
         {month !== null && <line x1={x(month)} x2={x(month)} y1={PAD.top} y2={H - PAD.bottom} stroke="var(--chart-axis)" strokeOpacity="0.6" />}
         {names.map((name) => (

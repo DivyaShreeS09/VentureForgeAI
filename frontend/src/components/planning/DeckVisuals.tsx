@@ -108,7 +108,7 @@ function Bars({ title, rows, of, plain }: { title: string; of?: number; plain?: 
   const max = of ?? Math.max(1, ...rows.map((r) => r.value));
   return (
     <figure aria-label={title}>
-      <figcaption className="text-forge-2 font-semibold text-forge-text">{title}</figcaption>
+      <figcaption className="text-forge-2 font-semibold text-forge-text first-letter:uppercase">{title}</figcaption>
       {rows.map((r, i) => (
         <div key={r.label} className="mt-2 grid grid-cols-[9.5rem_1fr_auto] items-center gap-2 text-forge-1 text-forge-text-secondary">
           <span>{r.label}</span>

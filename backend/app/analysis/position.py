@@ -63,7 +63,7 @@ def _demand(plan: Execution, needed: int | None, words: dict) -> dict:
         _s(
             f"“{f.text}”",
             "user",
-            " · ".join(x for x in (f.source, f.on) if x),
+            " · ".join(x for x in (f.source, day(f.on)) if x),
             "launch",
         )
         for f in plan.feedback[-3:]
@@ -190,6 +190,10 @@ def _estimated(finance: dict | None) -> tuple[int, int, dict | None]:
         sum(x["amount"] for x in lines),
         max(guesses, key=lambda x: x["amount"], default=None),
     )
+
+
+def day(value: str) -> str:
+    return f"{date.fromisoformat(value[:10]):%d %b %Y}".lstrip("0") if value else ""
 
 
 # ---- what follows --------------------------------------------------------------------------

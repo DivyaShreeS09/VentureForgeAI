@@ -52,12 +52,14 @@ export function PitchDeck({ startupId, doc, introduction, onBack, onWrite }: { s
   const said = (title: string) => (doc.deck ?? []).find((s) => s.title === title && s.lines.length);
   const roomStill = records.scene && still;
   const who = said("The problem") && said("Who it is for");
+  const around = (doc.sections ?? []).flatMap((s) => s.blocks).find((b) => b.title === "Around your location" && b.statements.length)?.statements;
   const visual = (title: string) => {
     if (title === "The solution") return (records.scene || records.software || records.product) && <DesignPicture records={records} still={still} />;
     if (title === "How it makes money") return records.finance?.steady_month && <MoneyMade finance={records.finance} planned={records.planned} />;
     if (title === "What it costs") return doc.figures && <MoneyNeeded figures={doc.figures} finance={records.finance} />;
     if (title === "What the evidence shows") return doc.position && <EvidenceSoFar position={doc.position}><Progress doc={doc} /></EvidenceSoFar>;
     if (title === "The problem") return who && <div className="self-center rounded-forge-lg bg-forge-text/[.04] p-6"><p className="mb-3 text-forge-2 font-semibold text-forge-accent">{t("Who it is for")}</p><Lines lines={who.lines.slice(0, 3)} alone={false} /></div>;
+    if (title === "Why choose it") return around && <div className="self-center rounded-forge-lg bg-forge-text/[.04] p-6"><p className="mb-3 text-forge-2 font-semibold text-forge-accent">{t("Around your location")}</p><Lines lines={around.slice(0, 2)} alone={false} /></div>;
     if (title === "What happens next") return doc.milestones.length > 0 && <NextMilestones doc={doc} />;
     return null;
   };
