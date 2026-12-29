@@ -429,7 +429,7 @@ function Scene3D({ scene, selectedId, problems, mode, measuring, measuringNow, r
       {mode !== "top" ? (
         <PerspectiveCamera
           makeDefault
-          position={mode === "walk" ? [W / 2, 1.6, D - 0.5] : mode === "front" ? [W / 2, 1.7, D / 2 + back * 0.95] : [W / 2 + back * 0.4, back * 0.78, D / 2 + back * 0.78]}
+          position={mode === "walk" ? [W / 2, 1.6, D - 0.5] : mode === "front" ? [W / 2, 1.7, D / 2 + back * 0.95] : [W / 2 + back * 0.43, back * 0.82, D / 2 + back * 0.82]}
           fov={mode === "walk" ? 70 : mode === "front" ? 50 : 45}
           near={0.1}
           far={200}
