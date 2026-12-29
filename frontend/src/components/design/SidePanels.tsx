@@ -84,7 +84,7 @@ export function IssueList({ issues, none = "No layout problems found." }: { issu
   );
 }
 
-const NEED_STATE = { modelled: "In the design", on_list: "On the purchase list", missing: "Not in the plan yet", to_test: "To be tested" };
+export const NEED_STATE = { modelled: "In the design", on_list: "On the purchase list", missing: "Not in the plan yet", to_test: "To be tested" };
 
 /** What a drawing alone does not give: parts, protections and tests it still needs. */
 export function NeedList({ needs }: { needs: DesignNeed[] }) {

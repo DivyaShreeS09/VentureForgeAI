@@ -72,6 +72,8 @@ def test_getting_ready_for_a_pilot_is_not_the_pilot():
     for title in ("Choose two clinics for the pilot", "Show a mock-up at the stall"):
         assert not duties.goes_live(title)
     assert not duties.is_duty("Security deposit")
+    assert not duties.is_duty("Voltage regulator")
+    assert duties.is_duty("Regulatory filing")
 
 
 def test_a_suggested_plan_puts_duties_before_the_live_step():

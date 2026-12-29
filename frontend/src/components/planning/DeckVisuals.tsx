@@ -4,7 +4,7 @@ import { Meter } from "../../primitives/Workspace";
 import * as api from "../../services/api";
 import type { Scene } from "../../types/design";
 import type { BlueprintDocument, FinanceResult, Position } from "../../types/planning";
-import type { Product } from "../../types/product";
+import type { DesignNeed, Product } from "../../types/product";
 import type { SoftwareDoc } from "../../types/software";
 import { FloorPlan } from "../design/FloorPlan";
 import { ProductDrawing } from "../design/ProductDrawing";
@@ -23,6 +23,9 @@ export interface DeckRecords {
   software?: SoftwareDoc;
   product?: Product;
   finance?: FinanceResult;
+  /** What the saved app or product needs besides what is drawn. */
+  softwareNeeds?: DesignNeed[];
+  productNeeds?: DesignNeed[];
   /** Sales a month the founder plans. */
   planned?: number | null;
 }
@@ -41,8 +44,8 @@ export function useDeckRecords(startupId: string): DeckRecords {
     const add = (more: DeckRecords) => current && setRecords((r) => ({ ...r, ...more }));
     const none = () => undefined; // A missing picture is not an error: the slide keeps its words.
     api.getDesign(startupId).then((v) => v.scene && add({ scene: v.scene }), none);
-    api.getSoftwareDesign(startupId).then((v) => v.document && add({ software: v.document }), none);
-    api.getProductDesign(startupId).then((v) => v.document && add({ product: v.document }), none);
+    api.getSoftwareDesign(startupId).then((v) => v.document && add({ software: v.document, softwareNeeds: v.needs }), none);
+    api.getProductDesign(startupId).then((v) => v.document && add({ product: v.document, productNeeds: v.needs }), none);
     api.getFinance(startupId).then((v) => v.saved && add({ finance: v.result, planned: v.document.inputs.units_per_month }), none);
     return () => { current = false; };
   }, [startupId]);
@@ -58,8 +61,9 @@ export function Still({ scene, product, onImage }: Pick<DeckRecords, "scene" | "
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const timer = setTimeout(() => {
-      const image = box.current?.querySelector("canvas")?.toDataURL();
-      if (image) onImage(image);
+      const canvas = box.current?.querySelector("canvas");
+      // A canvas that was never laid out has no picture in it.
+      if (canvas?.clientWidth) onImage(canvas.toDataURL());
     }, scene ? 6000 : 2500);
     return () => clearTimeout(timer);
   }, [scene, product, onImage]);

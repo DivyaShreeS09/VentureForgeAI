@@ -89,7 +89,7 @@ export function PitchDeck({ startupId, doc, introduction, onBack, onWrite }: { s
             <h2 className="mt-2 text-balance text-forge-7 font-bold leading-tight text-forge-text">{doc.name}</h2>
             <p className="mt-3 max-w-3xl text-forge-3 text-forge-text-secondary">{introduction || doc.description}</p>
           </div>
-          {pictured && <div className="h-full min-h-0">{roomStill ? <img src={still} alt={t("3D view of the design")} className="h-full w-full rounded-forge-md object-cover" /> : <DesignPicture records={records} still={still} />}</div>}
+          {pictured && <div className="h-full min-h-0">{roomStill ? <img src={still} alt={t("3D view of the design")} className="h-full w-full rounded-forge-md object-contain" /> : <DesignPicture records={records} still={still} />}</div>}
         </div>
       </div>
       {slides.map((slide, i) => {

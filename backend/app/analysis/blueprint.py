@@ -67,6 +67,14 @@ def _have(r: dict) -> float | None:
     return r["finance"]["capital"]["available"] if r["finance"] else None
 
 
+def _suggested(r: dict, rows: list[dict]) -> list[dict]:
+    """The model's ideas, dated when the records they were written from have changed."""
+    if rows and (written := r["ideas"].get("written")):
+        note = f"Suggested on {_day(written)}, before your latest changes."
+        rows[-1]["detail"] = f"{rows[-1]['detail'].rstrip('. ')}. {note}"
+    return rows
+
+
 def _building(r: dict) -> dict:
     have = _have(r)
     direction = [
@@ -213,14 +221,17 @@ def _worth(r: dict) -> dict:
             ),
             _block(
                 "Ways to improve it",
-                [
-                    say(
-                        x["idea"],
-                        "suggestion",
-                        f"{x['why'].rstrip('. ')}. Check: {x['test']}",
-                    )
-                    for x in r["ideas"]["improvements"]
-                ],
+                _suggested(
+                    r,
+                    [
+                        say(
+                            x["idea"],
+                            "suggestion",
+                            f"{x['why'].rstrip('. ')}. Check: {x['test']}",
+                        )
+                        for x in r["ideas"]["improvements"]
+                    ],
+                ),
                 "",
                 "",
                 optional=True,
@@ -698,14 +709,17 @@ def _next(r: dict) -> dict:
             _block("Do next", steps, "No dated task is due this week.", "launch"),
             _block(
                 "What to learn",
-                [
-                    say(
-                        x["topic"],
-                        "suggestion",
-                        f"{x['why'].rstrip('. ')}. How: {x['how']}",
-                    )
-                    for x in r["ideas"]["to_learn"]
-                ],
+                _suggested(
+                    r,
+                    [
+                        say(
+                            x["topic"],
+                            "suggestion",
+                            f"{x['why'].rstrip('. ')}. How: {x['how']}",
+                        )
+                        for x in r["ideas"]["to_learn"]
+                    ],
+                ),
                 "",
                 "",
                 optional=True,

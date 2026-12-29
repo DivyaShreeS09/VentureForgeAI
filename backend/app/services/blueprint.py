@@ -77,11 +77,13 @@ def _designs(db: Session, startup_id: uuid.UUID) -> list[dict]:
         product, version = saved
         size = " × ".join(f"{x:.0f}" for x in design_product.overall(product))
         parts = sum(p.quantity for p in product.parts)
+        # As the studio counts them, with the prices the purchase list has.
+        problems = design_modes.product_extra(product, db, startup_id)["issues"]
         found.append(
             {
                 "studio": "product",
                 "text": f"Product: {product.name}, {size} mm, {parts} parts",
-                "detail": _state(version, len(design_product.check(product))),
+                "detail": _state(version, len(problems)),
             }
         )
     if saved := design_modes.current(design_modes.SOFTWARE, db, startup_id):
@@ -170,7 +172,9 @@ def _listed(names: list[str]) -> str:
 
 def _state(version: int, problems: int) -> str:
     return f"Version {version}. " + (
-        f"{problems} thing(s) to look at in the studio." if problems else "No problems."
+        f"{problems} {'thing' if problems == 1 else 'things'} to look at in the studio."
+        if problems
+        else "No problems."
     )
 
 

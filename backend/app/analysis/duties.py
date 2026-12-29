@@ -9,7 +9,7 @@ import re
 # Costs that are never offered as a saving.
 _COST = re.compile(
     r"\b(safety|complian\w*|licen[cs]\w*|permits?|permissions?|certif\w*|insurance"
-    r"|registration|inspect\w*|statutory|regulat\w*|privacy|data protection"
+    r"|registration|inspect\w*|statutory|regulat(?:ory|ions?)|privacy|data protection"
     r"|security (?:review|test\w*|audit|check\w*)|penetration test\w*|fire (?!pit|wood)\w+"
     r"|earthing|first aid|fssai|bis)\b",
     re.IGNORECASE,
