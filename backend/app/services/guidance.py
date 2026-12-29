@@ -141,6 +141,8 @@ def next_steps(
         _step(title, "You want to design it", plan(f"design&studio={studio}"))
         for studio, title in _STUDIOS.items()
         if needs.get(studio)
+        # Someone who makes a thing designs the thing; the workshop is only where it is made.
+        and not (studio == "space" and needs.get("product"))
     ]
     where = d.location_need if d else None
     location = _step(
