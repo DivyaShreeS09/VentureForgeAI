@@ -96,7 +96,16 @@ def _demand(plan: Execution, needed: int | None, words: dict) -> dict:
             if needed
             else "It does not show how many will.",
         }
-    if any(e.learned == "supports" for e in about):
+    supported = {e.tests for e in about if e.learned == "supports"}
+    if supported == {"problem"}:
+        return {
+            "status": "heard",
+            "title": "The problem is there; whether people want this answer to it is untested",
+            "found": [_shown(e) for e in about],
+            "does_not_show": "Having the problem does not show that people want this, or "
+            "would pay for it.",
+        }
+    if supported:
         return {
             "status": "interest",
             "title": "People say they want this; nobody has committed money yet",

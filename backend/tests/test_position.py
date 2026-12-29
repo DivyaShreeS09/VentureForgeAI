@@ -184,3 +184,10 @@ def test_a_mixed_test_is_not_suggested_again_as_if_nothing_had_been_asked():
     act = read(mixed, finance())["next"]
     assert "2 of 12 paid a deposit" in act["why"]
     assert act["title"].startswith("Ask those who did not say yes")
+
+
+def test_showing_the_problem_exists_is_not_read_as_people_wanting_the_answer():
+    waited = finished("problem", "supports", "Half of 84 people waited over 20 minutes")
+    p = read(plan(experiments=[waited]), finance())
+    assert p["demand"]["status"] == "heard"
+    assert "untested" in p["demand"]["title"]
