@@ -500,3 +500,18 @@ def test_two_ways_to_charge_are_compared_and_never_added_together():
     text, _ = ledger.render(money.check(read, src))
     assert "₹3,000 more a month" in text and "₹9,000" in text and "₹6,000" in text
     assert "15,000" not in text
+
+
+def test_a_fixed_offer_is_better_for_few_jobs_and_a_rate_for_many():
+    src = money.Sources(
+        "A society offers 15,000 a month for unlimited calls, or 450 a call. Which is "
+        "better for me?"
+    )
+    read = book(
+        line("society", "income", 15000, "month"),
+        line("call", "income", 450, "sale"),
+        asked="advice",
+    )
+    text, _ = ledger.render(money.check(read, src))
+    assert "Up to 33 a month, ₹15,000 fixed" in text and "from 34, ₹450" in text
+    assert "limit" in text

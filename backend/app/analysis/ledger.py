@@ -534,6 +534,27 @@ _ANY = (
 )
 
 
+def _flat_or_each(flat: float, each: float, own_cost: float) -> str:
+    """A fixed monthly sum against a rate for each job, for the person being paid. What a job
+    costs them is the same either way, so only the two payments decide where they meet."""
+    even = math.floor(flat / each + 1e-9)
+    cost = (
+        f"Each job also costs you {_money(own_cost)} either way: above "
+        f"{math.floor(flat / own_cost + 1e-9)} jobs the fixed sum no longer covers them."
+        if own_cost
+        else "Your own cost for each job is not in this: the fixed sum loses money once "
+        "the jobs cost you more than it pays."
+    )
+    return (
+        f"It depends on how many jobs there will be. Up to {even:,} a month, "
+        f"{_money(flat)} fixed pays you at least as much; from {even + 1:,}, "
+        f"{_money(each)} a job pays you more.\n\n"
+        f"- {_money(flat)} ÷ {_money(each)} = {flat / each:.1f} jobs a month\n\n{cost}\n\n"
+        "Ask how many jobs there were in each of the last three months. If you take the "
+        "fixed sum, agree a limit, with a rate for each job above it."
+    )
+
+
 def _compared(options: list, lines: list, notes: list) -> tuple[str, float]:
     """Ways to earn beside each other, the higher first."""
     ranked = sorted(options, key=lambda o: o["monthly_income"], reverse=True)
@@ -564,6 +585,8 @@ def _compared(options: list, lines: list, notes: list) -> tuple[str, float]:
 
 def render(r: dict) -> tuple[str, float | None]:
     """The result in words, the answer to what was asked first, and the figure it rests on."""
+    if offer := r.get("flat_or_each"):
+        return _flat_or_each(**offer), offer["flat"]
     if options := r.get("options"):
         return _compared(options, r["lines"], r["notes"])
     say = _sentences(r)

@@ -568,6 +568,16 @@ def check(book: ledger.Ledger, src: Sources) -> dict:
     result["notes"] = _notes(book, src, result)
     incomes = [e for e in book.entries if e.kind == "income"]
     if len(incomes) > 1 and _COMPARES.search(src.text):
+        flat = [e for e in incomes if e.per == "month" and e.count is None]
+        each = [e for e in incomes if e.per == "sale" and e.count is None]
+        if len(incomes) == 2 and flat and each:
+            own = [e.amount for e in book.entries if e.kind == "cost" and e.per == "sale"]
+            result["flat_or_each"] = {
+                "flat": flat[0].amount,
+                "each": each[0].amount,
+                "own_cost": sum(own),
+            }
+            return result
         rest = [e for e in book.entries if e.kind != "income"]
         ways = [
             (e.name, ledger.statement(book.model_copy(update={"entries": [e, *rest]})))
@@ -898,7 +908,10 @@ def answers_alone(record: dict, capabilities: list[str], text: str) -> bool:
     """Whether the statement is the whole answer: a plain sum in English, or a question back.
     Advice, other languages and other kinds of help need the model's words around it."""
     asked = (record.get("data") or {}).get("asked")
-    return capabilities == ["finance"] and text.isascii() and asked != "advice"
+    decided = "flat_or_each" in (record.get("data") or {})
+    return (
+        capabilities == ["finance"] and text.isascii() and (decided or asked != "advice")
+    )
 
 
 def is_stated(record: dict, reply: str) -> bool:
