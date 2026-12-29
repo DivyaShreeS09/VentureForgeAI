@@ -203,10 +203,11 @@ def test_the_assistant_tool_reads_the_saved_plans_and_nothing_else(client, db_se
     [("digital_product", "subscription"), ("service", "service"), (None, "sale")],
 )
 def test_a_first_finance_plan_counts_what_such_a_venture_sells(client, kind, earns):
-    extra = {"discovery": {"venture_type": kind}} if kind else {}
+    answers = {"discovery": {"venture_type": kind}} if kind else {}
     sid = client.post(
         "/api/v1/startups",
-        json={"name": "Trial", "description": "Something people need.", **extra},
+        json={"name": "Trial", "description": "Something people need.",
+              "market_evidence": answers},  # fmt: skip
     ).json()["id"]
     view = client.get(url(sid, "finance")).json()
     assert view["document"]["inputs"]["revenue_model"] == earns
